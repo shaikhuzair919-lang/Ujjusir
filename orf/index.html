@@ -384,7 +384,7 @@
       <p class="hint" style="font-weight:bold">🎙 بچے کی ریکارڈنگ سنیں:</p>
       <audio id="audioPlayer" controls preload="auto" style="width:100%;max-width:420px"></audio>
       <p class="hint" id="recNote" style="display:none;color:#b3261e;font-weight:bold"></p>
-      <button type="button" class="ghostbtn" id="recordVoiceBtn" style="margin-top:8px">🎙 آواز ریکارڈ کر کے استاد کو بھیجیں</button>
+      <button type="button" class="wabtn" id="recordVoiceBtn" style="margin-top:8px;font-size:18px;padding:16px">① 🎙 ریکارڈنگ شروع کریں — سبق پڑھیں</button>
     </div>
     <div id="serverNote" style="display:none;background:#e6f2ec;border:1px solid #0b6e4f;color:#0b6e4f;border-radius:12px;padding:10px;margin:12px 0;text-align:center;font-weight:bold">✓ نتیجہ استاد کے سرور پر بھیج دیا گیا</div>
     <button type="button" class="wabtn" id="sendBtn">📤 استاد کو بھیجیں</button>
@@ -1192,7 +1192,7 @@ function showResult(res,audioB64,audioBlobObj){
     serverSent=true; serverSending=false;
     if(sn){sn.style.display="block";
       sn.textContent=audioB64?"✓ نتیجہ اور ریکارڈنگ استاد کے سرور پر بھیج دی گئی":
-        "✓ نتیجہ استاد کے سرور پر بھیج دیا گیا (ریکارڈنگ اس بار نہیں جا سکی)";}
+        "✓ نتیجہ استاد کے سرور پر بھیج دیا گیا — اب آواز کے لیے نیچے والا ریکارڈنگ بٹن دبائیں۔";}
     if(sendBtn){sendBtn.textContent="✓ استاد کو بھیج دیا گیا";
       sendBtn.disabled=true; sendBtn.style.opacity=".65";}
   }
@@ -1229,6 +1229,7 @@ function showResult(res,audioB64,audioBlobObj){
     }else fallbackCopy(share,done);
   };
   var ab=$("audioBox"),ap=$("audioPlayer"),rn=$("recNote"),rv=$("recordVoiceBtn");
+  function rrnSet(el,txt){if(el)el.textContent=txt;}
   if(ab&&ap){
     ab.style.display="block";
     if(audioBlobObj&&audioBlobObj.size&&(audioUrl||window.URL)){
@@ -1247,10 +1248,10 @@ function showResult(res,audioB64,audioBlobObj){
          kare, awaaz server par jayegi jahan ustad sun sakega. */
       ap.removeAttribute("src");ap.style.display="none";
       if(rn){rn.style.display="block";rn.style.color="#555";
-        rn.textContent="🎙 اب آواز بھیجنے کے لیے نیچے والا بٹن دبائیں اور سبق دوبارہ زور سے پڑھیں۔ پڑھ کر بٹن دوبارہ دبائیں، ریکارڈنگ استاد کے سرور پر چلی جائے گی۔";}
+        rrnSet(rn,"🎙 آواز بھیجنا ضروری ہے: ① نیچے والا بڑا بٹن دبائیں ② سبق دوبارہ زور سے پڑھیں ③ پڑھ کر وہی بٹن دوبارہ دبائیں — ریکارڈنگ خود استاد کے سرور پر چلی جائے گی اور ✓ آ جائے گا۔");}
       if(rv){
         rv.style.display="";rv.disabled=false;
-        rv.textContent="🎙 آواز ریکارڈ کر کے استاد کو بھیجیں";
+        rv.textContent="① 🎙 ریکارڈنگ شروع کریں — سبق پڑھیں";
         var rvRecording=false,rvBusy=false;
         rv.onclick=function(){
           if(rvBusy)return;
@@ -1260,10 +1261,10 @@ function showResult(res,audioB64,audioBlobObj){
             startRecording().then(function(ok){
               rvBusy=false;
               if(ok){rvRecording=true;
-                rv.textContent="⏹ پڑھ لیا — ریکارڈنگ استاد کو بھیجیں";
-                if(rn)rn.textContent="🔴 ریکارڈنگ ہو رہی ہے… سبق زور سے پڑھیں، پھر بٹن دبائیں۔";
+                rv.textContent="③ ⏹ پڑھ لیا — اب ریکارڈنگ استاد کو بھیجیں";
+                if(rn)rn.textContent="② 🔴 ریکارڈنگ ہو رہی ہے… سبق زور سے پڑھیں، پھر یہی بٹن دوبارہ دبائیں۔";
               }else{
-                rv.textContent="🎙 آواز ریکارڈ کر کے استاد کو بھیجیں";
+                rv.textContent="① 🎙 ریکارڈنگ شروع کریں — سبق پڑھیں";
                 if(rn){rn.style.color="#b3261e";
                   rn.textContent="⚠️ مائیک نہیں کھلا — اجازت دے کر دوبارہ کوشش کریں۔";}
               }
@@ -1275,7 +1276,7 @@ function showResult(res,audioB64,audioBlobObj){
           stopRecording().then(function(blob){
             if(!blob||!blob.size){
               rvBusy=false;
-              rv.textContent="🎙 آواز ریکارڈ کر کے استاد کو بھیجیں";
+              rv.textContent="① 🎙 ریکارڈنگ شروع کریں — سبق پڑھیں";
               if(rn){rn.style.color="#b3261e";
                 rn.textContent="⚠️ ریکارڈنگ خالی رہی — دوبارہ کوشش کریں اور زور سے پڑھیں۔";}
               return;
@@ -1284,7 +1285,7 @@ function showResult(res,audioB64,audioBlobObj){
             blobToBase64(blob).then(function(b64){
               if(!SERVER_URL||!b64){
                 rvBusy=false;
-                rv.textContent="🎙 آواز ریکارڈ کر کے استاد کو بھیجیں";
+                rv.textContent="① 🎙 ریکارڈنگ شروع کریں — سبق پڑھیں";
                 if(rn){rn.style.color="#b3261e";
                   rn.textContent="⚠️ ریکارڈنگ بن گئی مگر سرور پر نہیں جا سکی۔";}
                 return;
@@ -1306,7 +1307,7 @@ function showResult(res,audioB64,audioBlobObj){
               })
               .catch(function(){
                 rvBusy=false;
-                rv.textContent="🎙 آواز ریکارڈ کر کے استاد کو بھیجیں";
+                rv.textContent="① 🎙 ریکارڈنگ شروع کریں — سبق پڑھیں";
                 if(rn){rn.style.color="#b3261e";
                   rn.textContent="⚠️ بھیج نہیں سکے — انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔";}
               });
