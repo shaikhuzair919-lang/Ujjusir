@@ -602,6 +602,16 @@ var state={
 };
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var recog=null;
+/* Android Chrome ek waqt mein mic sirf ek ko deta hai: live pehchan YA recording */
+var isAndroid=/Android/i.test(navigator.userAgent);
+function recMode(){var m=$("androidMode");return !!(m&&m.value==="rec");}
+if(isAndroid&&SR&&$("startBtn")){
+  var am=document.createElement("select");am.id="androidMode";
+  am.style.cssText="width:100%;padding:12px;margin:10px 0;font-size:18px;border-radius:12px";
+  am.add(new Option("🟢 لائیو سبز/سرخ (آواز ریکارڈ نہیں ہوگی)","live"));
+  am.add(new Option("🔴 آواز ریکارڈ (استاد غلط الفاظ پر نشان لگائے)","rec"));
+  $("startBtn").parentNode.insertBefore(am,$("startBtn"));
+}
 
 
 /* ================= استاد کی سیٹنگ (سرور سے) =================
@@ -786,7 +796,7 @@ function audioExt(mime){
 /* Test ke dauran recording shuru karo — recognition pehle se chal
    raha hota hai. Fail ho to khamoshi se chhod do, padhai jaari. */
 function maybeStartTestRecording(){
-  if(recWanted||state.manual||!state.listening||state.finished)return;
+  if((isAndroid&&SR)||recWanted||state.manual||!state.listening||state.finished)return;
   if(audioBlob)return;
   recWanted=true;
   startRecording().then(function(ok){
@@ -872,7 +882,7 @@ function openReading(){
   stopSpeech();resetRecording();
   state.words=state.passage.text.split(/\s+/);
   state.status=state.words.map(function(){return "pending";});
-  state.manual=false;state.manualWrong={};state.manualEnd=state.words.length-1;
+  state.reviewed=false;state.manual=false;state.manualWrong={};state.manualEnd=state.words.length-1;
   state.baseSegments=[];state.sessionFinals={};state.sessionInterims={};state.spokenTokens=[];
   state.finishing=false;
   state.currentIdx=0;state.finalTokenCount=0;
@@ -896,6 +906,8 @@ function openReading(){
   updateClock();renderWords();updateMicUI();
   if(!SR){ enableNoSrMode(); }
   else{ $("noSrBanner").classList.add("hidden"); $("micBtn").disabled=false; }
+  $("manualBtn").style.display=recMode()?"none":"";
+  if(recMode())$("micLabel").textContent="دبائیں — ریکارڈنگ اور وقت شروع ہوگا";
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function enableNoSrMode(){
@@ -1099,6 +1111,7 @@ $("micBtn").onclick=function(){
   if(testBlocked())return;
   if(!SR)return;
   stopSpeech();
+  if(recMode()){if(!state.manual)setManual(true);return;}
   if(state.listening){stopRecog();
     $("statusLine").textContent=(recorder&&recorder.state==="recording")?
       "پڑھائی سننا بند ہے، 🔴 ریکارڈنگ ابھی چل رہی ہے — نتیجہ دیکھیں یا دوبارہ مائیک دبائیں۔":
@@ -1192,6 +1205,12 @@ function computeResult(){
 }
 function finishReading(){
   if(state.finished||state.finishing)return;
+  /* استاد کی جانچ: نشان دیکھے بغیر نتیجہ نہ بنے، ورنہ ۱۰۰٪ آتا ہے */
+  if(state.manual&&!state.reviewed){
+    state.reviewed=true;stopTimer();stopRecording();
+    $("statusLine").textContent="استاد: غلط الفاظ اور آخری پڑھا لفظ نشان لگائیں، پھر دوبارہ «نتیجہ» دبائیں۔";
+    toast("پہلے نشان جانچ لیں، پھر دوبارہ نتیجہ دبائیں");return;
+  }
   state.finishing=true;
   var wasListening=state.listening;
   stopRecog();stopSpeech();
@@ -1267,7 +1286,7 @@ function showResult(res,audioB64,audioBlobObj){
     serverSent=true; serverSending=false;
     if(sn){sn.style.display="block";
       sn.textContent=audioB64?"✓ نتیجہ اور ریکارڈنگ استاد کے سرور پر بھیج دی گئی":
-        "✓ نتیجہ استاد کے سرور پر بھیج دیا گیا — اب آواز کے لیے نیچے والا ریکارڈنگ بٹن دبائیں۔";}
+        "✓ نتیجہ استاد کے سرور پر بھیج دیا گیا";}
     if(sendBtn){sendBtn.textContent="✓ استاد کو بھیج دیا گیا";
       sendBtn.disabled=true; sendBtn.style.opacity=".65";}
   }
@@ -1282,7 +1301,8 @@ function showResult(res,audioB64,audioBlobObj){
       fetch(SERVER_URL,{method:"POST",mode:"no-cors",
         headers:{"Content-Type":"text/plain;charset=utf-8"},
         body:JSON.stringify({resultId:resultId,name:name,cls:state.passage.cls,
-          passage:state.passage.title,acc:res.acc,wcpm:res.wcpm,
+          passage:state.passage.title,total:res.total,mode:state.manual?"استاد":"مائیک",
+          acc:res.acc,wcpm:res.wcpm,
           correct:res.correct,attempted:res.attempted,
           wrong:res.wrong.join(", "),stars:stars,
           audioBase64:audioB64||"",audioMime:recMime||"audio/webm",
@@ -1318,82 +1338,10 @@ function showResult(res,audioB64,audioBlobObj){
           rn.textContent="ریکارڈنگ چل نہیں سکی۔";}}
       if(rv)rv.style.display="none";
     }else{
-      /* BACKUP sirf tab, jab test wali recording na bani/adhoori ho.
-         Aam halat mein recording test ke dauran hi ho kar result ke
-         saath ja chuki hoti hai, dobara padhna nahi padta. */
-      if(audioBlobObj&&audioBlobObj.size&&(audioUrl||window.URL)){
-        try{ap.src=audioUrl||URL.createObjectURL(audioBlobObj);
-          ap.load();ap.style.display="";}catch(e){ap.style.display="none";}
-      }else{ap.removeAttribute("src");ap.style.display="none";}
+      ap.removeAttribute("src");ap.style.display="none";
+      if(rv)rv.style.display="none";
       if(rn){rn.style.display="block";rn.style.color="#555";
-        rrnSet(rn,"🎙 اس بار ٹیسٹ والی ریکارڈنگ مکمل نہیں بن سکی۔ آواز بھیجنے کے لیے: ① نیچے والا بڑا بٹن دبائیں ② سبق زور سے پڑھیں ③ پڑھ کر وہی بٹن دوبارہ دبائیں — ریکارڈنگ استاد کے سرور پر چلی جائے گی اور ✓ آ جائے گا۔");}
-      if(rv){
-        rv.style.display="";rv.disabled=false;
-        rv.textContent="① 🎙 ریکارڈنگ شروع کریں — سبق پڑھیں";
-        var rvRecording=false,rvBusy=false;
-        rv.onclick=function(){
-          if(rvBusy)return;
-          if(!rvRecording){
-            resetRecording();
-            rvBusy=true;rv.textContent="مائیک تیار ہو رہا ہے…";
-            startRecording().then(function(ok){
-              rvBusy=false;
-              if(ok){rvRecording=true;
-                rv.textContent="③ ⏹ پڑھ لیا — اب ریکارڈنگ استاد کو بھیجیں";
-                if(rn)rn.textContent="② 🔴 ریکارڈنگ ہو رہی ہے… سبق زور سے پڑھیں، پھر یہی بٹن دوبارہ دبائیں۔";
-              }else{
-                rv.textContent="① 🎙 ریکارڈنگ شروع کریں — سبق پڑھیں";
-                if(rn){rn.style.color="#b3261e";
-                  rn.textContent="⚠️ مائیک نہیں کھلا — اجازت دے کر دوبارہ کوشش کریں۔";}
-              }
-            });
-            return;
-          }
-          rvRecording=false;rvBusy=true;
-          rv.textContent="بھیج رہے ہیں…";
-          stopRecording().then(function(blob){
-            if(!blob||!blob.size){
-              rvBusy=false;
-              rv.textContent="① 🎙 ریکارڈنگ شروع کریں — سبق پڑھیں";
-              if(rn){rn.style.color="#b3261e";
-                rn.textContent="⚠️ ریکارڈنگ خالی رہی — دوبارہ کوشش کریں اور زور سے پڑھیں۔";}
-              return;
-            }
-            try{ap.src=audioUrl||URL.createObjectURL(blob);ap.load();ap.style.display="";}catch(e){}
-            blobToBase64(blob).then(function(b64){
-              if(!SERVER_URL||!b64){
-                rvBusy=false;
-                rv.textContent="① 🎙 ریکارڈنگ شروع کریں — سبق پڑھیں";
-                if(rn){rn.style.color="#b3261e";
-                  rn.textContent="⚠️ ریکارڈنگ بن گئی مگر سرور پر نہیں جا سکی۔";}
-                return;
-              }
-              fetch(SERVER_URL,{method:"POST",mode:"no-cors",
-                headers:{"Content-Type":"text/plain;charset=utf-8"},
-                body:JSON.stringify({resultId:resultId,attachRecording:true,name:name,cls:state.passage.cls,
-                  passage:state.passage.title,acc:res.acc,wcpm:res.wcpm,
-                  correct:res.correct,attempted:res.attempted,
-                  wrong:res.wrong.join(", "),stars:stars,
-                  audioBase64:b64,audioMime:recMime||"audio/webm",
-                  audioExt:audioExt(recMime)})})
-              .then(function(){
-                recIncomplete=false;
-                rvBusy=false;rv.disabled=true;rv.style.opacity=".65";
-                rv.textContent="✓ ریکارڈنگ استاد کو بھیج دی گئی";
-                if(rn){rn.style.color="#0b6e4f";
-                  rn.textContent="✓ ریکارڈنگ استاد کے سرور پر بھیج دی گئی — استاد ڈیش بورڈ میں سن سکیں گے۔";}
-                toast("ریکارڈنگ استاد کو بھیج دی گئی ✓");
-              })
-              .catch(function(){
-                rvBusy=false;
-                rv.textContent="① 🎙 ریکارڈنگ شروع کریں — سبق پڑھیں";
-                if(rn){rn.style.color="#b3261e";
-                  rn.textContent="⚠️ بھیج نہیں سکے — انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔";}
-              });
-            });
-          });
-        };
-      }
+        rn.textContent=audioBlobObj&&audioBlobObj.size?"ریکارڈنگ ادھوری ہے، جتنی بنی وہ بھیجی گئی۔":"اس ٹیسٹ میں آواز ریکارڈ نہیں ہوئی۔";}
     }
   }
   $("reading").classList.add("hidden");
