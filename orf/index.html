@@ -1183,10 +1183,12 @@ function computeResult(){
       else wrongWords.push(cleanWord(state.words[j]));
     }
   }
-  var acc=attempted?Math.round(correct/attempted*100):0;
+  var total=state.words.length;
+  var acc=total?Math.round(correct/total*100):0;
+  if(correct<total&&acc>=100)acc=99; /* 100% sirf jab saare alfaaz sahi */
   var minutes=Math.max(state.elapsed,15)/60;
   var wcpm=Math.round(correct/minutes);
-  return {attempted:attempted,correct:correct,wrong:wrongWords,acc:acc,wcpm:wcpm};
+  return {attempted:attempted,total:total,correct:correct,wrong:wrongWords,acc:acc,wcpm:wcpm};
 }
 function finishReading(){
   if(state.finished||state.finishing)return;
@@ -1259,6 +1261,7 @@ function showResult(res,audioB64,audioBlobObj){
   // agar pehle se gaya ho to dobara nahi bhejta, sirf note dikhata hai.
   var sn=$("serverNote"); if(sn)sn.style.display="none";
   var sendBtn=$("sendBtn");
+  var resultId="r"+Date.now()+"-"+Math.random().toString(36).slice(2,10);
   var serverSent=false, serverSending=false;
   function markSent(){
     serverSent=true; serverSending=false;
@@ -1278,7 +1281,7 @@ function showResult(res,audioB64,audioBlobObj){
     try{
       fetch(SERVER_URL,{method:"POST",mode:"no-cors",
         headers:{"Content-Type":"text/plain;charset=utf-8"},
-        body:JSON.stringify({name:name,cls:state.passage.cls,
+        body:JSON.stringify({resultId:resultId,name:name,cls:state.passage.cls,
           passage:state.passage.title,acc:res.acc,wcpm:res.wcpm,
           correct:res.correct,attempted:res.attempted,
           wrong:res.wrong.join(", "),stars:stars,
@@ -1367,8 +1370,8 @@ function showResult(res,audioB64,audioBlobObj){
               }
               fetch(SERVER_URL,{method:"POST",mode:"no-cors",
                 headers:{"Content-Type":"text/plain;charset=utf-8"},
-                body:JSON.stringify({name:name,cls:state.passage.cls,
-                  passage:state.passage.title+" (ریکارڈنگ)",acc:res.acc,wcpm:res.wcpm,
+                body:JSON.stringify({resultId:resultId,attachRecording:true,name:name,cls:state.passage.cls,
+                  passage:state.passage.title,acc:res.acc,wcpm:res.wcpm,
                   correct:res.correct,attempted:res.attempted,
                   wrong:res.wrong.join(", "),stars:stars,
                   audioBase64:b64,audioMime:recMime||"audio/webm",
