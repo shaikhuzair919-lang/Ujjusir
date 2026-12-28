@@ -377,6 +377,7 @@
     <h2 style="margin-top:18px;font-size:18px">غلط پڑھے گئے الفاظ</h2>
     <div class="wronglist" id="wrongList"></div>
 
+    <div id="serverNote" style="display:none;background:#e6f2ec;border:1px solid #0b6e4f;color:#0b6e4f;border-radius:12px;padding:10px;margin:12px 0;text-align:center;font-weight:bold">✓ نتیجہ استاد کو بھیج دیا گیا</div>
     <a class="wabtn" id="waBtn" href="#" target="_blank" rel="noopener">💬 نتیجہ استاد کو بھیجیں</a>
     <div class="btnrow">
       <button type="button" class="ghostbtn" id="copyBtn">📋 نتیجہ کاپی کریں</button>
@@ -391,6 +392,10 @@
 <div class="toast" id="toast"></div>
 
 <script>
+/* ===== TEACHER SERVER SETTING =====
+   Google Apps Script Web App ka URL yahan lagao.
+   Khali chhoda to result sirf WhatsApp button se jayega. */
+var SERVER_URL = "https://script.google.com/macros/s/AKfycbzxvWhAAVUPp5aUFeMdEhJNjlojqzbnQy4u4zqSUgC8H6hSPdjAsRZOrzJoCoypL8sc/exec";
 "use strict";
 /* ================= اسباق =================
    ہر سبق: [عنوان، قسم، متن]  قسم: "book" کتاب جیسا، "practice" مشق */
@@ -920,6 +925,20 @@ function finishReading(){
     "ستارے: "+"⭐".repeat(stars)+"\n"+
     "تاریخ: "+dateStr;
   $("waBtn").href="https://wa.me/?text="+encodeURIComponent(share);
+  // Teacher server par auto bhejo (agar SERVER_URL set hai)
+  var sn=$("serverNote"); if(sn)sn.style.display="none";
+  if(SERVER_URL){
+    try{
+      fetch(SERVER_URL,{method:"POST",mode:"no-cors",
+        headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body:JSON.stringify({name:name,cls:state.passage.cls,
+          passage:state.passage.title,acc:res.acc,wcpm:res.wcpm,
+          correct:res.correct,attempted:res.attempted,
+          wrong:res.wrong.join(", "),stars:stars})})
+      .then(function(){ if(sn)sn.style.display="block"; })
+      .catch(function(){});
+    }catch(e){}
+  }
   $("copyBtn").onclick=function(){
     function done(){toast("نتیجہ کاپی ہو گیا ✓");}
     if(navigator.clipboard&&navigator.clipboard.writeText){
