@@ -377,8 +377,9 @@
     <h2 style="margin-top:18px;font-size:18px">غلط پڑھے گئے الفاظ</h2>
     <div class="wronglist" id="wrongList"></div>
 
-    <div id="serverNote" style="display:none;background:#e6f2ec;border:1px solid #0b6e4f;color:#0b6e4f;border-radius:12px;padding:10px;margin:12px 0;text-align:center;font-weight:bold">✓ نتیجہ استاد کو بھیج دیا گیا</div>
-    <a class="wabtn" id="waBtn" href="#" target="_blank" rel="noopener">💬 نتیجہ استاد کو بھیجیں</a>
+    <div id="serverNote" style="display:none;background:#e6f2ec;border:1px solid #0b6e4f;color:#0b6e4f;border-radius:12px;padding:10px;margin:12px 0;text-align:center;font-weight:bold">✓ نتیجہ استاد کے سرور پر بھیج دیا گیا</div>
+    <button type="button" class="wabtn" id="sendBtn">📤 استاد کو بھیجیں</button>
+    <a class="ghostbtn" id="waBtn" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:10px;font-size:15px">💬 WhatsApp پر بھی بھیجیں</a>
     <div class="btnrow">
       <button type="button" class="ghostbtn" id="copyBtn">📋 نتیجہ کاپی کریں</button>
       <button type="button" class="ghostbtn" id="againBtn">↺ یہی سبق دوبارہ</button>
@@ -925,9 +926,25 @@ function finishReading(){
     "ستارے: "+"⭐".repeat(stars)+"\n"+
     "تاریخ: "+dateStr;
   $("waBtn").href="https://wa.me/?text="+encodeURIComponent(share);
-  // Teacher server par auto bhejo (agar SERVER_URL set hai)
+  // "استاد کو بھیجیں" button: result teacher ke server par jata hai.
+  // Result khulte hi ek baar auto bhi bhej diya jata hai; button dabane par
+  // agar pehle se gaya ho to dobara nahi bhejta, sirf note dikhata hai.
   var sn=$("serverNote"); if(sn)sn.style.display="none";
-  if(SERVER_URL){
+  var sendBtn=$("sendBtn");
+  var serverSent=false, serverSending=false;
+  function markSent(){
+    serverSent=true; serverSending=false;
+    if(sn)sn.style.display="block";
+    if(sendBtn){sendBtn.textContent="✓ استاد کو بھیج دیا گیا";
+      sendBtn.disabled=true; sendBtn.style.opacity=".65";}
+  }
+  function sendToServer(){
+    if(serverSent){ if(sn)sn.style.display="block";
+      toast("نتیجہ پہلے ہی استاد کے سرور پر بھیج دیا گیا ہے ✓"); return; }
+    if(serverSending)return;
+    if(!SERVER_URL){toast("سرور ابھی نہیں جڑا — WhatsApp بٹن استعمال کریں۔");return;}
+    serverSending=true;
+    if(sendBtn)sendBtn.textContent="بھیج رہے ہیں…";
     try{
       fetch(SERVER_URL,{method:"POST",mode:"no-cors",
         headers:{"Content-Type":"text/plain;charset=utf-8"},
@@ -935,10 +952,16 @@ function finishReading(){
           passage:state.passage.title,acc:res.acc,wcpm:res.wcpm,
           correct:res.correct,attempted:res.attempted,
           wrong:res.wrong.join(", "),stars:stars})})
-      .then(function(){ if(sn)sn.style.display="block"; })
-      .catch(function(){});
-    }catch(e){}
+      .then(markSent)
+      .catch(function(){ serverSending=false;
+        if(sendBtn)sendBtn.textContent="📤 استاد کو بھیجیں";
+        toast("بھیج نہیں سکے — انٹرنیٹ چیک کر کے دوبارہ دبائیں۔"); });
+    }catch(e){ serverSending=false;
+      if(sendBtn)sendBtn.textContent="📤 استاد کو بھیجیں"; }
   }
+  if(sendBtn){sendBtn.disabled=false; sendBtn.style.opacity="1";
+    sendBtn.textContent="📤 استاد کو بھیجیں"; sendBtn.onclick=sendToServer;}
+  sendToServer();
   $("copyBtn").onclick=function(){
     function done(){toast("نتیجہ کاپی ہو گیا ✓");}
     if(navigator.clipboard&&navigator.clipboard.writeText){
