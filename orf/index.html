@@ -602,18 +602,25 @@ var state={
 };
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var recog=null;
-/* Android Chrome ek waqt mein mic sirf ek ko deta hai: live pehchan YA recording */
-var isAndroid=/Android/i.test(navigator.userAgent);
-function recMode(){var m=$("androidMode");return !!(m&&m.value==="rec");}
-if(isAndroid&&SR&&$("startBtn")){
-  var am=document.createElement("select");am.id="androidMode";
-  am.style.cssText="width:100%;padding:12px;margin:10px 0;font-size:18px;border-radius:12px";
-  am.add(new Option("🟢 لائیو سبز/سرخ (آواز ریکارڈ نہیں ہوگی)","live"));
-  am.add(new Option("🔴 آواز ریکارڈ (استاد غلط الفاظ پر نشان لگائے)","rec"));
-  $("startBtn").parentNode.insertBefore(am,$("startBtn"));
+/* Phone par mic sirf recording ko: awaaz har test mein lazmi hai */
+var phoneMode=/Android|iPhone|iPad/i.test(navigator.userAgent)||!SR;
+function phonePanel(){
+  var p=$("phonePanel");if(p)return p;
+  p=document.createElement("div");p.id="phonePanel";
+  p.style.cssText="position:sticky;bottom:0;z-index:20;background:#fff;color:#182420;padding:8px;box-shadow:0 -2px 8px #0003";
+  p.innerHTML='<div style="display:flex;gap:8px"><button type="button" id="okBtn">✓ صحیح</button><button type="button" id="noBtn">✗ غلط</button><button type="button" id="undoBtn">↶</button></div><audio id="reviewAudio" controls style="width:100%;display:none"></audio>';
+  $("passageBox").parentNode.insertBefore(p,$("passageBox").nextSibling);
+  ["okBtn","noBtn","undoBtn"].forEach(function(id){$(id).style.cssText="flex:1;padding:14px;font-size:20px;border-radius:12px;border:1px solid #888;background:"+(id==="okBtn"?"#d9f2e3":id==="noBtn"?"#fbe0de":"#eee")});
+  $("okBtn").onclick=function(){mark(false)};
+  $("noBtn").onclick=function(){mark(true)};
+  $("undoBtn").onclick=function(){if(state.manual&&state.manualEnd>=0){delete state.manualWrong[state.manualEnd];state.manualEnd--;renderWords();}};
+  return p;
 }
-
-
+function mark(wrong){
+  if(!state.manual){toast("پہلے مائیک دبا کر ریکارڈنگ شروع کریں");return;}
+  if(state.manualEnd>=state.words.length-1)return;
+  state.manualEnd++;if(wrong)state.manualWrong[state.manualEnd]=true;renderWords();
+}
 /* ================= استاد کی سیٹنگ (سرور سے) =================
    Owner dashboard se test ON/OFF aur time (seconds) set hota hai.
    Apps Script se CORS ki wajah se JSONP (script tag) istemal hota hai.
@@ -679,7 +686,7 @@ function testBlocked(){
    5) Result par alag recording button sirf BACKUP hai — sirf tab
       dikhta hai jab test wali recording na bani ho ya adhoori ho.
    Format: webm/opus, fallback mp4/aac. Zyada se zyada 2.5 MB. */
-var MAX_AUDIO_BYTES=Math.floor(2.5*1024*1024);
+var MAX_AUDIO_BYTES=Math.floor(8*1024*1024);
 var recorder=null, recStream=null, recChunks=[], recBytes=0,
     recMime="", recStartPromise=null, recStopPromise=null,
     audioBlob=null, audioUrl=null, recError="",
@@ -811,6 +818,7 @@ function maybeStartTestRecording(){
 /* Recording recognition ko rok rahi ho to recording band karo,
    bana hua hissa rakho, recognition ko tarjeeh do. */
 function killRecordingForRecognition(){
+  return;
   if(recIncomplete&&!recorder)return;
   recIncomplete=true;
   stopRecording().then(function(){});
@@ -904,10 +912,14 @@ function openReading(){
   $("manualHint").classList.add("hidden");
   $("manualBtn").classList.remove("on");
   updateClock();renderWords();updateMicUI();
-  if(!SR){ enableNoSrMode(); }
-  else{ $("noSrBanner").classList.add("hidden"); $("micBtn").disabled=false; }
-  $("manualBtn").style.display=recMode()?"none":"";
-  if(recMode())$("micLabel").textContent="دبائیں — ریکارڈنگ اور وقت شروع ہوگا";
+  $("noSrBanner").classList.add("hidden");$("micBtn").disabled=false;
+  $("manualBtn").style.display=phoneMode?"none":"";
+  $("micBtn").textContent="🎤";
+  if(phoneMode){
+    state.manualEnd=-1;phonePanel().style.display="";$("reviewAudio").style.display="none";
+    $("reviewAudio").removeAttribute("src");
+    $("micLabel").textContent="دبائیں: ریکارڈنگ اور وقت شروع";
+  }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function enableNoSrMode(){
@@ -928,9 +940,9 @@ function renderWords(){
     var s=document.createElement("span");
     s.className="w";
     if(state.manual){
-      if(i>state.manualEnd)s.classList.add("dim");
-      else if(state.manualWrong[i])s.classList.add("wrong");
-      else if(state.startedAt)s.classList.add("correct");
+      if(i<=state.manualEnd)s.classList.add(state.manualWrong[i]?"wrong":"correct");
+      else if(phoneMode){if(i===state.manualEnd+1)s.classList.add("current");}
+      else s.classList.add("dim");
     }else{
       if(state.status[i]==="correct")s.classList.add("correct");
       if(state.status[i]==="wrong")s.classList.add("wrong");
@@ -1107,22 +1119,25 @@ function updateMicUI(){
   if(SR)$("micLabel").textContent=state.listening?
     "سن رہا ہوں… زور سے پڑھتے رہیں":"مائیک دبائیں اور زور سے پڑھیں";
 }
+var starting=false;
 $("micBtn").onclick=function(){
-  if(testBlocked())return;
-  if(!SR)return;
+  if(testBlocked()||starting||state.reviewed||state.finished)return;
   stopSpeech();
-  if(recMode()){if(!state.manual)setManual(true);return;}
-  if(state.listening){stopRecog();
-    $("statusLine").textContent=(recorder&&recorder.state==="recording")?
-      "پڑھائی سننا بند ہے، 🔴 ریکارڈنگ ابھی چل رہی ہے — نتیجہ دیکھیں یا دوبارہ مائیک دبائیں۔":
-      "مائیک بند ہو گیا۔ نتیجہ دیکھیں یا دوبارہ مائیک دبائیں۔";return;}
-  if(state.manual)setManual(false); /* manual recording band, mic recognition ke liye khali */
-  state.listening=true;state.finished=false;
-  updateMicUI();startTimer();
-  $("statusLine").textContent="🎧 سن رہا ہوں… زور سے پڑھیں، صحیح لفظ فوراً سبز ہوگا۔";
-  /* Mic click par PEHLE sirf SpeechRecognition. Recording pehle
-     result / awaaz ke baad khud shuru hogi (maybeStartTestRecording). */
-  startRecog();
+  if(!phoneMode&&state.listening){stopRecog();return;}
+  if(phoneMode&&state.manual)return;
+  if(!phoneMode&&state.manual)setManual(false);
+  starting=true;$("micLabel").textContent="مائیک تیار ہو رہا ہے…";
+  startRecording().then(function(ok){
+    starting=false;
+    if(!ok){$("micLabel").textContent="دوبارہ دبائیں";$("statusLine").textContent="ریکارڈنگ شروع نہیں ہوئی، اس لیے ٹیسٹ شروع نہیں ہوا۔ مائیک کی اجازت دیں۔";return;}
+    recWanted=true;startTimer();
+    if(phoneMode){
+      state.manual=true;$("micBtn").textContent="🔴";
+      $("micLabel").textContent="ریکارڈنگ ہو رہی ہے";
+      $("statusLine").textContent="بچہ پڑھے، استاد ہر لفظ پر ✓ یا ✗ دبائے۔ آخر میں «نتیجہ»۔";
+      renderWords();
+    }else{state.listening=true;updateMicUI();startRecog();}
+  });
 };
 
 /* ================= سن کر مشق (TTS) ================= */
@@ -1159,6 +1174,7 @@ $("toolEnd").onclick=function(){state.manualTool="end";
   this.classList.add("on");$("toolWrong").classList.remove("on");
   toast("وہ لفظ دبائیں جہاں تک بچے نے پڑھا۔");};
 function manualTap(i){
+  if(phoneMode){if(state.manual&&i<=state.manualEnd){if(state.manualWrong[i])delete state.manualWrong[i];else state.manualWrong[i]=true;renderWords();}return;}
   if(!state.manual)return;
   startTimer();
   if(state.manualTool==="end"){
@@ -1205,11 +1221,18 @@ function computeResult(){
 }
 function finishReading(){
   if(state.finished||state.finishing)return;
-  /* استاد کی جانچ: نشان دیکھے بغیر نتیجہ نہ بنے، ورنہ ۱۰۰٪ آتا ہے */
-  if(state.manual&&!state.reviewed){
-    state.reviewed=true;stopTimer();stopRecording();
-    $("statusLine").textContent="استاد: غلط الفاظ اور آخری پڑھا لفظ نشان لگائیں، پھر دوبارہ «نتیجہ» دبائیں۔";
-    toast("پہلے نشان جانچ لیں، پھر دوبارہ نتیجہ دبائیں");return;
+  if(phoneMode){
+    if(!state.manual){toast("پہلے مائیک دبا کر ٹیسٹ لیں");return;}
+    if(!state.reviewed){
+      state.reviewed=true;stopTimer();updateClock();
+      stopRecording().then(function(blob){
+        var a=$("reviewAudio");if(blob&&audioUrl){a.src=audioUrl;a.style.display="";}
+        $("micBtn").textContent="⏹";$("micLabel").textContent="ریکارڈنگ محفوظ";
+        $("statusLine").textContent="نشان پورے کریں (آواز سن سکتے ہیں)، پھر «نتیجہ» دبا کر بھیجیں۔";
+      });
+      return;
+    }
+    if(state.manualEnd<0){toast("پہلے ✓ / ✗ سے نشان لگائیں");return;}
   }
   state.finishing=true;
   var wasListening=state.listening;
@@ -1232,12 +1255,23 @@ function finishReading(){
     /* Test wali recording roko aur result ke SAATH server bhejo —
        manual ho ya mic, dono mein yahi flow hai. */
     stopRecording().then(function(blob){
-      if(!blob||!blob.size)recIncomplete=true;
+      if(!blob||!blob.size){state.finished=false;toast("آواز ریکارڈ نہیں ہوئی، «دوبارہ» دبا کر ٹیسٹ لیں");return;}
+      if(phoneMode)phonePanel().style.display="none";
       blobToBase64(blob).then(function(audioB64){
         showResult(res,audioB64,blob);
       });
     });
   },wasListening?800:0);
+}
+function confirmSaved(id){
+  return new Promise(function(ok,fail){
+    var n="__chk"+Date.now(),sc=document.createElement("script");
+    var t=setTimeout(function(){end(false)},15000);
+    function end(v){clearTimeout(t);window[n]=function(){};sc.remove();v?ok():fail(new Error("not saved"));}
+    window[n]=end;sc.onerror=function(){end(false)};
+    sc.src=SERVER_URL+"?action=check&id="+encodeURIComponent(id)+"&callback="+n;
+    document.head.appendChild(sc);
+  });
 }
 function showResult(res,audioB64,audioBlobObj){
   var name=$("childName").value.trim();
@@ -1307,6 +1341,7 @@ function showResult(res,audioB64,audioBlobObj){
           wrong:res.wrong.join(", "),stars:stars,
           audioBase64:audioB64||"",audioMime:recMime||"audio/webm",
           audioExt:audioExt(recMime)})})
+      .then(function(){return confirmSaved(resultId);})
       .then(markSent)
       .catch(function(){ serverSending=false;
         if(sendBtn)sendBtn.textContent="📤 استاد کو بھیجیں";
