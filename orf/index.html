@@ -655,14 +655,28 @@ function testBlocked(){
 }
 
 /* ================= بچے کی آواز ریکارڈ =================
-   Recording recognition se BILKUL alag hai: mic test ke dauran kabhi
-   nahi chalti (Android par mic pakad kar recognition rok deti thi).
-   Sirf manual mode mein, ya result ke baad alag button se chalti hai.
+   Recording TEST KE DAURAN hi hoti hai aur result ke saath server
+   jati hai — bachche ko dobara nahi padhna padta.
+   Tareeqa (Android par takraav se bachne ke liye):
+   1) Mic dabane par PEHLE sirf SpeechRecognition shuru hota hai.
+   2) Pehla onresult aate hi (ya awaaz sunai dene ke 3 second baad)
+      recording peeche se shuru ho jati hai.
+   3) Recording fail ho jaye to recognition bilkul nahi rukta.
+   4) Recognition band ho to khud restart hota hai; agar recording
+      ki wajah se baar-baar foran band ho to recording rok kar
+      (jo hissa ban gaya wo rakh kar) recognition ko tarjeeh di jati
+      hai, taaki live sabz/transcript chalta rahe.
+   5) Result par alag recording button sirf BACKUP hai — sirf tab
+      dikhta hai jab test wali recording na bani ho ya adhoori ho.
    Format: webm/opus, fallback mp4/aac. Zyada se zyada 2.5 MB. */
 var MAX_AUDIO_BYTES=Math.floor(2.5*1024*1024);
 var recorder=null, recStream=null, recChunks=[], recBytes=0,
     recMime="", recStartPromise=null, recStopPromise=null,
-    audioBlob=null, audioUrl=null, recError="";
+    audioBlob=null, audioUrl=null, recError="",
+    recWanted=false,        /* is test mein recording shuru karne ki koshish hui */
+    recIncomplete=false,    /* recording adhoori reh gayi (backup button dikhao) */
+    recStartedAt=0, lastResultAt=0, lastEndAt=0, rapidEnds=0,
+    speechFallbackTimer=null;
 function pickMime(){
   if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return "";
   var opts=["audio/webm;codecs=opus","audio/webm","audio/mp4",
@@ -702,6 +716,7 @@ function startRecording(){
     };
     recorder.onerror=function(){recError="recorder error";};
     recorder.start(500);
+    recStartedAt=Date.now();
     return true;
   })
   .catch(function(e){
@@ -748,6 +763,8 @@ function resetRecording(){
   recorder=null;
   if(recStream){recStream.getTracks().forEach(function(t){t.stop();});recStream=null;}
   recChunks=[];recBytes=0;audioBlob=null;recError="";
+  recWanted=false;recIncomplete=false;recStartedAt=0;rapidEnds=0;
+  if(speechFallbackTimer){clearTimeout(speechFallbackTimer);speechFallbackTimer=null;}
   recStartPromise=null;recStopPromise=null;
   if(audioUrl){try{URL.revokeObjectURL(audioUrl);}catch(e){}audioUrl=null;}
 }
@@ -765,6 +782,30 @@ function audioExt(mime){
   if(mime.indexOf("mp4")>=0||mime.indexOf("aac")>=0)return "m4a";
   if(mime.indexOf("ogg")>=0)return "ogg";
   return "webm";
+}
+/* Test ke dauran recording shuru karo — recognition pehle se chal
+   raha hota hai. Fail ho to khamoshi se chhod do, padhai jaari. */
+function maybeStartTestRecording(){
+  if(recWanted||state.manual||!state.listening||state.finished)return;
+  if(audioBlob)return;
+  recWanted=true;
+  startRecording().then(function(ok){
+    if(ok&&state.listening&&!state.finished){
+      $("statusLine").textContent="🔴 ریکارڈنگ بھی ہو رہی ہے — پڑھتے رہیں، صحیح لفظ فوراً سبز ہوگا۔";
+    }else if(!ok&&state.listening&&!state.finished){
+      recIncomplete=true;
+      $("statusLine").textContent="🎧 سن رہا ہوں… پڑھتے رہیں۔ (ریکارڈنگ اس بار نہیں بن سکی، نتیجے پر آواز بھیجنے کا بٹن آئے گا۔)";
+    }
+  }).catch(function(){recIncomplete=true;});
+}
+/* Recording recognition ko rok rahi ho to recording band karo,
+   bana hua hissa rakho, recognition ko tarjeeh do. */
+function killRecordingForRecognition(){
+  if(recIncomplete&&!recorder)return;
+  recIncomplete=true;
+  stopRecording().then(function(){});
+  if(state.listening)
+    $("statusLine").textContent="🎧 سن رہا ہوں… زور سے پڑھیں، صحیح لفظ فوراً سبز ہوگا۔";
 }
 
 /* ================= سبق چننا ================= */
@@ -837,6 +878,7 @@ function openReading(){
   state.currentIdx=0;state.finalTokenCount=0;
   state.startedAt=0;state.elapsed=0;state.finished=false;state.listening=false;
   state.lang="ur-PK";state.langTriedFallback=false;
+  lastResultAt=0;lastEndAt=0;rapidEnds=0;
 
   $("setup").classList.add("hidden");
   $("result").classList.add("hidden");
@@ -974,6 +1016,14 @@ function makeRecog(){
   };
   r.onspeechstart=function(){
     $("statusLine").textContent="🎧 آواز آ رہی ہے… پڑھتے رہیں۔";
+    /* Kuch phone interim result der se dete hain — awaaz pakki sunai
+       de to 3 second baad recording shuru kar do, warna shuru ki
+       padhai recording se reh jayegi. */
+    if(!recWanted&&!speechFallbackTimer){
+      speechFallbackTimer=setTimeout(function(){
+        speechFallbackTimer=null;maybeStartTestRecording();
+      },3000);
+    }
   };
   r.onresult=function(ev){
     for(var i=ev.resultIndex;i<ev.results.length;i++){
@@ -982,7 +1032,10 @@ function makeRecog(){
       if(res.isFinal){state.sessionFinals[i]=alts;delete state.sessionInterims[i];}
       else state.sessionInterims[i]=alts;
     }
+    lastResultAt=Date.now();rapidEnds=0;
     refreshFromSpeech();
+    /* Recognition pakka chal raha hai — ab recording shuru karo */
+    maybeStartTestRecording();
   };
   r.onerror=function(ev){
     if(ev.error==="not-allowed"||ev.error==="service-not-allowed"){
@@ -992,6 +1045,9 @@ function makeRecog(){
       state.langTriedFallback=true;state.lang="hi-IN";
       $("statusLine").textContent="اردو آواز دستیاب نہیں، دوسری زبان سے کوشش ہو رہی ہے۔";
       try{r.stop();}catch(e){}
+    }else if(ev.error==="audio-capture"&&recorder&&recorder.state==="recording"){
+      /* Mic takraav: recording roko, recognition restart hoga */
+      killRecordingForRecognition();
     }else if(ev.error==="network"){
       $("statusLine").textContent="آواز پہچان کے لیے انٹرنیٹ چاہیے۔ انٹرنیٹ چیک کریں یا استاد خود نشان لگائیں۔";
     }else if(ev.error==="no-speech"){
@@ -1007,6 +1063,16 @@ function makeRecog(){
       .forEach(function(k){state.baseSegments.push(state.sessionFinals[k]);});
     state.sessionFinals={};state.sessionInterims={};
     refreshFromSpeech();
+    /* Takraav ki pehchan: recording shuru hone ke baad ek bhi naya
+       result na aaya ho aur recognition baar-baar foran band ho raha
+       ho, to recording rok do — live sabz rukna nahi chahiye. */
+    var now=Date.now();
+    rapidEnds=(now-lastEndAt<2500)?rapidEnds+1:1;
+    lastEndAt=now;
+    if(recorder&&recorder.state==="recording"&&recStartedAt&&
+       lastResultAt<recStartedAt&&rapidEnds>=3){
+      killRecordingForRecognition();
+    }
     if(state.listening&&!state.finished){
       setTimeout(function(){if(state.listening&&!state.finished)startRecog();},300);
     }
@@ -1033,13 +1099,16 @@ $("micBtn").onclick=function(){
   if(testBlocked())return;
   if(!SR)return;
   stopSpeech();
-  if(state.listening){stopRecog();$("statusLine").textContent="مائیک بند ہو گیا۔ نتیجہ دیکھیں یا دوبارہ مائیک دبائیں۔";return;}
+  if(state.listening){stopRecog();
+    $("statusLine").textContent=(recorder&&recorder.state==="recording")?
+      "پڑھائی سننا بند ہے، 🔴 ریکارڈنگ ابھی چل رہی ہے — نتیجہ دیکھیں یا دوبارہ مائیک دبائیں۔":
+      "مائیک بند ہو گیا۔ نتیجہ دیکھیں یا دوبارہ مائیک دبائیں۔";return;}
   if(state.manual)setManual(false); /* manual recording band, mic recognition ke liye khali */
   state.listening=true;state.finished=false;
   updateMicUI();startTimer();
   $("statusLine").textContent="🎧 سن رہا ہوں… زور سے پڑھیں، صحیح لفظ فوراً سبز ہوگا۔";
-  /* Seedha simple flow: mic click par sirf SpeechRecognition.
-     Recording yahan bilkul nahi chalti. */
+  /* Mic click par PEHLE sirf SpeechRecognition. Recording pehle
+     result / awaaz ke baad khud shuru hogi (maybeStartTestRecording). */
   startRecog();
 };
 
@@ -1048,6 +1117,8 @@ function stopSpeech(){if(window.speechSynthesis)speechSynthesis.cancel();}
 $("listenBtn").onclick=function(){
   if(!window.speechSynthesis){toast("اس براؤزر میں آواز سنانا دستیاب نہیں۔");return;}
   stopSpeech();stopRecog();
+  /* TTS ki awaaz recording mein na jaye */
+  if(recorder&&recorder.state==="recording")killRecordingForRecognition();
   var u=new SpeechSynthesisUtterance(state.passage.text);
   u.lang="ur-PK";u.rate=0.82;
   var vs=speechSynthesis.getVoices();
@@ -1129,21 +1200,22 @@ function finishReading(){
     var res=computeResult();
     if(!res.attempted){
       state.finishing=false;
+      /* Saaf dobara koshish ke liye purani recording hata do */
+      resetRecording();
       toast("ابھی کچھ پڑھا نہیں گیا۔ مائیک دبا کر زور سے پڑھیں یا استاد نشان لگائیں۔");
       $ ("statusLine").textContent="ابھی کوئی لفظ نہیں سنا گیا۔ مائیک دبائیں اور زور سے پڑھیں۔";
       return;
     }
     state.finished=true;state.finishing=false;
     stopTimer();updateClock();
-    if(state.manual){
-      stopRecording().then(function(blob){
-        blobToBase64(blob).then(function(audioB64){
-          showResult(res,audioB64,blob);
-        });
+    /* Test wali recording roko aur result ke SAATH server bhejo —
+       manual ho ya mic, dono mein yahi flow hai. */
+    stopRecording().then(function(blob){
+      if(!blob||!blob.size)recIncomplete=true;
+      blobToBase64(blob).then(function(audioB64){
+        showResult(res,audioB64,blob);
       });
-    }else{
-      showResult(res,"",null);
-    }
+    });
   },wasListening?800:0);
 }
 function showResult(res,audioB64,audioBlobObj){
@@ -1232,8 +1304,8 @@ function showResult(res,audioB64,audioBlobObj){
   function rrnSet(el,txt){if(el)el.textContent=txt;}
   if(ab&&ap){
     ab.style.display="block";
-    if(audioBlobObj&&audioBlobObj.size&&(audioUrl||window.URL)){
-      /* Manual mode ki recording result ke saath ja chuki hai */
+    if(audioBlobObj&&audioBlobObj.size&&(audioUrl||window.URL)&&!recIncomplete){
+      /* Test wali recording result ke saath ja chuki hai — backup nahi */
       try{
         ap.src=audioUrl||URL.createObjectURL(audioBlobObj);
         ap.load();ap.style.display="";
@@ -1243,12 +1315,15 @@ function showResult(res,audioB64,audioBlobObj){
           rn.textContent="ریکارڈنگ چل نہیں سکی۔";}}
       if(rv)rv.style.display="none";
     }else{
-      /* Mic test mein recording nahi chalti thi (recognition reliable
-         rakhne ke liye). Ab alag step: bachcha dobara padh kar record
-         kare, awaaz server par jayegi jahan ustad sun sakega. */
-      ap.removeAttribute("src");ap.style.display="none";
+      /* BACKUP sirf tab, jab test wali recording na bani/adhoori ho.
+         Aam halat mein recording test ke dauran hi ho kar result ke
+         saath ja chuki hoti hai, dobara padhna nahi padta. */
+      if(audioBlobObj&&audioBlobObj.size&&(audioUrl||window.URL)){
+        try{ap.src=audioUrl||URL.createObjectURL(audioBlobObj);
+          ap.load();ap.style.display="";}catch(e){ap.style.display="none";}
+      }else{ap.removeAttribute("src");ap.style.display="none";}
       if(rn){rn.style.display="block";rn.style.color="#555";
-        rrnSet(rn,"🎙 آواز بھیجنا ضروری ہے: ① نیچے والا بڑا بٹن دبائیں ② سبق دوبارہ زور سے پڑھیں ③ پڑھ کر وہی بٹن دوبارہ دبائیں — ریکارڈنگ خود استاد کے سرور پر چلی جائے گی اور ✓ آ جائے گا۔");}
+        rrnSet(rn,"🎙 اس بار ٹیسٹ والی ریکارڈنگ مکمل نہیں بن سکی۔ آواز بھیجنے کے لیے: ① نیچے والا بڑا بٹن دبائیں ② سبق زور سے پڑھیں ③ پڑھ کر وہی بٹن دوبارہ دبائیں — ریکارڈنگ استاد کے سرور پر چلی جائے گی اور ✓ آ جائے گا۔");}
       if(rv){
         rv.style.display="";rv.disabled=false;
         rv.textContent="① 🎙 ریکارڈنگ شروع کریں — سبق پڑھیں";
@@ -1299,6 +1374,7 @@ function showResult(res,audioB64,audioBlobObj){
                   audioBase64:b64,audioMime:recMime||"audio/webm",
                   audioExt:audioExt(recMime)})})
               .then(function(){
+                recIncomplete=false;
                 rvBusy=false;rv.disabled=true;rv.style.opacity=".65";
                 rv.textContent="✓ ریکارڈنگ استاد کو بھیج دی گئی";
                 if(rn){rn.style.color="#0b6e4f";
