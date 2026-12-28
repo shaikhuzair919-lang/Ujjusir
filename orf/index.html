@@ -306,8 +306,10 @@
     </div>
     <div class="plist" id="passageList"></div>
 
+    <div class="banner hidden" id="offBanner" style="background:#fdecea;border:1px solid #b3261e;color:#7a1a14;border-radius:14px;padding:14px;margin:14px 0;text-align:center;font-weight:bold;font-size:18px">🔒 ابھی ٹیسٹ بند ہے، استاد کے کہنے پر کھلے گا</div>
+    <p class="hint" id="ownerTimeNote" style="text-align:center;font-weight:bold"></p>
     <button type="button" class="bigbtn" id="startBtn">پڑھنا شروع کریں ←</button>
-    <p class="hint" style="margin-top:8px">مائیک کے لیے فون کا Chrome براؤزر سب سے اچھا چلتا ہے۔ آواز پہچان کے لیے اکثر انٹرنیٹ بھی چاہیے ہوتا ہے۔</p>
+    <p class="hint" style="margin-top:8px">مائیک کے لیے فون کا Chrome براؤزر سب سے اچھا چلتا ہے۔ آواز پہچان کے لیے اکثر انٹرنیٹ بھی چاہیے ہوتا ہے۔ بچے کی پڑھائی ریکارڈ ہو کر نتیجے کے ساتھ استاد کو بھیجی جائے گی۔</p>
   </section>
 
   <!-- ===== STEP 2 : reading ===== -->
@@ -377,6 +379,10 @@
     <h2 style="margin-top:18px;font-size:18px">غلط پڑھے گئے الفاظ</h2>
     <div class="wronglist" id="wrongList"></div>
 
+    <div id="audioBox" style="display:none;text-align:center;margin:12px 0">
+      <p class="hint" style="font-weight:bold">🎙 بچے کی ریکارڈنگ سنیں:</p>
+      <audio id="audioPlayer" controls style="width:100%;max-width:420px"></audio>
+    </div>
     <div id="serverNote" style="display:none;background:#e6f2ec;border:1px solid #0b6e4f;color:#0b6e4f;border-radius:12px;padding:10px;margin:12px 0;text-align:center;font-weight:bold">✓ نتیجہ استاد کے سرور پر بھیج دیا گیا</div>
     <button type="button" class="wabtn" id="sendBtn">📤 استاد کو بھیجیں</button>
     <a class="ghostbtn" id="waBtn" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:10px;font-size:15px">💬 WhatsApp پر بھی بھیجیں</a>
@@ -587,10 +593,140 @@ var state={
   listening:false, startedAt:0, elapsed:0, timerId:null, finished:false,
   baseSegments:[], sessionFinals:{}, interimAlts:null, spokenTokens:[],
   currentIdx:0, finalTokenCount:0,
+  settingsLoaded:false, testEnabled:true, ownerTime:60,
   lang:"ur-PK", langTriedFallback:false, restartGuard:0
 };
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 var recog=null;
+
+
+/* ================= استاد کی سیٹنگ (سرور سے) =================
+   Owner dashboard se test ON/OFF aur time (seconds) set hota hai.
+   Apps Script se CORS ki wajah se JSONP (script tag) istemal hota hai.
+   Server na mile to default ON + 60 second rehta hai (offline practice). */
+function applySettings(st){
+  if(!st)return;
+  state.settingsLoaded=true;
+  state.testEnabled=st.enabled!==false&&st.enabled!=="off"&&st.enabled!==0;
+  var t=parseInt(st.timeLimit,10);
+  if(isNaN(t))t=60;
+  t=Math.max(0,Math.min(600,t));
+  state.ownerTime=t;
+  state.timeLimit=t;
+  var off=$("offBanner"),start=$("startBtn"),note=$("ownerTimeNote");
+  if(off)off.classList.toggle("hidden",state.testEnabled);
+  if(start){start.disabled=!state.testEnabled;start.style.opacity=state.testEnabled?"1":".45";}
+  if(note)note.textContent=state.testEnabled?
+    ("⏱ ٹیسٹ کا وقت استاد نے مقرر کیا ہے: "+(t?urd(t)+" سیکنڈ":"بے وقت")):"";
+  /* time pills owner setting ke mutabiq, haath se badalna band */
+  var pills=$("timePills");
+  if(pills)Array.prototype.forEach.call(pills.children,function(x){
+    var isOwner=(parseInt(x.dataset.time,10)===0)===(t===0);
+    x.classList.toggle("on",isOwner);
+    x.disabled=true;x.style.opacity=isOwner?"1":".45";
+    if(parseInt(x.dataset.time,10)!==0&&t)
+      x.innerHTML=urd(t)+" سیکنڈ<small>استاد کی سیٹنگ</small>";
+  });
+  updateClock();
+}
+function loadSettings(done){
+  if(!SERVER_URL){if(done)done();return;}
+  var finished=false;
+  function fin(st){if(finished)return;finished=true;
+    if(st)applySettings(st); if(done)done();}
+  window.__orfSettings=function(st){fin(st);};
+  var sc=document.createElement("script");
+  sc.src=SERVER_URL+"?action=settings&callback=__orfSettings&_="+Date.now();
+  sc.onerror=function(){fin(null);};
+  document.head.appendChild(sc);
+  setTimeout(function(){fin(null);},6000);
+}
+function testBlocked(){
+  if(state.settingsLoaded&&!state.testEnabled){
+    toast("ابھی ٹیسٹ بند ہے، استاد کے کہنے پر کھلے گا");
+    var off=$("offBanner");if(off)off.classList.remove("hidden");
+    return true;
+  }
+  return false;
+}
+
+/* ================= بچے کی آواز ریکارڈ =================
+   MediaRecorder, opus/webm chhota format (~16 kbps: 60 sec ≈ 120 KB).
+   Zyada se zyada 3 MB tak; us se bada ho to recording rok di jati hai
+   aur result baghair audio ke bhej diya jata hai. */
+var MAX_AUDIO_BYTES=3*1024*1024;
+var recorder=null, recStream=null, recChunks=[], recBytes=0,
+    recMime="", recStarting=false, recStoppedPromise=null, audioBlob=null;
+function pickMime(){
+  if(!window.MediaRecorder)return "";
+  var opts=["audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus","audio/mp4"];
+  for(var i=0;i<opts.length;i++)
+    if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(opts[i]))return opts[i];
+  return "";
+}
+function startRecording(){
+  if(recorder&&recorder.state==="recording")return;
+  if(recStarting||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return;
+  if(recBytes>=MAX_AUDIO_BYTES)return;
+  recStarting=true;
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
+  .then(function(stream){
+    recStarting=false;recStream=stream;
+    recMime=pickMime();
+    try{
+      recorder=new MediaRecorder(stream,recMime?
+        {mimeType:recMime,audioBitsPerSecond:16000}:{audioBitsPerSecond:16000});
+    }catch(e){recorder=new MediaRecorder(stream);}
+    recMime=recorder.mimeType||recMime||"audio/webm";
+    recorder.ondataavailable=function(ev){
+      if(ev.data&&ev.data.size){
+        recChunks.push(ev.data);recBytes+=ev.data.size;
+        if(recBytes>=MAX_AUDIO_BYTES)stopRecording();
+      }
+    };
+    recorder.start(1000);
+  })
+  .catch(function(){recStarting=false;/* recording na ho to bhi test chale */});
+}
+function stopRecording(){
+  if(recStoppedPromise)return recStoppedPromise;
+  recStoppedPromise=new Promise(function(resolve){
+    function done(){
+      if(recStream){recStream.getTracks().forEach(function(t){t.stop();});recStream=null;}
+      audioBlob=recChunks.length?
+        new Blob(recChunks,{type:recMime||"audio/webm"}):null;
+      recStoppedPromise=null;resolve(audioBlob);
+    }
+    if(recorder&&recorder.state!=="inactive"){
+      recorder.onstop=done;
+      try{recorder.stop();}catch(e){done();}
+      setTimeout(done,2500); /* hifazati: onstop na aaye to bhi aage badho */
+    }else done();
+    recorder=null;
+  });
+  return recStoppedPromise;
+}
+function resetRecording(){
+  if(recorder&&recorder.state!=="inactive"){try{recorder.stop();}catch(e){}}
+  recorder=null;
+  if(recStream){recStream.getTracks().forEach(function(t){t.stop();});recStream=null;}
+  recChunks=[];recBytes=0;audioBlob=null;recStoppedPromise=null;
+}
+function blobToBase64(blob){
+  return new Promise(function(resolve){
+    if(!blob||!blob.size||blob.size>MAX_AUDIO_BYTES){resolve("");return;}
+    var r=new FileReader();
+    r.onload=function(){resolve(String(r.result).split(",")[1]||"");};
+    r.onerror=function(){resolve("");};
+    r.readAsDataURL(blob);
+  });
+}
+function audioExt(mime){
+  mime=String(mime||"");
+  if(mime.indexOf("mp4")>=0)return "m4a";
+  if(mime.indexOf("ogg")>=0)return "ogg";
+  return "webm";
+}
 
 /* ================= سبق چننا ================= */
 function renderPassages(){
@@ -637,17 +773,23 @@ $("randomBtn").onclick=function(){
   toast("سبق چن لیا گیا: "+state.passage.title);
 };
 renderPassages();
+loadSettings();
 
 /* ================= پڑھائی شروع ================= */
 $("startBtn").onclick=function(){
   var name=$("childName").value.trim();
   if(!name){$("nameErr").style.display="block";$("childName").focus();return;}
   $("nameErr").style.display="none";
-  if(!state.passage)selectPassage(0);
-  openReading();
+  if(testBlocked())return;
+  loadSettings(function(){
+    if(testBlocked())return;
+    if(!state.passage)selectPassage(0);
+    openReading();
+  });
 };
 function openReading(){
-  stopSpeech();
+  if(testBlocked())return;
+  stopSpeech();resetRecording();
   state.words=state.passage.text.split(/\s+/);
   state.status=state.words.map(function(){return "pending";});
   state.manual=false;state.manualWrong={};state.manualEnd=state.words.length-1;
@@ -663,7 +805,7 @@ function openReading(){
   $("readMeta").textContent=$("childName").value.trim()+" • جماعت "+urd(state.passage.cls)+
     " • "+(state.passage.type==="book"?"کتاب جیسا سبق":"مشق والا سبق")+
     " • کل "+urd(state.words.length)+" الفاظ"+
-    (state.timeLimit?" • ایک منٹ کی جانچ":" • بے وقت مشق");
+    (state.timeLimit?" • "+urd(state.timeLimit)+" سیکنڈ کی جانچ":" • بے وقت مشق");
   $("transcriptText").textContent="ابھی کچھ نہیں سنا گیا۔";
   $("statusLine").textContent="";
   $("manualTools").classList.add("hidden");
@@ -728,6 +870,8 @@ function updateClock(){
   }
 }
 function startTimer(){
+  if(testBlocked())return;
+  startRecording();
   if(state.startedAt)return;
   state.startedAt=Date.now();
   state.timerId=setInterval(function(){
@@ -735,7 +879,7 @@ function startTimer(){
     updateClock();
     if(state.timeLimit&&state.elapsed>=state.timeLimit){
       state.elapsed=state.timeLimit;updateClock();
-      toast("ایک منٹ پورا ہو گیا!");
+      toast("وقت پورا ہو گیا!");
       finishReading();
     }
   },200);
@@ -839,12 +983,13 @@ function updateMicUI(){
     "سن رہا ہوں… زور سے پڑھتے رہیں":"مائیک دبائیں اور زور سے پڑھیں";
 }
 $("micBtn").onclick=function(){
+  if(testBlocked())return;
   if(!SR)return;
   stopSpeech();
   if(state.listening){stopRecog();$("statusLine").textContent="مائیک بند ہو گیا۔ نتیجہ دیکھیں یا دوبارہ مائیک دبائیں۔";return;}
   if(state.manual)setManual(false);
   state.listening=true;state.finished=false;
-  startTimer();startRecog();updateMicUI();
+  startTimer();startRecording();startRecog();updateMicUI();
   $("statusLine").textContent="پڑھنا شروع کریں، ہر لفظ صاف اور زور سے بولیں۔";
 };
 
@@ -863,6 +1008,7 @@ $("listenBtn").onclick=function(){
 
 /* ================= استاد کی دستی جانچ ================= */
 function setManual(on){
+  if(on&&testBlocked())return;
   state.manual=on;
   $("manualBtn").classList.toggle("on",on);
   $("manualTools").classList.toggle("hidden",!on);
@@ -893,7 +1039,7 @@ function manualTap(i){
 /* ================= نتیجہ ================= */
 $("restartBtn").onclick=function(){stopRecog();stopTimer();openReading();};
 $("backBtn").onclick=function(){
-  stopRecog();stopTimer();stopSpeech();
+  stopRecog();stopTimer();stopSpeech();resetRecording();
   $("reading").classList.add("hidden");$("setup").classList.remove("hidden");
   window.scrollTo({top:0,behavior:"smooth"});
 };
@@ -929,6 +1075,13 @@ function finishReading(){
     state.finished=false;return;
   }
   state.finished=true;
+  stopRecording().then(function(blob){
+    blobToBase64(blob).then(function(audioB64){
+      showResult(res,audioB64,blob);
+    });
+  });
+}
+function showResult(res,audioB64,audioBlobObj){
   var name=$("childName").value.trim();
   var stars=res.acc>=90?3:(res.acc>=75?2:1);
   $("stars").innerHTML="★★★".split("").map(function(s,i){
@@ -972,7 +1125,9 @@ function finishReading(){
   var serverSent=false, serverSending=false;
   function markSent(){
     serverSent=true; serverSending=false;
-    if(sn)sn.style.display="block";
+    if(sn){sn.style.display="block";
+      sn.textContent=audioB64?"✓ نتیجہ اور ریکارڈنگ استاد کے سرور پر بھیج دی گئی":
+        "✓ نتیجہ استاد کے سرور پر بھیج دیا گیا";}
     if(sendBtn){sendBtn.textContent="✓ استاد کو بھیج دیا گیا";
       sendBtn.disabled=true; sendBtn.style.opacity=".65";}
   }
@@ -989,7 +1144,9 @@ function finishReading(){
         body:JSON.stringify({name:name,cls:state.passage.cls,
           passage:state.passage.title,acc:res.acc,wcpm:res.wcpm,
           correct:res.correct,attempted:res.attempted,
-          wrong:res.wrong.join(", "),stars:stars})})
+          wrong:res.wrong.join(", "),stars:stars,
+          audioBase64:audioB64||"",audioMime:recMime||"audio/webm",
+          audioExt:audioExt(recMime)})})
       .then(markSent)
       .catch(function(){ serverSending=false;
         if(sendBtn)sendBtn.textContent="📤 استاد کو بھیجیں";
@@ -1006,6 +1163,11 @@ function finishReading(){
       navigator.clipboard.writeText(share).then(done,function(){fallbackCopy(share,done);});
     }else fallbackCopy(share,done);
   };
+  var ab=$("audioBox"),ap=$("audioPlayer");
+  if(ab&&ap&&audioBlobObj&&audioBlobObj.size){
+    try{ap.src=URL.createObjectURL(audioBlobObj);ab.style.display="block";}
+    catch(e){ab.style.display="none";}
+  }else if(ab)ab.style.display="none";
   $("reading").classList.add("hidden");
   $("result").classList.remove("hidden");
   window.scrollTo({top:0,behavior:"smooth"});
