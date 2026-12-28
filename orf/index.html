@@ -611,7 +611,7 @@ var recog=null;
 function applySettings(st){
   if(!st)return;
   state.settingsLoaded=true;
-  state.testEnabled=st.enabled!==false&&st.enabled!=="off"&&st.enabled!==0;
+  var en=(st.enabled!==undefined?st.enabled:st.open);state.testEnabled=en!==false&&en!=="off"&&en!==0&&en!=="0";
   var t=parseInt(st.timeLimit,10);
   if(isNaN(t))t=60;
   t=Math.max(0,Math.min(600,t));
@@ -792,6 +792,10 @@ function maybeStartTestRecording(){
   startRecording().then(function(ok){
     if(ok&&state.listening&&!state.finished){
       $("statusLine").textContent="🔴 ریکارڈنگ بھی ہو رہی ہے — پڑھتے رہیں، صحیح لفظ فوراً سبز ہوگا۔";
+    }else if(!ok&&state.listening&&!state.finished&&!window.__recRetried){
+      window.__recRetried=true;recWanted=false;
+      setTimeout(function(){maybeStartTestRecording();},4000);
+      $("statusLine").textContent="🎧 سن رہا ہوں… پڑھتے رہیں۔";
     }else if(!ok&&state.listening&&!state.finished){
       recIncomplete=true;
       $("statusLine").textContent="🎧 سن رہا ہوں… پڑھتے رہیں۔ (ریکارڈنگ اس بار نہیں بن سکی، نتیجے پر آواز بھیجنے کا بٹن آئے گا۔)";
@@ -1235,7 +1239,7 @@ function showResult(res,audioB64,audioBlobObj){
     (state.manual?" • استاد کی جانچ":" • مائیک جانچ");
   $("stAcc").textContent=urd(res.acc)+"٪";
   $("stWcpm").textContent=urd(res.wcpm);
-  $("stCount").textContent=urd(res.correct)+" / "+urd(res.attempted);
+  $("stCount").textContent=urd(res.correct)+" / "+urd(res.total);
   var wl=$("wrongList");wl.innerHTML="";
   if(res.wrong.length){
     res.wrong.forEach(function(w){var s=document.createElement("span");s.textContent=w;wl.appendChild(s);});
@@ -1251,7 +1255,7 @@ function showResult(res,audioB64,audioBlobObj){
     "سبق: "+state.passage.title+"\n"+
     "درستگی: "+urd(res.acc)+"٪\n"+
     "فی منٹ صحیح الفاظ: "+urd(res.wcpm)+"\n"+
-    "صحیح الفاظ: "+urd(res.correct)+" / "+urd(res.attempted)+"\n"+
+    "صحیح الفاظ: "+urd(res.correct)+" / "+urd(res.total)+"\n"+
     "غلط الفاظ: "+(res.wrong.length?res.wrong.join("، "):"کوئی نہیں")+"\n"+
     "ستارے: "+"⭐".repeat(stars)+"\n"+
     "تاریخ: "+dateStr;
@@ -1283,7 +1287,7 @@ function showResult(res,audioB64,audioBlobObj){
         headers:{"Content-Type":"text/plain;charset=utf-8"},
         body:JSON.stringify({resultId:resultId,name:name,cls:state.passage.cls,
           passage:state.passage.title,acc:res.acc,wcpm:res.wcpm,
-          correct:res.correct,attempted:res.attempted,
+          correct:res.correct,attempted:res.attempted,total:res.total,durationSec:Math.round(state.elapsed),mode:state.manual?"manual":"mic",
           wrong:res.wrong.join(", "),stars:stars,
           audioBase64:audioB64||"",audioMime:recMime||"audio/webm",
           audioExt:audioExt(recMime)})})
@@ -1372,7 +1376,7 @@ function showResult(res,audioB64,audioBlobObj){
                 headers:{"Content-Type":"text/plain;charset=utf-8"},
                 body:JSON.stringify({resultId:resultId,attachRecording:true,name:name,cls:state.passage.cls,
                   passage:state.passage.title,acc:res.acc,wcpm:res.wcpm,
-                  correct:res.correct,attempted:res.attempted,
+                  correct:res.correct,attempted:res.attempted,total:res.total,durationSec:Math.round(state.elapsed),mode:state.manual?"manual":"mic",
                   wrong:res.wrong.join(", "),stars:stars,
                   audioBase64:b64,audioMime:recMime||"audio/webm",
                   audioExt:audioExt(recMime)})})
