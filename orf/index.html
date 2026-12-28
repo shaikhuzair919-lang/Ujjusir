@@ -381,7 +381,8 @@
 
     <div id="audioBox" style="display:none;text-align:center;margin:12px 0">
       <p class="hint" style="font-weight:bold">🎙 بچے کی ریکارڈنگ سنیں:</p>
-      <audio id="audioPlayer" controls style="width:100%;max-width:420px"></audio>
+      <audio id="audioPlayer" controls preload="auto" style="width:100%;max-width:420px"></audio>
+      <p class="hint" id="recNote" style="display:none;color:#b3261e;font-weight:bold"></p>
     </div>
     <div id="serverNote" style="display:none;background:#e6f2ec;border:1px solid #0b6e4f;color:#0b6e4f;border-radius:12px;padding:10px;margin:12px 0;text-align:center;font-weight:bold">✓ نتیجہ استاد کے سرور پر بھیج دیا گیا</div>
     <button type="button" class="wabtn" id="sendBtn">📤 استاد کو بھیجیں</button>
@@ -651,66 +652,101 @@ function testBlocked(){
 }
 
 /* ================= بچے کی آواز ریکارڈ =================
-   MediaRecorder, opus/webm chhota format (~16 kbps: 60 sec ≈ 120 KB).
-   Zyada se zyada 3 MB tak; us se bada ho to recording rok di jati hai
-   aur result baghair audio ke bhej diya jata hai. */
-var MAX_AUDIO_BYTES=3*1024*1024;
+   Ek hi getUserMedia stream pehle liya jata hai, recorder start hone ke
+   baad hi speech recognition shuru hoti hai — Android Chrome par dono
+   ek saath mic lein to recording khamosh/fail ho jati thi.
+   Format: webm/opus, fallback mp4/aac. Zyada se zyada 2.5 MB. */
+var MAX_AUDIO_BYTES=Math.floor(2.5*1024*1024);
 var recorder=null, recStream=null, recChunks=[], recBytes=0,
-    recMime="", recStarting=false, recStoppedPromise=null, audioBlob=null;
+    recMime="", recStartPromise=null, recStopPromise=null,
+    audioBlob=null, audioUrl=null, recError="";
 function pickMime(){
-  if(!window.MediaRecorder)return "";
-  var opts=["audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus","audio/mp4"];
+  if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return "";
+  var opts=["audio/webm;codecs=opus","audio/webm","audio/mp4",
+            "audio/aac","audio/ogg;codecs=opus","audio/ogg"];
   for(var i=0;i<opts.length;i++)
-    if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(opts[i]))return opts[i];
+    if(MediaRecorder.isTypeSupported(opts[i]))return opts[i];
   return "";
 }
 function startRecording(){
-  if(recorder&&recorder.state==="recording")return;
-  if(recStarting||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return;
-  if(recBytes>=MAX_AUDIO_BYTES)return;
-  recStarting=true;
-  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
+  if(recorder&&recorder.state==="recording")return Promise.resolve(true);
+  if(recStartPromise)return recStartPromise;
+  if(audioBlob||recBytes>=MAX_AUDIO_BYTES)return Promise.resolve(!!audioBlob);
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){
+    recError="unsupported";return Promise.resolve(false);
+  }
+  recChunks=[];recBytes=0;audioBlob=null;recError="";
+  recStartPromise=navigator.mediaDevices.getUserMedia({audio:true})
   .then(function(stream){
-    recStarting=false;recStream=stream;
-    recMime=pickMime();
-    try{
-      recorder=new MediaRecorder(stream,recMime?
-        {mimeType:recMime,audioBitsPerSecond:16000}:{audioBitsPerSecond:16000});
-    }catch(e){recorder=new MediaRecorder(stream);}
-    recMime=recorder.mimeType||recMime||"audio/webm";
+    recStream=stream;
+    var track=stream.getAudioTracks()[0];
+    if(!track||track.readyState!=="live")throw new Error("mic track dead");
+    var mime=pickMime(), made=null;
+    var tries=mime?[{mimeType:mime,audioBitsPerSecond:32000},{mimeType:mime},{}]:[{}];
+    for(var i=0;i<tries.length&&!made;i++){
+      try{made=new MediaRecorder(stream,tries[i]);}catch(e){made=null;}
+    }
+    if(!made)throw new Error("MediaRecorder fail");
+    recorder=made;
+    recMime=recorder.mimeType||mime||"audio/webm";
     recorder.ondataavailable=function(ev){
       if(ev.data&&ev.data.size){
         recChunks.push(ev.data);recBytes+=ev.data.size;
-        if(recBytes>=MAX_AUDIO_BYTES)stopRecording();
+        if(recBytes>=MAX_AUDIO_BYTES&&recorder&&recorder.state==="recording"){
+          try{recorder.stop();}catch(e){}
+        }
       }
     };
-    recorder.start(1000);
+    recorder.onerror=function(){recError="recorder error";};
+    recorder.start(500);
+    return true;
   })
-  .catch(function(){recStarting=false;/* recording na ho to bhi test chale */});
+  .catch(function(e){
+    recError=String(e&&e.name||e||"mic fail");
+    if(recStream){recStream.getTracks().forEach(function(t){t.stop();});recStream=null;}
+    recorder=null;
+    return false;
+  })
+  .then(function(ok){recStartPromise=null;return ok;});
+  return recStartPromise;
 }
 function stopRecording(){
-  if(recStoppedPromise)return recStoppedPromise;
-  recStoppedPromise=new Promise(function(resolve){
-    function done(){
-      if(recStream){recStream.getTracks().forEach(function(t){t.stop();});recStream=null;}
-      audioBlob=recChunks.length?
-        new Blob(recChunks,{type:recMime||"audio/webm"}):null;
-      recStoppedPromise=null;resolve(audioBlob);
-    }
-    if(recorder&&recorder.state!=="inactive"){
-      recorder.onstop=done;
-      try{recorder.stop();}catch(e){done();}
-      setTimeout(done,2500); /* hifazati: onstop na aaye to bhi aage badho */
-    }else done();
-    recorder=null;
+  if(recStopPromise)return recStopPromise;
+  recStopPromise=(recStartPromise||Promise.resolve(true)).then(function(){
+    return new Promise(function(resolve){
+      var finished=false;
+      function done(){
+        if(finished)return;finished=true;
+        if(recStream){recStream.getTracks().forEach(function(t){t.stop();});recStream=null;}
+        var blob=recChunks.length?
+          new Blob(recChunks,{type:recMime||"audio/webm"}):null;
+        if(blob&&blob.size<800){blob=null;if(!recError)recError="empty";}
+        audioBlob=blob;
+        if(audioUrl){try{URL.revokeObjectURL(audioUrl);}catch(e){}audioUrl=null;}
+        if(blob){try{audioUrl=URL.createObjectURL(blob);}catch(e){}}
+        recorder=null;recStopPromise=null;
+        resolve(blob);
+      }
+      if(recorder&&recorder.state!=="inactive"){
+        recorder.onstop=done;
+        try{if(recorder.requestData)recorder.requestData();}catch(e){}
+        try{recorder.stop();}catch(e){done();return;}
+        setTimeout(done,3000);
+      }else done();
+    });
   });
-  return recStoppedPromise;
+  return recStopPromise;
 }
 function resetRecording(){
-  if(recorder&&recorder.state!=="inactive"){try{recorder.stop();}catch(e){}}
+  if(recorder&&recorder.state!=="inactive"){
+    recorder.ondataavailable=null;recorder.onstop=null;
+    try{recorder.stop();}catch(e){}
+  }
   recorder=null;
   if(recStream){recStream.getTracks().forEach(function(t){t.stop();});recStream=null;}
-  recChunks=[];recBytes=0;audioBlob=null;recStoppedPromise=null;
+  recChunks=[];recBytes=0;audioBlob=null;recError="";
+  recStartPromise=null;recStopPromise=null;
+  if(audioUrl){try{URL.revokeObjectURL(audioUrl);}catch(e){}audioUrl=null;}
 }
 function blobToBase64(blob){
   return new Promise(function(resolve){
@@ -723,7 +759,7 @@ function blobToBase64(blob){
 }
 function audioExt(mime){
   mime=String(mime||"");
-  if(mime.indexOf("mp4")>=0)return "m4a";
+  if(mime.indexOf("mp4")>=0||mime.indexOf("aac")>=0)return "m4a";
   if(mime.indexOf("ogg")>=0)return "ogg";
   return "webm";
 }
@@ -989,8 +1025,17 @@ $("micBtn").onclick=function(){
   if(state.listening){stopRecog();$("statusLine").textContent="مائیک بند ہو گیا۔ نتیجہ دیکھیں یا دوبارہ مائیک دبائیں۔";return;}
   if(state.manual)setManual(false);
   state.listening=true;state.finished=false;
-  startTimer();startRecording();startRecog();updateMicUI();
-  $("statusLine").textContent="پڑھنا شروع کریں، ہر لفظ صاف اور زور سے بولیں۔";
+  updateMicUI();
+  $("statusLine").textContent="مائیک تیار ہو رہا ہے…";
+  /* Pehle recording wala mic stream, phir recognition — warna Android
+     par recording khamosh reh jati hai. */
+  startRecording().then(function(recOk){
+    if(!state.listening||state.finished)return;
+    startTimer();startRecog();updateMicUI();
+    $("statusLine").textContent=recOk?
+      "پڑھنا شروع کریں، ہر لفظ صاف اور زور سے بولیں۔":
+      "پڑھنا شروع کریں۔ (ریکارڈنگ شروع نہیں ہو سکی، نتیجہ پھر بھی بھیجا جائے گا۔)";
+  });
 };
 
 /* ================= سن کر مشق (TTS) ================= */
@@ -1127,7 +1172,7 @@ function showResult(res,audioB64,audioBlobObj){
     serverSent=true; serverSending=false;
     if(sn){sn.style.display="block";
       sn.textContent=audioB64?"✓ نتیجہ اور ریکارڈنگ استاد کے سرور پر بھیج دی گئی":
-        "✓ نتیجہ استاد کے سرور پر بھیج دیا گیا";}
+        "✓ نتیجہ استاد کے سرور پر بھیج دیا گیا (ریکارڈنگ اس بار نہیں جا سکی)";}
     if(sendBtn){sendBtn.textContent="✓ استاد کو بھیج دیا گیا";
       sendBtn.disabled=true; sendBtn.style.opacity=".65";}
   }
@@ -1163,11 +1208,23 @@ function showResult(res,audioB64,audioBlobObj){
       navigator.clipboard.writeText(share).then(done,function(){fallbackCopy(share,done);});
     }else fallbackCopy(share,done);
   };
-  var ab=$("audioBox"),ap=$("audioPlayer");
-  if(ab&&ap&&audioBlobObj&&audioBlobObj.size){
-    try{ap.src=URL.createObjectURL(audioBlobObj);ab.style.display="block";}
-    catch(e){ab.style.display="none";}
-  }else if(ab)ab.style.display="none";
+  var ab=$("audioBox"),ap=$("audioPlayer"),rn=$("recNote");
+  if(ab&&ap){
+    ab.style.display="block";
+    if(audioBlobObj&&audioBlobObj.size&&(audioUrl||window.URL)){
+      try{
+        ap.src=audioUrl||URL.createObjectURL(audioBlobObj);
+        ap.load();ap.style.display="";
+        if(rn)rn.style.display="none";
+      }catch(e){ap.style.display="none";
+        if(rn){rn.style.display="block";
+          rn.textContent="ریکارڈنگ چل نہیں سکی۔";}}
+    }else{
+      ap.removeAttribute("src");ap.style.display="none";
+      if(rn){rn.style.display="block";
+        rn.textContent="⚠️ اس بار ریکارڈنگ نہیں بن سکی — مائیک کی اجازت دے کر دوبارہ کوشش کریں۔ نتیجہ استاد کو بھیج دیا گیا ہے۔";}
+    }
+  }
   $("reading").classList.add("hidden");
   $("result").classList.remove("hidden");
   window.scrollTo({top:0,behavior:"smooth"});
