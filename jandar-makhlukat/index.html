@@ -57,13 +57,66 @@ footer{text-align:center;color:#5b7a70;padding:6px 0 34px;font-size:15px}
 footer b{color:#b8860b}
 .wm{position:fixed;bottom:10px;left:12px;background:#05302bcc;color:#ffe9a8;font-size:12px;padding:2px 12px;border-radius:999px;z-index:50;font-family:sans-serif}
 @media(max-width:480px){.hero h1{font-size:33px}body{font-size:17px}}
+
+/* Smart board / full-screen layout */
+html,body{overflow-x:clip;max-width:100%}
+img,svg,video,audio{max-width:100%}
+.fsbtn{display:inline-block;margin-top:18px;background:linear-gradient(145deg,#f6d365,#d4af37);color:#05302b;font-size:20px;font-weight:700;min-height:58px;padding:6px 34px;border:2px solid #fff3;border-radius:999px;box-shadow:0 12px 28px #0006;position:relative;z-index:3}
+.fsbtn:hover{transform:translateY(-2px)}
+button{min-height:48px}
+.tile button{min-height:48px}
+@media(min-width:1024px){
+ body{font-size:22px;line-height:2.1}
+ .hero{padding:56px 32px 72px}
+ .hero h1{font-size:64px}
+ .hero .badge{font-size:19px;padding:4px 24px}
+ .hero .sub{font-size:22px}
+ .hero svg.art{width:min(540px,70vw)}
+ main{max-width:1240px;padding:0 28px 48px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+ main>.card{margin:0;min-width:0;padding:28px 26px}
+ main>.card:first-child,main>.card:nth-last-child(2),main>.card:last-child{grid-column:1/-1}
+ h2{font-size:30px}
+ button{font-size:20px;min-height:56px;padding:6px 28px}
+ .tile{font-size:54px;padding:22px 12px}
+ .tile span{font-size:20px}
+ .tile button{font-size:18px;min-height:52px}
+ .grid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:18px}
+ .plant{font-size:96px;padding:22px}
+ #ustad svg{width:240px}
+ .lo{font-size:15px}
+ .guj{font-size:17px}
+ .score{font-size:25px}
+ audio{height:48px}
+ #quiz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+ #quiz .qbox{margin:0}
+ .opt{min-height:58px}
+}
+@media(min-width:1600px){
+ body{font-size:25px}
+ .hero h1{font-size:80px}
+ .hero .sub{font-size:25px}
+ .hero svg.art{width:min(640px,60vw)}
+ main{max-width:1600px;padding:0 40px 60px;gap:32px}
+ main>.card{padding:36px 34px;border-radius:30px}
+ h2{font-size:35px}
+ button{font-size:23px;min-height:64px;padding:8px 34px}
+ .fsbtn{font-size:24px;min-height:68px;padding:8px 44px}
+ .tile{font-size:64px}
+ .tile span{font-size:23px}
+ .grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+ .plant{font-size:120px}
+ #ustad svg{width:290px}
+ .num{width:46px;height:46px;font-size:21px}
+}
+html:fullscreen{overflow-y:auto;background:#e7f2ec}
+html:fullscreen body{min-height:100%}
 </style></head><body>
 <div id="prog"></div>
 <header class="hero">
 <div class="badge">جماعت 6 ✦ سائنس ✦ پرکرن 10</div>
 <h1>جاندار مخلوقات<br>کی خصوصیات</h1>
 <div class="orn">✦ ✦ ✦</div>
-<div class="sub">سرگرمیوں، تجربوں اور آواز کے ساتھ سیکھیں</div>
+<div class="sub">سرگرمیوں، تجربوں اور آواز کے ساتھ سیکھیں</div><br><button class="fsbtn" id="fsBtn" type="button">⛶ پوری اسکرین — Smart Board</button>
 <svg class="art" viewBox="0 0 340 150">
 <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe9d6"/><stop offset="1" stop-color="#eafff3"/></linearGradient></defs>
 <rect x="6" y="6" width="328" height="138" rx="24" fill="url(#sky)"/>
@@ -317,4 +370,17 @@ quiz.forEach((q,i)=>{const d=document.createElement('div');d.className='qbox';
    b.classList.add(ok?'ok':'bad');if(!ok){[...d.querySelectorAll('button')].find(x=>x.textContent===q.a).classList.add('ok');}
    if(qd===quiz.length)document.getElementById('qscore').textContent='⭐ کوئز اسکور: '+qs+' / '+quiz.length+(qs>=8?' 🎉 بہت خوب!':' — خلاصہ دوبارہ پڑھ کر کوشش کریں۔');};
   d.appendChild(b);});qz.appendChild(d);});
+
+const fsBtn=document.getElementById('fsBtn');
+function fsLabel(){fsBtn.textContent=document.fullscreenElement?'⛶ پوری اسکرین بند کریں':'⛶ پوری اسکرین — Smart Board';}
+fsBtn.addEventListener('click',async()=>{
+ try{
+  if(document.fullscreenElement){await document.exitFullscreen();}
+  else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();}
+  else if(document.documentElement.webkitRequestFullscreen){document.documentElement.webkitRequestFullscreen();}
+  else{alert('اس براؤزر میں پوری اسکرین دستیاب نہیں — براؤزر کا Full Screen بٹن دبائیں۔');}
+ }catch(e){alert('پوری اسکرین نہیں کھلی — براؤزر کا Full Screen بٹن دبائیں۔');}
+ fsLabel();
+});
+document.addEventListener('fullscreenchange',fsLabel);
 </script></body></html>
