@@ -1,0 +1,109 @@
+<!DOCTYPE html><html lang="gu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ahwal Agent — શિક્ષક કામગીરી અહેવાલ</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Noto+Sans+Gujarati:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Noto Sans Gujarati',system-ui;background:linear-gradient(160deg,#0f2a4a,#14532d);color:#123;min-height:100vh}
+header{color:#fff;text-align:center;padding:22px 14px 8px}header h1{margin:0;font-size:34px;letter-spacing:.5px;text-shadow:0 3px 12px #0008}header p{opacity:.9;margin:6px}
+.wrap{max-width:980px;margin:auto;padding:12px}.card{background:linear-gradient(180deg,#ffffff,#f0fdf4);border:1px solid #bbf7d0;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 10px 30px #0005}
+label{font-weight:700;display:block;margin:12px 0 5px}input,select,textarea{width:100%;padding:12px;border:2px solid #cbd5e1;border-radius:12px;font-size:17px;font-family:inherit}
+textarea{min-height:110px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+button{border:0;border-radius:14px;padding:14px 18px;font-size:18px;font-weight:800;cursor:pointer;background:#166534;color:#fff;width:100%;margin-top:14px}
+button.alt{background:#1d4ed8}button.mic{background:#b45309}.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{padding:10px 14px;border:2px solid #94a3b8;border-radius:999px;cursor:pointer;font-weight:700}.chip.on{background:#166534;color:#fff;border-color:#166534}
+#photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:10px}#photos img{width:100%;height:110px;object-fit:cover;border-radius:12px}
+.urdu{font-family:'Noto Nastaliq Urdu',serif;direction:rtl;line-height:2.2;text-align:right}
+#sheet{background:#fff;width:210mm;min-height:297mm;margin:14px auto;padding:16mm 15mm;box-shadow:0 8px 30px #0006;color:#000}
+#sheet .head{text-align:center;border-bottom:4px double #000;padding-bottom:10px}
+#sheet h2{margin:4px;font-size:24px}#sheet h3{margin:2px;font-size:18px}
+#sheet .title{text-align:center;font-size:24px;font-weight:800;text-decoration:underline;margin:18px}
+.f{display:flex;gap:8px;margin:10px 0;font-size:18px}.f b{white-space:nowrap}.f span{flex:1;border-bottom:1px dotted #555;min-height:26px}
+#sheetPhotos{display:grid;grid-template-columns:1fr 1fr;gap:10px;border:2px solid #333;padding:10px;min-height:70mm;margin:14px 0}
+#sheetPhotos img{width:100%;height:62mm;object-fit:cover}#sheetPhotos .empty{grid-column:1/-1;text-align:center;align-self:center;font-size:22px;color:#555}
+#vivaran{font-size:19px;line-height:1.9;text-align:justify;white-space:pre-wrap}
+.sign{display:flex;justify-content:space-between;margin-top:38px;font-size:18px;gap:20px}
+body[data-design=blue] #sheet{border-top:14px solid #1d4ed8}body[data-design=blue] #sheet .head{color:#1e3a8a;border-color:#1d4ed8}
+body[data-design=green] #sheet{border-top:14px solid #16a34a}body[data-design=green] #sheet .head{color:#14532d;border-color:#16a34a}
+body[data-design=floral] #sheet{border:6px double #db2777}body[data-design=floral] #sheet .head{color:#9d174d;border-color:#db2777}
+@media(max-width:820px){#sheet{width:100%;min-height:auto;padding:18px}}
+@media print{body{background:#fff}header,.wrap>.card{display:none}#sheet{box-shadow:none;margin:0;width:auto;min-height:auto;padding:10mm}@page{size:A4;margin:8mm}}
+</style></head><body data-design="classic">
+<header><h1>📋 Ahwal Agent</h1><p>શિક્ષક કામગીરી એકત્રીકરણ પત્રક • <span class="urdu">اساتذہ کی کارکردگی کا احوال</span></p></header>
+<div class="wrap">
+<div class="card"><h2>1) સ્કૂલની માહિતી / اسکول کی معلومات</h2>
+<div class="row"><div><label>સમિતિ / Committee</label><input id="committee" value="નગર પ્રાથમિક શિક્ષણ સમિતિ સુરત સંચાલિત"></div>
+<div><label>શાળાનું નામ / اسکول کا نام</label><input id="school" placeholder="શાળાનું નામ લખો"></div></div>
+<div class="row"><div><label>સરનામું</label><input id="address" placeholder="વિસ્તાર, શહેર"></div>
+<div><label>શૈક્ષણિક વર્ષ</label><input id="year" value="2025-26"></div></div>
+<label>Design / ડિઝાઇન પસંદ કરો</label><div class="chips" id="designs">
+<span class="chip on" data-d="classic">Classic</span><span class="chip" data-d="blue">Blue</span><span class="chip" data-d="green">Green</span><span class="chip" data-d="floral">Floral 🌸</span></div>
+<label>ભાષા / زبان</label><div class="chips" id="langs"><span class="chip on" data-l="gu">ગુજરાતી</span><span class="chip" data-l="ur">اردو</span></div>
+</div>
+<div class="card"><h2>2) અહેવાલની વિગત / احوال کی تفصیل</h2>
+<label>પ્રવૃત્તિનો પ્રકાર</label><select id="cat"></select>
+<div class="row"><div><label>➕ પોતાની પ્રવૃત્તિ જોડો</label><input id="newCat" placeholder="નવી પ્રવૃત્તિનું નામ"></div>
+<div><label>&nbsp;</label><button type="button" id="addCat" style="margin:0">પ્રવૃત્તિ જોડો</button></div></div>
+<div class="row"><div><label>તારીખ</label><input type="date" id="date"></div>
+<div><label>ધોરણ / درجہ</label><input id="std" placeholder="દા.ત. 5"></div></div>
+<div id="dyn"></div>
+<label>📷 ફોટા પાડો / પસંદ કરો</label><input type="file" id="file" accept="image/*" capture="environment" multiple>
+<div id="photos"></div>
+<label>અહેવાલની તફસીલ બોલો અથવા લખો</label>
+<textarea id="tafseel" placeholder="દા.ત. આજે બાળકોએ... / آج بچوں نے..."></textarea>
+<button class="mic" id="mic">🎤 બોલીને લખો / بول کر لکھیں</button>
+<button id="gen">✨ અહેવાલ તૈયાર કરો / احوال تیار کریں</button>
+</div>
+<div class="card"><h2>3) તૈયાર અહેવાલ — ચેક કરીને Print કરો</h2>
+<div id="sheet"></div>
+<button class="alt" onclick="window.print()">🖨️ Print / PDF સેવ કરો</button></div>
+</div>
+<script>
+const CATS=[
+{id:'prarthna',gu:'પ્રાર્થના સંમેલન',ur:'اجتماعِ دعا',fields:[['sanchalak','પ્રાર્થનાસંચાલકનું નામ'],['tilawat','તિલાવત'],['hamd','હમ્દ'],['samachar','સમાચાર'],['ghadiya','ઘડિયા ગાન'],['varta','વાર્તા'],['suvichar','સુવિચાર']]},
+{id:'varg',gu:'વર્ગ અભ્યાસિક / સહઅભ્યાસિક પ્રવૃત્તિ',ur:'درسی / ہم نصابی سرگرمی',fields:[['pravrutti','પ્રવૃત્તિનું નામ'],['vishay','વિષય'],['hetu','હેતુ']]},
+{id:'din',gu:'દિન વિશેષ, જયંતિ, ઉજવણીની પ્રવૃત્તિ',ur:'یومِ خاص / جشن کی سرگرمی',fields:[['pravrutti','પ્રવૃત્તિનું નામ'],['vishay','વિષય'],['hetu','હેતુ']]},
+{id:'mulakat',gu:'શૈક્ષણિક મુલાકાત',ur:'تعلیمی دورہ',fields:[['sthal','સ્થળનું નામ'],['vishay','વિષય'],['hetu','હેતુ']]},
+{id:'yoga',gu:'યોગ, વ્યાયામ, રમત ગમતની પ્રવૃત્તિ',ur:'یوگا، ورزش، کھیل کود',fields:[['pravrutti','યોગ/વ્યાયામ/રમતનું નામ'],['vishay','વિષય'],['hetu','હેતુ']]},
+{id:'tech',gu:'ટેકનોલોજીનો ઉપયોગ દ્વારા શિક્ષણ',ur:'ٹیکنالوجی کے ذریعے تعلیم',fields:[['pravrutti','ટેકનોલોજી શિક્ષણનું નામ'],['vishay','વિષય'],['hetu','હેતુ']]},
+{id:'pustak',gu:'પુસ્તક સમીક્ષા',ur:'کتاب کا جائزہ',fields:[['pustak','પુસ્તકનું નામ'],['lekhak','લેખકનું નામ'],['varsh','પ્રકાશન વર્ષ'],['kimat','પુસ્તકની કિંમત']]}];
+let lang='gu',photos=[];const $=id=>document.getElementById(id);
+try{JSON.parse(localStorage.getItem('ahwal_custom')||'[]').forEach(n=>CATS.push({id:'custom_'+n,gu:n,ur:n,fields:[['pravrutti','પ્રવૃત્તિનું નામ'],['vishay','વિષય'],['hetu','હેતુ']]}))}catch(e){}
+function fillCats(sel){$('cat').innerHTML='';CATS.forEach(c=>{let o=document.createElement('option');o.value=c.id;o.textContent=c.gu+(c.ur!==c.gu?' — '+c.ur:'');$('cat').append(o)});if(sel)$('cat').value=sel}
+fillCats();
+$('addCat').onclick=()=>{let n=$('newCat').value.trim();if(!n){alert('પ્રવૃત્તિનું નામ લખો');return}
+if(!CATS.some(c=>c.gu===n)){CATS.push({id:'custom_'+n,gu:n,ur:n,fields:[['pravrutti','પ્રવૃત્તિનું નામ'],['vishay','વિષય'],['hetu','હેતુ']]});
+let arr=[];try{arr=JSON.parse(localStorage.getItem('ahwal_custom')||'[]')}catch(e){}arr.push(n);localStorage.setItem('ahwal_custom',JSON.stringify(arr))}
+fillCats('custom_'+n);$('newCat').value='';dyn();render()};
+function dyn(){let c=CATS.find(x=>x.id==$('cat').value);$('dyn').innerHTML=c.fields.map(f=>`<label>${f[1]}</label><input data-f="${f[0]}" data-label="${f[1]}">`).join('');document.querySelectorAll('#dyn input').forEach(e=>e.addEventListener('input',render))}
+$('cat').onchange=()=>{dyn();render()};dyn();$('date').value=new Date().toISOString().slice(0,10);
+['committee','school','address','year'].forEach(id=>{let v=localStorage.getItem('ahwal_'+id);if(v)$(id).value=v;$(id).addEventListener('input',()=>localStorage.setItem('ahwal_'+id,$(id).value))});
+document.querySelectorAll('#designs .chip').forEach(ch=>ch.onclick=()=>{document.querySelectorAll('#designs .chip').forEach(x=>x.classList.remove('on'));ch.classList.add('on');document.body.dataset.design=ch.dataset.d;render()});
+document.querySelectorAll('#langs .chip').forEach(ch=>ch.onclick=()=>{document.querySelectorAll('#langs .chip').forEach(x=>x.classList.remove('on'));ch.classList.add('on');lang=ch.dataset.l;render()});
+$('file').onchange=e=>{[...e.target.files].forEach(f=>{let r=new FileReader();r.onload=()=>{photos.push(r.result);$('photos').innerHTML=photos.map(p=>`<img src="${p}">`).join('');render()};r.readAsDataURL(f)})};
+$('mic').onclick=()=>{let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('આ ફોન/બ્રાઉઝરમાં voice નથી, લખીને આપો. Chrome વાપરો.');return}
+let r=new SR();r.lang=lang=='ur'?'ur-PK':'gu-IN';$('mic').textContent='🎤 સાંભળું છું... બોલો';
+r.onresult=e=>{$('tafseel').value+=($('tafseel').value?' ':'')+e.results[0][0].transcript;render()};
+r.onend=()=>$('mic').textContent='🎤 બોલીને લખો / بول کر لکھیں';r.onerror=r.onend;r.start()};
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function ahwalText(c,vals){let t=$('tafseel').value.trim(),d=$('date').value?new Date($('date').value).toLocaleDateString('en-GB'):'',std=$('std').value;
+if(lang=='ur'){let s=`آج مؤرخہ ${d} کو درجہ ${std||'___'} میں ”${c.ur}“ کا انعقاد کیا گیا۔ `;
+if(vals.pravrutti)s+=`سرگرمی کا نام: ${vals.pravrutti}۔ `;if(vals.vishay)s+=`مضمون: ${vals.vishay}۔ `;if(vals.hetu)s+=`مقصد: ${vals.hetu}۔ `;
+s+=t?t+' ':'تمام بچوں نے بھرپور دلچسپی اور جوش کے ساتھ حصہ لیا۔ ';
+s+='اس سرگرمی سے بچوں کی معلومات میں اضافہ ہوا اور ان میں نظم و ضبط، تعاون اور خود اعتمادی پیدا ہوئی۔ آخر میں تمام بچوں کی حوصلہ افزائی کی گئی۔';return s}
+let s=`આજરોજ તારીખ ${d} ના રોજ ધોરણ ${std||'___'} માં “${c.gu}” નું આયોજન કરવામાં આવ્યું હતું. `;
+if(vals.pravrutti)s+=`પ્રવૃત્તિનું નામ: ${vals.pravrutti}. `;if(vals.vishay)s+=`વિષય: ${vals.vishay}. `;if(vals.hetu)s+=`હેતુ: ${vals.hetu}. `;
+if(vals.sthal)s+=`મુલાકાતનું સ્થળ: ${vals.sthal}. `;if(vals.pustak)s+=`પુસ્તક: ${vals.pustak}${vals.lekhak?', લેખક: '+vals.lekhak:''}. `;
+s+=t?t+' ':'તમામ વિદ્યાર્થીઓએ ઉત્સાહપૂર્વક ભાગ લીધો હતો. ';
+s+='આ પ્રવૃત્તિથી વિદ્યાર્થીઓના જ્ઞાનમાં વધારો થયો તથા શિસ્ત, સહકાર અને આત્મવિશ્વાસ જેવા ગુણો વિકસ્યા. અંતે તમામ વિદ્યાર્થીઓને પ્રોત્સાહન આપવામાં આવ્યું હતું.';return s}
+function render(){let c=CATS.find(x=>x.id==$('cat').value),vals={};
+document.querySelectorAll('#dyn input').forEach(i=>vals[i.dataset.f]=i.value);
+let d=$('date').value?new Date($('date').value).toLocaleDateString('en-GB'):'';
+let fh=[...document.querySelectorAll('#dyn input')].map(i=>`<div class="f"><b>❖ ${esc(i.dataset.label)} :-</b><span>${esc(i.value)}</span></div>`).join('');
+$('sheet').innerHTML=`<div class="head"><div>${esc($('committee').value)}</div><h2>${esc($('school').value||'શાળાનું નામ')}</h2><h3>${esc($('address').value)}</h3><div>શૈક્ષણિક વર્ષ : ${esc($('year').value)}</div></div>
+<div style="text-align:right;margin-top:10px">તારીખ :- ${d}</div>
+<div class="title">-: ${lang=='ur'?c.ur:c.gu} :-</div>
+<div class="f"><b>❖ ધોરણ :-</b><span>${esc($('std').value)}</span></div>${fh}
+<div id="sheetPhotos">${photos.length?photos.map(p=>`<img src="${p}">`).join(''):'<div class="empty">ફોટા ચોંટાડવા માટેની જગ્યા</div>'}</div>
+<div class="f"><b>❖ સંક્ષિપ્ત વિવરણ :-</b></div><div id="vivaran" class="${lang=='ur'?'urdu':''}">${esc(ahwalText(c,vals))}</div>
+<div class="sign"><span>શિક્ષકની સહી :- ____________</span><span>આચાર્યશ્રીની સહી અને સિક્કો :- ____________</span></div>`}
+$('gen').onclick=()=>{render();$('sheet').scrollIntoView({behavior:'smooth'})};
+document.querySelectorAll('input,textarea,select').forEach(e=>e.addEventListener('input',render));render();
+</script></body></html>
