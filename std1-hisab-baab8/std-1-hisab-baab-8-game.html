@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>جماعت اول • حساب کا کھیل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  button,input,select,textarea{font-family:"Noto Nastaliq Urdu",serif}
+  :root{--ink:#173a5e;--teal:#0e7c86;--orange:#f2762e;--pink:#d6336c;--green:#1e9e5a;--yellow:#ffc93c;--paper:#fffef9;--shadow:0 8px 0 rgba(23,58,94,.12),0 20px 36px rgba(23,58,94,.16)}
+  html,body{margin:0;padding:0}
+  body{font-family:"Noto Nastaliq Urdu",serif;color:var(--ink);min-height:100dvh;background:linear-gradient(180deg,#bfe9f7 0%,#e6f7ee 70%,#d7f0c8 100%);overflow-x:hidden;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .wrap{max-width:1180px;margin:0 auto;padding:14px clamp(12px,3vw,34px) 26px;position:relative}
+  @keyframes pop{from{transform:scale(0) rotate(-10deg);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes wobble{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg) scale(1.04)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+  @keyframes celebrate{0%{transform:scale(1)}40%{transform:scale(1.14) rotate(-2deg)}100%{transform:scale(1.08)}}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .hidden{display:none!important}
+
+  .lo{background:linear-gradient(90deg,#173a5e,#0e7c86);color:#fff;border-radius:22px;padding:10px 20px 16px;text-align:center;box-shadow:var(--shadow);border:3px solid rgba(255,255,255,.7)}
+  .lo .code{display:inline-block;background:var(--yellow);color:#7a4b00;font-weight:700;border-radius:999px;padding:0 18px 6px;font-size:clamp(15px,2.2vw,21px);line-height:2;direction:ltr}
+  .lo p{margin:2px 0 0;font-size:clamp(19px,3.4vw,32px);font-weight:600;line-height:2.1}
+  .lo b{color:#ffe27a}
+
+  .topbar{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+  .title{flex:1;text-align:center;min-width:200px}
+  .title h1{margin:0;font-size:clamp(28px,5.4vw,54px);line-height:1.9;font-weight:700;color:#123c6e;text-shadow:0 3px 0 #fff}
+  .title .sub{margin:-6px 0 0;font-size:clamp(16px,2.8vw,25px);font-weight:600;color:#0e6b4f;line-height:2}
+  .pill{display:inline-flex;align-items:center;gap:8px;background:var(--paper);border:3px solid #ffe1a8;border-radius:999px;padding:2px 18px 8px;font-size:clamp(17px,2.6vw,24px);font-weight:700;line-height:1.9;box-shadow:0 6px 0 rgba(23,58,94,.12)}
+  .pill svg{width:26px;height:26px}
+  .iconbtn{width:58px;height:58px;border-radius:18px;border:3px solid #fff;cursor:pointer;background:linear-gradient(180deg,#fff,#eaf6ff);box-shadow:0 6px 0 rgba(23,58,94,.16);display:grid;place-items:center}
+  .iconbtn svg{width:30px;height:30px;fill:#1f5fa8}
+
+  .booknote{background:var(--paper);border:4px solid #fff;border-radius:28px;box-shadow:var(--shadow);padding:6px 26px 14px;margin-top:14px;text-align:center}
+  .booknote p{margin:0;font-size:clamp(19px,3.2vw,29px);font-weight:600;line-height:2.15}
+  .booknote .hl{color:var(--pink);font-weight:700}
+
+  .levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px}
+  .level{border:4px solid rgba(255,255,255,.8);cursor:pointer;font-family:inherit;text-align:center;color:#fff;border-radius:30px;padding:14px 14px 18px;box-shadow:0 10px 0 rgba(23,58,94,.2),0 20px 32px rgba(23,58,94,.18);position:relative;overflow:hidden;transition:transform .15s}
+  .level:hover{transform:translateY(-5px) scale(1.02)}
+  .level:active{transform:translateY(4px)}
+  .level .num{position:absolute;top:10px;inset-inline-start:12px;background:#fff;color:#173a5e;font-weight:700;font-size:18px;line-height:1.8;border-radius:999px;min-width:44px;padding:0 10px 4px}
+  .level .done{position:absolute;top:10px;inset-inline-end:12px;background:var(--yellow);color:#7a4b00;font-weight:700;font-size:15px;line-height:1.9;border-radius:999px;padding:0 14px 4px}
+  .level .demo{font-size:clamp(22px,3vw,32px);font-weight:700;line-height:2;text-shadow:0 3px 0 rgba(0,0,0,.15);direction:ltr;padding:0 34px}
+  .level .name{font-size:clamp(22px,3vw,30px);font-weight:700;line-height:2;text-shadow:0 2px 0 rgba(0,0,0,.14)}
+  .level .desc{font-size:clamp(15px,2vw,18px);line-height:2;opacity:.97}
+  .c1{background:linear-gradient(160deg,#ff9a3c,#f2762e)}.c2{background:linear-gradient(160deg,#12b5a5,#0e7c86)}
+  .c3{background:linear-gradient(160deg,#3d8bfd,#6a5cff)}.c4{background:linear-gradient(160deg,#2fbf71,#0e9f6e)}
+  .c5{background:linear-gradient(160deg,#f15bb5,#c2255c)}.c6{background:linear-gradient(160deg,#8b5cf6,#5f3dc4)}
+  .c7{background:linear-gradient(160deg,#ff5d5d,#d6336c)}
+
+  .gamehead{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+  .backbtn,.voicebtn{font-family:inherit;cursor:pointer;border:3px solid #fff;font-size:clamp(17px,2.6vw,23px);font-weight:700;line-height:1.9;border-radius:999px;padding:0 24px 7px;box-shadow:0 6px 0 rgba(23,58,94,.18)}
+  .backbtn{background:#fff;color:var(--ink)}
+  .voicebtn{background:linear-gradient(160deg,#f15bb5,#8b5cf6);color:#fff}
+  .modename{flex:1;text-align:center;font-size:clamp(24px,4.4vw,40px);font-weight:700;line-height:1.95;color:#123c6e;text-shadow:0 3px 0 #fff;min-width:180px}
+  .progress{height:24px;background:rgba(255,255,255,.8);border:3px solid #fff;border-radius:999px;overflow:hidden;margin-top:10px}
+  .progress>div{height:100%;width:0%;border-radius:999px;background:repeating-linear-gradient(45deg,#2fbf71 0 18px,#25a85e 18px 36px);transition:width .5s}
+  .qcount{text-align:center;font-size:clamp(16px,2.4vw,21px);font-weight:600;line-height:2;color:#1c5b8a}
+
+  .card{background:var(--paper);border:4px solid #fff;border-radius:36px;box-shadow:var(--shadow);padding:clamp(12px,2.6vw,30px) clamp(14px,3.4vw,40px) clamp(20px,3vw,34px);margin-top:10px;text-align:center}
+  .story{font-size:clamp(19px,3.2vw,28px);font-weight:600;line-height:2.2;background:#fff7e6;border:3px dashed #ffd9a0;border-radius:24px;padding:4px 22px 12px;margin:0 auto 10px;max-width:860px}
+  .story b{color:var(--pink)}
+  .prompt{font-size:clamp(24px,4.6vw,44px);font-weight:700;line-height:2.05;margin:0}
+  .prompt .hl{color:var(--pink)}
+  .stage{display:flex;align-items:center;justify-content:center;gap:clamp(14px,4vw,40px);flex-wrap:wrap;margin-top:8px;min-height:110px}
+  .feedback{min-height:2.2em;font-size:clamp(25px,5vw,44px);font-weight:700;line-height:2.05;margin-top:10px}
+  .feedback.good{color:var(--green);animation:celebrate .55s ease}
+  .feedback.try{color:#e07b00}
+  .nextbtn,.bigbtn{font-family:inherit;cursor:pointer;border:4px solid #fff;color:#fff;font-weight:700;line-height:1.95;border-radius:999px;box-shadow:0 9px 0 rgba(23,58,94,.25);transition:transform .13s}
+  .nextbtn{font-size:clamp(26px,4.6vw,42px);padding:0 52px 12px;background:linear-gradient(160deg,#37d67a,#0e9f6e)}
+  .bigbtn{font-size:clamp(22px,4vw,34px);padding:0 40px 10px}
+  .bigbtn.green{background:linear-gradient(160deg,#37d67a,#0e9f6e)}
+  .bigbtn.blue{background:linear-gradient(160deg,#3d8bfd,#6a5cff)}
+  .bigbtn.orange{background:linear-gradient(160deg,#ffb52e,#ff8a00)}
+  .btnrow{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:14px}
+
+  .options{display:flex;justify-content:center;gap:clamp(12px,2.6vw,26px);flex-wrap:wrap;margin-top:20px}
+  .opt{font-family:inherit;cursor:pointer;border:4px solid #fff;color:#fff;font-weight:700;font-size:clamp(38px,7.5vw,70px);line-height:1.65;border-radius:28px;min-width:clamp(104px,20vw,176px);padding:0 18px 12px;box-shadow:0 9px 0 rgba(23,58,94,.24);text-shadow:0 3px 0 rgba(0,0,0,.15);transition:transform .13s}
+  .opt:hover{transform:translateY(-5px) scale(1.04)}
+  .opt.word{font-size:clamp(30px,5.6vw,50px);min-width:clamp(150px,30vw,250px)}
+  .opt:nth-child(1){background:linear-gradient(160deg,#ff8a5c,#ff5d5d)}
+  .opt:nth-child(2){background:linear-gradient(160deg,#ffb52e,#ff8a00)}
+  .opt:nth-child(3){background:linear-gradient(160deg,#2fbf71,#0e9f6e)}
+  .opt:nth-child(4){background:linear-gradient(160deg,#3d8bfd,#6a5cff)}
+  .opt.correct{background:linear-gradient(160deg,#37d67a,#12a150)!important;animation:celebrate .6s ease}
+  .opt.wrong{background:linear-gradient(160deg,#b8c4d4,#8fa3ba)!important;animation:shake .45s ease;opacity:.75}
+  .opt:disabled{cursor:default}
+
+  /* book objects */
+  .groups{display:flex;align-items:flex-end;justify-content:center;gap:clamp(14px,3.5vw,34px);flex-wrap:wrap}
+  .group{text-align:center}
+  .group .lbl{font-size:clamp(17px,2.8vw,24px);font-weight:700;line-height:2;color:#0e6b4f}
+  .box10{background:#fff3d6;border:4px solid #e8a33d;border-radius:20px;padding:12px;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;direction:ltr;box-shadow:inset 0 -8px 0 rgba(232,163,61,.25)}
+  .loose{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;max-width:230px;direction:ltr;padding:8px}
+  .orange{width:clamp(30px,5vw,46px);height:clamp(30px,5vw,46px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd08a,#ff8a00 70%);border:2.5px solid #d96f00;position:relative;animation:pop .4s both}
+  .orange::after{content:"";position:absolute;top:-7px;left:55%;width:16px;height:9px;background:#2fbf71;border-radius:0 10px 0 10px;transform:rotate(-18deg)}
+  .flower{width:clamp(30px,5vw,46px);height:clamp(30px,5vw,46px);border-radius:50%;background:radial-gradient(circle,#ffe27a 0 26%,#f15bb5 28% 62%,#ff8fc7 64%);border:2.5px solid #cf3d96;animation:pop .4s both}
+  .datun{width:11px;height:clamp(64px,10vw,92px);border-radius:6px;background:linear-gradient(180deg,#c98d4b,#8a5a2b);border:2px solid #6b4423;animation:pop .4s both}
+  .bundle{display:flex;gap:5px;direction:ltr;background:#f3e5cf;border:4px solid #c98d4b;border-radius:18px;padding:12px 14px;position:relative}
+  .bundle::after{content:"";position:absolute;left:0;right:0;top:46%;height:10px;background:#d6336c;opacity:.85}
+  .pencil{width:15px;height:clamp(70px,11vw,100px);border-radius:4px 4px 2px 2px;background:linear-gradient(180deg,#ffe3b3 0 14%,#3d8bfd 14% 82%,#f15bb5 82%);border:2px solid #2568d8;animation:pop .4s both}
+  .stand{display:flex;gap:6px;direction:ltr;background:#e3f1ff;border:4px solid #3d8bfd;border-radius:18px;padding:14px 16px;align-items:flex-end}
+  .mirror{width:clamp(34px,5.4vw,52px);height:clamp(46px,7.4vw,70px);border-radius:50%;background:linear-gradient(140deg,#ffffff,#aee3ff 55%,#6fc3f7);border:4px solid #c98d4b;animation:pop .4s both}
+  .shelf{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;direction:ltr;background:#fff7e6;border:4px solid #e8a33d;border-radius:20px;padding:12px}
+  .garland{width:clamp(96px,16vw,140px);height:clamp(96px,16vw,140px);border-radius:50%;border:14px dotted #f15bb5;background:radial-gradient(circle,#fff7e6 58%,transparent 60%);display:grid;place-items:center;font-size:clamp(24px,4vw,36px);font-weight:700;color:#c2255c;animation:pop .4s both}
+  .smallthing{width:clamp(22px,3.6vw,32px);height:clamp(22px,3.6vw,32px);border-radius:8px;background:linear-gradient(160deg,#ffe27a,#ffb52e);border:2.5px solid #e09c00;display:grid;place-items:center;font-size:15px;font-weight:700;color:#7a4b00;animation:pop .3s both}
+
+  .seq{display:flex;justify-content:center;gap:clamp(8px,2vw,18px);flex-wrap:wrap;direction:ltr}
+  .seqcard{width:clamp(64px,13vw,112px);height:clamp(80px,15vw,132px);border-radius:24px;display:grid;place-items:center;font-size:clamp(34px,6.5vw,60px);font-weight:700;line-height:1.5;padding-bottom:8px;background:linear-gradient(180deg,#fff,#eaf6ff);border:5px solid #12b5a5;color:#123c6e;box-shadow:0 8px 0 rgba(23,58,94,.15)}
+  .seqcard.q{border-color:#ffb52e;color:var(--orange);animation:wobble 1.5s ease-in-out infinite}
+  .seqcard.filled{background:linear-gradient(160deg,#37d67a,#0e9f6e);border-color:#fff;color:#fff;animation:pop .45s both}
+  .seqcard small{display:block;font-size:clamp(14px,2.4vw,20px);line-height:1.9;color:#0e6b4f;margin-top:-14px}
+  .seqcard.filled small{color:#eafff2}
+  .gridtable{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;direction:ltr;max-width:760px;margin:0 auto;width:100%}
+  .gridtable .cell{background:linear-gradient(180deg,#fff,#eaf6ff);border:4px solid #9fd8ff;border-radius:20px;padding:2px 4px 8px;font-size:clamp(28px,5.5vw,48px);font-weight:700;line-height:1.6;color:#123c6e}
+  .gridtable .cell small{display:block;font-size:clamp(13px,2.2vw,19px);line-height:1.9;color:#0e6b4f;margin-top:-8px}
+  .gridtable .cell.q{border-color:#ffb52e;color:var(--orange);animation:wobble 1.4s ease-in-out infinite}
+  .gridtable .cell.filled{background:#e6fbee;border-color:var(--green)}
+
+  .beadstring{width:100%;max-width:900px}
+  .beads{position:relative;display:flex;justify-content:space-between;direction:ltr;padding:0 4px}
+  .beads::before{content:"";position:absolute;top:50%;left:2%;right:2%;height:5px;background:#8a5a2b;border-radius:99px;transform:translateY(-50%)}
+  .bead{position:relative;z-index:1;width:clamp(52px,10.5vw,88px);height:clamp(52px,10.5vw,88px);border-radius:50%;display:grid;place-items:center;font-size:clamp(24px,4.6vw,40px);font-weight:700;line-height:1.5;padding-bottom:6px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.2);border:4px solid #fff;box-shadow:0 7px 0 rgba(23,58,94,.18)}
+  .bead:nth-child(odd){background:radial-gradient(circle at 35% 30%,#ffb3b3,#ff5d5d 72%)}
+  .bead:nth-child(even){background:radial-gradient(circle at 35% 30%,#aee3ff,#3d8bfd 72%)}
+  .bead.slot{background:#fff;color:var(--orange);border:5px dashed #ffb52e;animation:wobble 1.4s ease-in-out infinite}
+  .bead.filled{background:radial-gradient(circle at 35% 30%,#a8ecc8,#0e9f6e 72%)!important;animation:pop .45s both}
+  .numcard{display:inline-block;background:linear-gradient(160deg,#ffb52e,#ff8a00);color:#fff;border:4px solid #fff;border-radius:22px;font-size:clamp(40px,8vw,72px);font-weight:700;line-height:1.6;padding:0 34px 10px;box-shadow:0 9px 0 rgba(23,58,94,.22);animation:bob 1.6s ease-in-out infinite}
+
+  .frames{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;direction:ltr}
+  .frame{display:grid;grid-template-columns:repeat(5,1fr);border:4px solid #173a5e;border-radius:14px;overflow:hidden;background:#fff}
+  .frame button{width:clamp(34px,6.4vw,56px);height:clamp(34px,6.4vw,56px);border:1.5px solid #b9c9da;background:#fff;cursor:pointer;padding:0;transition:background .15s}
+  .frame button.on{background:radial-gradient(circle at 38% 34%,#ffe27a,#ff9f2e 75%)}
+  .countline{font-size:clamp(24px,4.4vw,40px);font-weight:700;line-height:2}
+  .countline .hl{color:var(--pink)}
+
+  .road{width:100%;max-width:920px;background:linear-gradient(180deg,#9aa7b8,#7c8a9e);border-radius:28px;padding:26px 16px;position:relative;box-shadow:inset 0 0 0 5px rgba(255,255,255,.5)}
+  .road::before{content:"";position:absolute;top:50%;left:0;right:0;border-top:6px dashed #fff;transform:translateY(-50%)}
+  .stones{position:relative;display:flex;justify-content:space-between;direction:ltr;gap:6px}
+  .stone{width:clamp(58px,12vw,104px);height:clamp(58px,12vw,104px);border-radius:50% 50% 46% 46%;background:linear-gradient(180deg,#fff,#ffe9b8);border:5px solid #e09c00;display:grid;place-items:center;font-size:clamp(26px,5.2vw,46px);font-weight:700;line-height:1.5;padding-bottom:6px;color:#7a4b00;box-shadow:0 8px 0 rgba(23,58,94,.25)}
+  .stone.q{border-style:dashed;color:var(--orange);animation:wobble 1.4s ease-in-out infinite}
+  .stone.filled{background:linear-gradient(160deg,#37d67a,#0e9f6e);color:#fff;border-color:#fff;animation:pop .45s both}
+
+  .matchbox{width:min(640px,92vw);background:linear-gradient(180deg,#ffe3b3,#ffc98a);border:5px solid #b45309;border-radius:26px;padding:16px;box-shadow:inset 0 -12px 0 rgba(180,83,9,.22)}
+  .matchbox .items{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;direction:ltr;min-height:90px;align-content:flex-start}
+  .matchbox .lbl{font-size:clamp(19px,3.2vw,27px);font-weight:700;line-height:2;color:#92400e}
+
+  .boardwrap{position:relative;width:min(680px,94vw);margin:0 auto}
+  .board{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;direction:ltr}
+  .bcell{aspect-ratio:1;border-radius:8px;display:grid;place-items:center;font-size:clamp(13px,2.9vw,24px);font-weight:700;line-height:1.4;color:#173a5e;border:2px solid rgba(255,255,255,.85)}
+  .bcell.q{background:#fff!important;border:3px dashed #ff8a00;color:var(--orange);animation:wobble 1.2s ease-in-out infinite}
+  .bcell.filled{background:#37d67a!important;color:#fff}
+  .boardoverlay{position:absolute;inset:0;pointer-events:none}
+
+  .warli{width:min(820px,96vw);background:#8a4b2a;border:6px solid #6b3a1f;border-radius:26px;padding:10px;box-shadow:var(--shadow)}
+  .warli svg{width:100%;height:auto;display:block}
+  .discuss{text-align:right;max-width:820px;margin:0 auto;font-size:clamp(19px,3.2vw,28px);font-weight:600;line-height:2.2}
+  .discuss li{margin-bottom:4px}
+
+  .canvaswrap{width:min(820px,96vw);margin:0 auto}
+  canvas.draw{width:100%;height:min(52vh,460px);background:#8a4b2a;border:6px solid #6b3a1f;border-radius:26px;touch-action:none;cursor:crosshair;display:block}
+  .swatch{width:52px;height:52px;border-radius:50%;border:4px solid #fff;cursor:pointer;box-shadow:0 5px 0 rgba(23,58,94,.25)}
+  .swatch.on{outline:4px solid var(--yellow);transform:scale(1.12)}
+
+  .result{text-align:center}
+  .stars{display:flex;justify-content:center;gap:14px}
+  .stars svg{width:clamp(56px,10vw,92px)}
+  .stars .off{opacity:.22;filter:grayscale(1)}
+  .result h2{font-size:clamp(32px,6vw,58px);margin:4px 0 0;line-height:2;color:#123c6e}
+  .result p{font-size:clamp(20px,3.6vw,31px);font-weight:600;line-height:2.1;margin:0}
+
+  .revealwrap{text-align:center;margin-top:18px}
+  .curtain{background:linear-gradient(160deg,#173a5e,#0e7c86);color:#fff;border:5px solid #fff;border-radius:38px;box-shadow:var(--shadow);padding:clamp(18px,4vw,40px) clamp(42px,11vw,90px) clamp(24px,4vw,42px);animation:pop .7s both;position:relative;overflow:hidden}
+  .curtain::before,.curtain::after{content:"";position:absolute;top:0;bottom:0;width:9%;background:repeating-linear-gradient(90deg,#d6336c 0 14px,#b81f57 14px 28px);opacity:.9}
+  .curtain::before{right:0}.curtain::after{left:0}
+  .reveal-kicker{font-size:clamp(20px,3.6vw,32px);font-weight:700;line-height:2;color:#ffe27a;animation:pop .6s .25s both}
+  .reveal-title{font-size:clamp(36px,7.5vw,76px);font-weight:700;line-height:1.95;margin:0;text-shadow:0 4px 0 rgba(0,0,0,.22);animation:pop .7s .45s both}
+  .reveal-sub{font-size:clamp(19px,3.4vw,30px);font-weight:600;line-height:2.1;margin:0;animation:pop .7s .65s both}
+  .loexplain{margin-top:20px;text-align:center}
+  .loexplain h2{font-size:clamp(28px,5vw,46px);line-height:2;margin:0;color:#123c6e;text-shadow:0 3px 0 #fff}
+  .loexplain .intro{font-size:clamp(18px,3vw,26px);font-weight:600;line-height:2.15;max-width:880px;margin:0 auto}
+  .logrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:16px;text-align:center}
+  .locard{background:var(--paper);border:4px solid #fff;border-radius:28px;box-shadow:var(--shadow);padding:8px 18px 16px;animation:pop .55s both}
+  .locard .demo{font-size:clamp(26px,4vw,40px);font-weight:700;line-height:1.9;color:var(--pink);direction:ltr}
+  .locard h3{margin:0;font-size:clamp(22px,3.4vw,30px);line-height:2;color:#0e6b4f}
+  .locard p{margin:0;font-size:clamp(16px,2.5vw,21px);font-weight:600;line-height:2.1}
+  footer{text-align:center;margin-top:30px}
+  footer .wm{display:inline-block;background:rgba(255,255,255,.88);border:2px solid #fff;border-radius:999px;padding:0 26px 7px;font-size:clamp(15px,2.4vw,20px);font-weight:700;line-height:2;color:#1f5fa8;direction:ltr;box-shadow:0 6px 16px rgba(23,58,94,.14)}
+  footer .cls{font-size:clamp(14px,2.2vw,18px);line-height:2;color:#1c5b8a;font-weight:600;margin-top:4px}
+  .confetti{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+  .confetti i{position:absolute;top:-4vh;display:block;border-radius:3px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(112vh) rotate(720deg);opacity:.15}}
+
+  @media (max-width:640px){
+    .levels{grid-template-columns:1fr 1fr;gap:12px}
+    .level .desc{display:none}
+    .level .name{font-size:19px}
+    .level .demo{font-size:21px}
+    .topbar{flex-wrap:nowrap;gap:8px}
+    .topbar .pill{display:none}
+    .title h1{font-size:22px}
+    .title .sub{font-size:13.5px;line-height:2.1;margin-top:0}
+    .iconbtn{width:46px;height:46px;border-radius:14px;flex:0 0 auto}
+    .opt{min-width:40vw}
+    .gridtable{gap:6px}
+    .bead{border-width:3px}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="lo hidden" id="loBanner">
+    <span class="code">GCERT LO&nbsp; C 8.3</span>
+    <p>۹۹ تک گنتی &nbsp;•&nbsp; دہائی۔اکائی نمونہ &nbsp;•&nbsp; <b>مقامی قیمت</b> &nbsp;•&nbsp; چڑھتی۔اترتی ترتیب &nbsp;•&nbsp; جفت اعداد</p>
+  </div>
+
+  <div class="topbar">
+    <div class="pill" title="ستارے">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffc93c" stroke="#e09c00" stroke-width="1.4" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>
+      <span id="score">۰</span>
+    </div>
+    <div class="title hidden" id="mainTitle">
+      <h1>باب ۸: اعداد کے ساتھ مزہ</h1>
+      <p class="sub">جماعت اول &nbsp;•&nbsp; حساب &nbsp;•&nbsp; دلچسپ ریاضی &nbsp;•&nbsp; ۲۱ سے ۱۰۰ تک</p>
+    </div>
+    <button class="iconbtn" id="soundBtn" aria-label="آواز آن یا آف کریں"></button>
+    <button class="iconbtn" id="fsBtn" aria-label="پوری اسکرین">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5v2H6v3H4zm11-5h5v5h-2V6h-3V4zM4 15h2v3h3v2H4v-5zm14 0h2v5h-5v-2h3v-3z"/></svg>
+    </button>
+  </div>
+
+  <section id="menu" class="hidden">
+    <div class="booknote">
+      <p>کتاب کی سرگرمیاں <span class="hl">ترتیب سے</span> کھیلیں — سمرن کے سنترے، گن لڑی، گم شدہ عدد، نکیتا کے آئینے، پھسل پٹی اور سیڑھی، اور وارلی تصویر!<br>ہر درست جواب پر ستارہ ملے گا۔</p>
+    </div>
+    <div class="levels" id="levelGrid"></div>
+  </section>
+
+  <section id="game" class="hidden">
+    <div class="gamehead">
+      <button class="backbtn" id="backBtn">سرگرمیاں</button>
+      <div class="modename" id="modeName"></div>
+      <button class="voicebtn" id="voiceBtn">سوال سنو</button>
+      <div class="pill">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffc93c" stroke="#e09c00" stroke-width="1.4" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>
+        <span id="score2">۰</span>
+      </div>
+    </div>
+    <div class="progress"><div id="progFill"></div></div>
+    <div class="qcount" id="qCount"></div>
+    <div class="card">
+      <div id="storyBox"></div>
+      <p class="prompt" id="prompt"></p>
+      <div class="stage" id="stage"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback" aria-live="polite"></div>
+      <button class="nextbtn hidden" id="nextBtn">اگلا سوال</button>
+    </div>
+  </section>
+
+  <section id="reveal" class="hidden">
+    <div class="revealwrap">
+      <div class="curtain">
+        <div class="reveal-kicker">واہ! پچھلا سبق خوب یاد ہے۔ اب نیا سبق کھلتا ہے!</div>
+        <h2 class="reveal-title">باب ۸: اعداد کے ساتھ مزہ</h2>
+        <p class="reveal-sub">بیس کے بعد اب ہم آگے بڑھیں گے — اکیس، بائیس، تئیس… سو تک گنتی کا مزہ لیں گے!</p>
+      </div>
+      <div class="loexplain">
+        <h2>آج ہم کیا سیکھیں گے؟</h2>
+        <p class="intro">استاد کے لیے یہ <b>LO C 8.3</b> ہے۔ آسان لفظوں میں اس کا مطلب ہے: اس باب کے آخر میں ہر بچہ یہ کام خود کر سکے گا —</p>
+        <div class="logrid">
+          <div class="locard" style="animation-delay:.1s"><div class="demo">۲۱ ← ۹۹</div><h3>۹۹ تک گنتی</h3><p>اکیس سے ننانوے تک عدد پڑھنا، لکھنا اور گننا۔</p></div>
+          <div class="locard" style="animation-delay:.25s"><div class="demo" style="direction:rtl">۳ دہائیاں + ۴ اکائیاں</div><h3>دہائی اور اکائی</h3><p>۱۰ چیزوں کا ایک گروپ یعنی ایک دہائی، اور کھلی چیزیں یعنی اکائی۔ جیسے ۳۴ میں ۳ دہائیاں اور ۴ اکائیاں۔</p></div>
+          <div class="locard" style="animation-delay:.4s"><div class="demo">۳۴ ← ۳۰ + ۴</div><h3>مقامی قیمت</h3><p>عدد میں ہندسے کی جگہ اس کی قیمت بتاتی ہے۔ ۳۴ میں ۳ کی قیمت ۳۰ ہے اور ۴ کی قیمت ۴۔</p></div>
+          <div class="locard" style="animation-delay:.55s"><div class="demo">۲۴ ۳۱ ۴۵</div><h3>چڑھتی۔اترتی ترتیب</h3><p>چھوٹے سے بڑے کی طرف چڑھتی ترتیب، اور بڑے سے چھوٹے کی طرف اترتی ترتیب میں عدد لگانا۔</p></div>
+          <div class="locard" style="animation-delay:.7s"><div class="demo">۲ ۴ ۶ ۸</div><h3>جفت اعداد</h3><p>جن چیزوں کے جوڑے بن جائیں اور کوئی اکیلی نہ بچے، وہ جفت عدد ہیں: ۲، ۴، ۶، ۸…</p></div>
+        </div>
+        <div class="btnrow"><button class="bigbtn green" id="startBookBtn">اب کتاب کی سرگرمیاں شروع کرو</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="result" class="hidden">
+    <div class="card result">
+      <div class="stars" id="stars"></div>
+      <h2 id="resultTitle">شاباش!</h2>
+      <p id="resultLine"></p>
+      <div class="btnrow">
+        <button class="bigbtn green" id="nextLevelBtn">اگلی سرگرمی</button>
+        <button class="bigbtn orange" id="againBtn">دوبارہ کھیلو</button>
+        <button class="bigbtn blue" id="menuBtn">سرگرمیاں</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span class="wm">Created by Ujju Sir</span>
+    <div class="cls hidden" id="footerCls">جماعت اول • حساب • باب ۸: اعداد کے ساتھ مزہ (دلچسپ ریاضی)</div>
+  </footer>
+</div>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+
+<script>
+(function(){
+"use strict";
+var UD=["۰","۱","۲","۳","۴","۵","۶","۷","۸","۹"];
+function u(n){return String(n).split("").map(function(d){return UD[+d];}).join("");}
+function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function $(id){return document.getElementById(id);}
+function range(a,b){var r=[];for(var i=a;i<=b;i++)r.push(i);return r;}
+
+/* number names exactly as in the book */
+var NAMES_1_20="ایک دو تین چار پانچ چھ سات آٹھ نو دس گیارہ بارہ تیرہ چودہ پندرہ سولہ سترہ اٹھارہ انیس بیس".split(" ");
+var NAMES_21_100="اکیس بائیس تئیس چوبیس پچیس چھبیس ستائیس اٹھائیس انتیس تیس اکتیس بتیس تینتیس چونتیس پینتیس چھتیس سینتیس اڑتیس انتالیس چالیس اکتالیس بیالیس تینتالیس چوالیس پینتالیس چھیالیس سینتالیس اڑتالیس انچاس پچاس اکاون باون ترپن چون پچپن چھپن ستاون اٹھاون انسٹھ ساٹھ اکسٹھ باسٹھ ترسٹھ چونسٹھ پینسٹھ چھیاسٹھ سڑسٹھ اڑسٹھ انہتر ستر اکہتر بہتر تہتر چوہتر پچھتر چھہتر ستتر اٹھہتر اناسی اسی اکیاسی بیاسی تراسی چوراسی پچاسی چھیاسی ستاسی اٹھاسی نواسی نوے اکیانوے بانوے ترانوے چورانوے پچانوے چھیانوے ستانوے اٹھانوے ننانوے سو".split(" ");
+function nameOf(n){ if(n>=1&&n<=20) return NAMES_1_20[n-1]; if(n>=21&&n<=100) return NAMES_21_100[n-21]; return ""; }
+
+var SHABASH=["شاباش!","بہت خوب!","واہ واہ!","زبردست!","کمال کر دیا!"];
+var TRY=["کوئی بات نہیں، دوبارہ کوشش کرو!","ذرا غور سے گنو!","قریب پہنچ گئے، ایک بار اور!"];
+
+var state={level:0,stars:0,levelStars:0,levelTotal:1,levelDone:0,sound:true,promptText:"",completed:{}};
+var menuEl=$("menu"),gameEl=$("game"),resultEl=$("result"),revealEl=$("reveal");
+
+/* ---------- sound & voice ---------- */
+var actx=null;
+function tone(f,t0,dur,type){ if(!state.sound)return;
+  try{ if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==="suspended")actx.resume();
+    var o=actx.createOscillator(),g=actx.createGain();o.type=type||"sine";o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,actx.currentTime+t0);
+    g.gain.exponentialRampToValueAtTime(0.2,actx.currentTime+t0+0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+t0+dur);
+    o.connect(g);g.connect(actx.destination);o.start(actx.currentTime+t0);o.stop(actx.currentTime+t0+dur+0.05);
+  }catch(e){}
+}
+function sndGood(){tone(659,0,.18);tone(784,.12,.18);tone(1047,.24,.34);}
+function sndTry(){tone(330,0,.2,"triangle");tone(262,.16,.28,"triangle");}
+function sndTap(){tone(880,0,.1);}
+function sndWin(){[523,659,784,1047,784,1047].forEach(function(f,i){tone(f,i*.15,.3);});}
+var SND_ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l6 5V4L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" fill="none" stroke="#1f5fa8" stroke-width="2.2" stroke-linecap="round"/></svg>';
+var SND_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l6 5V4L8 9H4z"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#e05252" stroke-width="2.4" stroke-linecap="round"/></svg>';
+function paintSound(){$("soundBtn").innerHTML=state.sound?SND_ON:SND_OFF;}
+$("soundBtn").addEventListener("click",function(){state.sound=!state.sound;paintSound();if(state.sound)sndTap();});
+paintSound();
+$("fsBtn").addEventListener("click",function(){try{
+  if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();
+}catch(e){}});
+function speak(text){ if(!state.sound||!("speechSynthesis" in window))return;
+  try{ window.speechSynthesis.cancel();
+    var ut=new SpeechSynthesisUtterance(text);ut.lang="ur-PK";ut.rate=0.85;ut.pitch=1.1;
+    var vs=window.speechSynthesis.getVoices()||[];
+    for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.toLowerCase().indexOf("ur")===0){ut.voice=vs[i];break;}}
+    window.speechSynthesis.speak(ut);
+  }catch(e){}
+}
+if("speechSynthesis" in window){try{window.speechSynthesis.getVoices();}catch(e){}}
+$("voiceBtn").addEventListener("click",function(){speak(state.promptText||"غور سے دیکھو اور جواب چنو");});
+
+function confetti(n){var box=$("confetti"),colors=["#ff5d5d","#ffb52e","#ffc93c","#2fbf71","#3d8bfd","#f15bb5","#8b5cf6"];
+  for(var i=0;i<n;i++){var p=document.createElement("i");var s=rnd(8,16);
+    p.style.width=s+"px";p.style.height=(s*0.55)+"px";p.style.left=rnd(0,100)+"vw";
+    p.style.background=pick(colors);p.style.animationDuration=(rnd(16,30)/10)+"s";p.style.animationDelay=(rnd(0,5)/10)+"s";
+    if(Math.random()<.4)p.style.borderRadius="50%";
+    box.appendChild(p);(function(el){setTimeout(function(){el.remove();},4200);})(p);}
+}
+
+/* ---------- shared question engine ---------- */
+function paintScore(){$("score").textContent=u(state.stars);$("score2").textContent=u(state.levelStars);}
+function paintProgress(){
+  $("progFill").style.width=(state.levelTotal?Math.round(state.levelDone/state.levelTotal*100):0)+"%";
+  $("qCount").textContent="سوال "+u(Math.min(state.levelDone+1,state.levelTotal))+" / "+u(state.levelTotal);
+}
+function setStory(html){$("storyBox").innerHTML=html?'<p class="story">'+html+"</p>":"";}
+var nextCallback=null;
+$("nextBtn").addEventListener("click",function(){
+  $("nextBtn").classList.add("hidden");sndTap();
+  if(nextCallback){var cb=nextCallback;nextCallback=null;cb();}
+});
+function succeed(nextFn,msg){
+  state.stars++;state.levelStars++;state.levelDone++;paintScore();paintProgress();
+  sndGood();confetti(26);
+  var fb=$("feedback");fb.className="feedback good";fb.textContent=msg||pick(SHABASH);
+  nextCallback=nextFn;
+  $("nextBtn").textContent="اگلا سوال";
+  $("nextBtn").classList.remove("hidden");
+}
+function tryAgain(msg){
+  sndTry();var fb=$("feedback");fb.className="feedback try";fb.textContent=msg||pick(TRY);
+}
+/* MCQ: opts = [{label, ok, word}] */
+function mcq(promptText,promptHTML,stageHTML,opts,nextFn,afterRender){
+  state.promptText=promptText;
+  $("prompt").innerHTML=promptHTML;
+  $("stage").innerHTML=stageHTML||"";
+  $("feedback").textContent="";$("feedback").className="feedback";
+  $("nextBtn").classList.add("hidden");
+  paintProgress();
+  if(afterRender)afterRender();
+  var box=$("options");box.innerHTML="";
+  shuffle(opts.slice()).forEach(function(o){
+    var b=document.createElement("button");
+    b.className="opt"+(o.word?" word":"");b.innerHTML=o.label;
+    b.addEventListener("click",function(){
+      if(o.ok){
+        Array.prototype.forEach.call(box.children,function(c){c.disabled=true;});
+        b.classList.add("correct");
+        var slot=document.querySelector(".seqcard.q,.bead.slot,.stone.q,.bcell.q,.gridtable .cell.q");
+        if(slot){slot.classList.remove("q","slot");slot.classList.add("filled");slot.innerHTML=o.fillHTML||o.label;}
+        succeed(nextFn);
+      }else{
+        b.classList.add("wrong");b.disabled=true;tryAgain();
+      }
+    });
+    box.appendChild(b);
+  });
+}
+/* custom interactive step; bind(succeedFn) */
+function custom(promptText,promptHTML,stageHTML,bind){
+  state.promptText=promptText;
+  $("prompt").innerHTML=promptHTML;
+  $("stage").innerHTML=stageHTML||"";
+  $("options").innerHTML="";
+  $("feedback").textContent="";$("feedback").className="feedback";
+  $("nextBtn").classList.add("hidden");
+  paintProgress();
+  bind();
+}
+function numOpts(answer,spread){
+  var set={};set[answer]=true;var opts=[{label:u(answer),ok:true,fillHTML:u(answer)}];
+  var guard=0;
+  while(opts.length<4&&guard++<80){
+    var v=answer+pick([-10,-2,-1,1,2,10,-9,9,spread||3,-(spread||3)]);
+    if(v>=1&&v<=100&&!set[v]){set[v]=true;opts.push({label:u(v),ok:false});}
+  }
+  return opts;
+}
+function nameOpts(n){
+  var set={};set[n]=true;var opts=[{label:nameOf(n),ok:true,word:true}];
+  var guard=0;
+  while(opts.length<4&&guard++<80){
+    var v=n+pick([-10,-2,-1,1,2,10]);
+    if(v>=1&&v<=100&&!set[v]){set[v]=true;opts.push({label:nameOf(v),ok:false,word:true});}
+  }
+  return opts;
+}
+
+/* ---------- book object builders ---------- */
+function items(cls,n){var s="";for(var i=0;i<n;i++)s+='<span class="'+cls+'" style="animation-delay:'+(i*0.04)+'s"></span>';return s;}
+function tensGroups(kind,tens,ones){
+  var s='<div class="groups">';
+  for(var i=0;i<tens;i++){
+    if(kind==="orange")s+='<div class="group"><div class="box10">'+items("orange",10)+'</div><div class="lbl">ڈبہ: ۱۰ سنترے</div></div>';
+    else if(kind==="flower")s+='<div class="group"><div class="box10">'+items("flower",10)+'</div><div class="lbl">۱۰ پھول</div></div>';
+    else if(kind==="datun")s+='<div class="group"><div class="bundle">'+items("datun",10)+'</div><div class="lbl">گٹھا: ۱۰ داتن</div></div>';
+    else if(kind==="pencil")s+='<div class="group"><div class="stand">'+items("pencil",10)+'</div><div class="lbl">اسٹینڈ: ۱۰ پنسلیں</div></div>';
+    else if(kind==="mirror")s+='<div class="group"><div class="shelf">'+items("mirror",10)+'</div><div class="lbl">۱۰ آئینے</div></div>';
+    else if(kind==="garland")s+='<div class="group"><div class="garland">۱۰</div><div class="lbl">ہار: ۱۰ پھول</div></div>';
+  }
+  if(ones>0){
+    var cls={orange:"orange",flower:"flower",datun:"datun",pencil:"pencil",mirror:"mirror",garland:"flower"}[kind];
+    var lbl={orange:"کھلے سنترے",flower:"کھلے پھول",datun:"کھلی داتن",pencil:"کھلی پنسلیں",mirror:"کھلے آئینے",garland:"کھلے پھول"}[kind];
+    s+='<div class="group"><div class="loose">'+items(cls,ones)+'</div><div class="lbl">'+lbl+": "+u(ones)+"</div></div>";
+  }
+  return s+"</div>";
+}
+function seqHTML(nums,missing,showNames){
+  return '<div class="seq">'+nums.map(function(n){
+    if(n===missing)return '<div class="seqcard q">؟</div>';
+    return '<div class="seqcard">'+u(n)+(showNames?"<small>"+nameOf(n)+"</small>":"")+"</div>";
+  }).join("")+"</div>";
+}
+function tableHTML(a,b,missing,showNames){
+  return '<div class="gridtable">'+range(a,b).map(function(n){
+    if(n===missing)return '<div class="cell q">؟</div>';
+    return '<div class="cell">'+u(n)+(showNames?"<small>"+nameOf(n)+"</small>":"")+"</div>";
+  }).join("")+"</div>";
+}
+function beadHTML(a,b,missing){
+  return '<div class="beadstring"><div class="beads">'+range(a,b).map(function(n){
+    if(n===missing)return '<div class="bead slot">؟</div>';
+    return '<div class="bead">'+u(n)+"</div>";
+  }).join("")+"</div></div>";
+}
+
+/* ---------- the 14 book activities, in order ---------- */
+var LEVELS=[
+{ name:"سمرن کے سنترے", demo:"۲۱ ۔ ۲۲", desc:"۱۰، ۱۰ کے ڈبے گنو", cls:"c1", total:4, run:function(done){
+  setStory("<b>سمرن</b> کے پاس سنترے ہیں۔ اس نے <b>۱۰، ۱۰ سنترے</b> ایک ڈبے میں رکھے۔ آؤ گنیں!");
+  var steps=[
+    function(){ mcq("سمرن کے پاس کل کتنے سنترے ہیں؟ گن کر بتاؤ۔",
+      "گن کر بتاؤ: کل کتنے <span class='hl'>سنترے</span> ہیں؟",
+      tensGroups("orange",2,1), numOpts(21), steps[1]); },
+    function(){ mcq("ایک سنترا اور رکھ دیا۔ اب کل کتنے سنترے ہوئے؟",
+      "ایک سنترا اور آ گیا! اب کل کتنے ہوئے؟",
+      tensGroups("orange",2,2), numOpts(22), steps[2]); },
+    function(){ mcq("اکیس کو لفظوں میں کیسے لکھتے ہیں؟",
+      "۲۱ کو لفظوں میں کیسے لکھیں گے؟",
+      '<div class="numcard">۲۱</div>', nameOpts(21), steps[3]); },
+    function(){ mcq("بائیس کا عدد کون سا ہے؟",
+      "<span class='hl'>بائیس</span> کا عدد چنو",
+      tensGroups("orange",2,2),
+      [{label:"۲۱",ok:false},{label:"۲۲",ok:true},{label:"۱۲",ok:false},{label:"۳۲",ok:false}], done); }
+  ]; steps[0]();
+}},
+{ name:"اعداد ۲۳ سے ۲۷", demo:"۲۳ ۲۴ ۲۵ ۲۶ ۲۷", desc:"جدول میں گم شدہ عدد", cls:"c2", total:5, run:function(done){
+  setStory("۲۱، ۲۲ کے بعد آتے ہیں <b>۲۳، ۲۴، ۲۵، ۲۶، ۲۷</b> — تئیس، چوبیس، پچیس، چھبیس، ستائیس۔");
+  var miss=[24,26,23,27,25], i=0;
+  (function next(){
+    if(i>=miss.length)return done();
+    var m=miss[i++];
+    mcq("جدول میں گم شدہ عدد کون سا ہے؟","جدول میں <span class='hl'>گم شدہ عدد</span> بتاؤ",
+      tableHTML(21,27,m,true), numOpts(m), next);
+  })();
+}},
+{ name:"۲۸، ۲۹، ۳۰ اور جدول لکھو", demo:"۲۱ ← ۳۰", desc:"۲۱ سے ۳۰ تک لکھو", cls:"c3", total:5, run:function(done){
+  setStory("<b>۲۸ اٹھائیس، ۲۹ انتیس، ۳۰ تیس</b> — اب ۲۱ سے ۳۰ تک کا پورا جدول لکھتے ہیں۔");
+  var miss=[28,30,29,25,22], i=0;
+  (function next(){
+    if(i>=miss.length)return done();
+    var m=miss[i++];
+    mcq("۲۱ سے ۳۰ کے جدول میں گم شدہ عدد لکھو۔","۲۱ سے ۳۰ کے جدول میں <span class='hl'>گم شدہ عدد</span> لکھو",
+      tableHTML(21,30,m,true), numOpts(m), next);
+  })();
+}},
+{ name:"پھول اور نیم کی داتن ۳۱۔۴۰", demo:"۳۱ ← ۴۰", desc:"گنو اور عدد بتاؤ", cls:"c4", total:5, run:function(done){
+  setStory("اب <b>۳۱ سے ۴۰</b> تک: اکتیس، بتیس، تینتیس، چونتیس، پینتیس، چھتیس، سینتیس، اڑتیس، انتالیس، چالیس۔");
+  var qs=[
+    {kind:"flower",t:3,o:4,ans:34,q:"پھول گنو: کل کتنے پھول ہیں؟"},
+    {kind:"datun",t:3,o:7,ans:37,q:"نیم کی داتن گنو: کل کتنی داتن ہیں؟"},
+    {kind:"flower",t:3,o:1,ans:31,q:"پھول گنو: کل کتنے پھول ہیں؟"},
+    {kind:"datun",t:4,o:0,ans:40,q:"داتن کے گٹھے گنو: کل کتنی داتن ہیں؟"}
+  ], i=0;
+  (function next(){
+    if(i<qs.length){var x=qs[i++];
+      mcq(x.q,x.q,tensGroups(x.kind,x.t,x.o),numOpts(x.ans),next);
+    }else{
+      mcq("انتالیس کا عدد کون سا ہے؟","<span class='hl'>انتالیس</span> کا عدد چنو",
+        seqHTML(range(36,40),39,true),numOpts(39),done);
+    }
+  })();
+}},
+{ name:"۴۱۔۵۰ اور گن لڑی", demo:"۴۱ ← ۵۰", desc:"عدد کارڈ درست جگہ رکھو", cls:"c5", total:5, run:function(done){
+  setStory("<b>۴۱ سے ۵۰</b>: اکتالیس، بیالیس، تینتالیس، چوالیس، پینتالیس، چھیالیس، سینتالیس، اڑتالیس، انچاس، پچاس۔<br><b>آؤ کریں:</b> گن لڑی (موتیوں کی لڑی) پر عدد کارڈ درست جگہ رکھو۔");
+  var miss=[43,47,50], i=0;
+  (function next(){
+    if(i<miss.length){var m=miss[i++];
+      mcq("گن لڑی پر گم شدہ عدد کارڈ کون سا ہے؟","گن لڑی پر <span class='hl'>عدد کارڈ</span> درست جگہ رکھو",
+        beadHTML(41,50,m),numOpts(m),next);
+    }else if(i===3){i++;
+      mcq("پینتالیس کا عدد کون سا ہے؟","<span class='hl'>پینتالیس</span> کا عدد چنو",
+        seqHTML(range(43,47),45,true),numOpts(45),next);
+    }else{
+      mcq("۴۹ کو لفظوں میں کیسے لکھتے ہیں؟","۴۹ کو لفظوں میں کیسے لکھیں گے؟",
+        '<div class="numcard">۴۹</div>',nameOpts(49),done);
+    }
+  })();
+}},
+{ name:"گنیے اور عدد لکھیے", demo:"ہار ۔ داتن ۔ پنسل", desc:"دہائی فریم رنگیے: ۲۹، ۴۱، ۳۰", cls:"c6", total:6, run:function(done){
+  setStory("<b>گنیے اور عدد لکھیے</b> — پھولوں کے ہار، داتن کے گٹھے اور پنسل اسٹینڈ گنو۔ پھر <b>دہائی فریم رنگیے</b>۔");
+  var qs=[
+    {kind:"garland",t:2,o:6,ans:26,q:"ہار اور کھلے پھول گنو: کل کتنے پھول؟"},
+    {kind:"datun",t:4,o:3,ans:43,q:"داتن گنو: کل کتنی داتن ہیں؟"},
+    {kind:"pencil",t:3,o:8,ans:38,q:"پنسلیں گنو: کل کتنی پنسلیں ہیں؟"}
+  ], i=0;
+  function frameStep(target,nextFn){
+    var frames=Math.ceil(target/10);
+    var html='<div><div class="frames">';
+    for(var f=0;f<frames;f++){html+='<div class="frame">';for(var c=0;c<10;c++)html+='<button type="button" aria-label="خانہ"></button>';html+="</div>";}
+    html+='</div><div class="countline">رنگے ہوئے خانے: <span class="hl" id="frameCount">۰</span> / '+u(target)+'</div>'+
+          '<div class="btnrow"><button class="bigbtn green" id="frameCheck">جانچو</button>'+
+          '<button class="bigbtn orange" id="frameClear">صاف کرو</button></div></div>';
+    custom("دہائی فریم میں "+nameOf(target)+" خانے رنگو۔ پہلے پوری دہائی رنگو، پھر اکائی۔",
+      "دہائی فریم رنگیے: <span class='hl'>"+u(target)+" ("+nameOf(target)+")</span>",html,function(){
+      var cells=document.querySelectorAll(".frame button");
+      function count(){var n=0;cells.forEach(function(c){if(c.classList.contains("on"))n++;});
+        $("frameCount").textContent=u(n);return n;}
+      cells.forEach(function(c){c.addEventListener("click",function(){c.classList.toggle("on");sndTap();count();});});
+      $("frameClear").addEventListener("click",function(){cells.forEach(function(c){c.classList.remove("on");});count();});
+      $("frameCheck").addEventListener("click",function(){
+        var n=count();
+        if(n===target){cells.forEach(function(c){c.disabled=true;});succeed(nextFn,"واہ! "+u(target)+" خانے رنگ دیے!");}
+        else tryAgain(n<target?"ابھی "+u(target-n)+" خانے اور رنگو!":"زیادہ ہو گئے، "+u(n-target)+" خانے صاف کرو!");
+      });
+    });
+  }
+  (function next(){
+    if(i<qs.length){var x=qs[i++];
+      mcq(x.q,x.q,tensGroups(x.kind,x.t,x.o),numOpts(x.ans),next);
+    }else if(i===3){i++;frameStep(29,next);}
+    else if(i===4){i++;frameStep(41,next);}
+    else frameStep(30,done);
+  })();
+}},
+{ name:"گم شدہ عدد اور فرح کا منصوبہ", demo:"۴۶ ۴۲ ۳۹ ۳۴", desc:"سنگ میل + ماچس کی ڈبیا میں ۵۰ چیزیں", cls:"c7", total:5, run:function(done){
+  setStory("سڑک کے <b>سنگ میل</b> پر کچھ عدد گم ہو گئے ہیں۔ گم شدہ عدد ڈھونڈو!<br>پھر <b>فرح کا منصوبہ</b>: ماچس کی ڈبیا میں <b>۵۰ چھوٹی چیزیں</b> جمع کرو۔");
+  var targets=[46,42,39,34], i=0;
+  function roadHTML(m){
+    var nums=[m+2,m+1,m,m-1,m-2];
+    return '<div class="road"><div class="stones">'+nums.map(function(n){
+      return n===m?'<div class="stone q">؟</div>':'<div class="stone">'+u(n)+"</div>";
+    }).join("")+"</div></div>";
+  }
+  (function next(){
+    if(i<targets.length){var m=targets[i++];
+      mcq("سنگ میل پر گم شدہ عدد کون سا ہے؟","سنگ میل پر <span class='hl'>گم شدہ عدد</span> ڈھونڈو",
+        roadHTML(m),numOpts(m),next);
+    }else{
+      var count=0;
+      custom("فرح کی ماچس کی ڈبیا میں پچاس چھوٹی چیزیں جمع کرو۔ دس دس کر کے ڈالو تو آسان ہوگا۔",
+        "فرح کا منصوبہ: ڈبیا میں <span class='hl'>۵۰ چیزیں</span> جمع کرو",
+        '<div><div class="matchbox"><div class="lbl">ماچس کی ڈبیا</div><div class="items" id="mbItems"></div>'+
+        '<div class="countline">چیزیں: <span class="hl" id="mbCount">۰</span> / ۵۰</div></div>'+
+        '<div class="btnrow"><button class="bigbtn blue" id="mb10">+ ۱۰ ڈالو</button>'+
+        '<button class="bigbtn orange" id="mb1">+ ۱ ڈالو</button>'+
+        '<button class="bigbtn green" id="mbCheck">جانچو</button>'+
+        '<button class="bigbtn" id="mbClear" style="background:linear-gradient(160deg,#b8c4d4,#8fa3ba)">خالی کرو</button></div></div>',
+        function(){
+          function paint(){
+            $("mbCount").textContent=u(count);
+            var s="";for(var k=0;k<count;k++)s+='<span class="smallthing">'+u(k+1)+"</span>";
+            $("mbItems").innerHTML=s||'<span style="font-size:20px;line-height:2;color:#92400e">ڈبیا خالی ہے</span>';
+          }
+          paint();
+          $("mb10").addEventListener("click",function(){count=Math.min(60,count+10);sndTap();paint();});
+          $("mb1").addEventListener("click",function(){count=Math.min(60,count+1);sndTap();paint();});
+          $("mbClear").addEventListener("click",function(){count=0;paint();});
+          $("mbCheck").addEventListener("click",function(){
+            if(count===50)succeed(done,"واہ! فرح کی ڈبیا میں پورے ۵۰ چیزیں جمع ہو گئیں!");
+            else tryAgain(count<50?"ابھی "+u(50-count)+" چیزیں اور ڈالو!":"زیادہ ہو گئیں! ڈبیا خالی کر کے دوبارہ گنو۔");
+          });
+        });
+    }
+  })();
+}},
+{ name:"نکیتا کے آئینے ۵۱۔۶۰", demo:"۵۱ ← ۶۰", desc:"آئینے گنو اور عدد بتاؤ", cls:"c1", total:5, run:function(done){
+  setStory("<b>نکیتا</b> کی دکان پر آئینے ہیں۔ <b>۵۱ سے ۶۰</b>: اکاون، باون، ترپن، چون، پچپن، چھپن، ستاون، اٹھاون، انسٹھ، ساٹھ۔");
+  var qs=[{t:5,o:3,ans:53},{t:5,o:8,ans:58},{t:6,o:0,ans:60}], i=0;
+  (function next(){
+    if(i<qs.length){var x=qs[i++];
+      mcq("نکیتا کے آئینے گنو: کل کتنے آئینے ہیں؟","آئینے گنو: کل کتنے <span class='hl'>آئینے</span> ہیں؟",
+        tensGroups("mirror",x.t,x.o),numOpts(x.ans),next);
+    }else if(i===3){i++;
+      mcq("جدول میں گم شدہ عدد بتاؤ۔","جدول میں <span class='hl'>گم شدہ عدد</span> بتاؤ",
+        tableHTML(51,60,56,true),numOpts(56),next);
+    }else{
+      mcq("انسٹھ کا عدد کون سا ہے؟","<span class='hl'>انسٹھ</span> کا عدد چنو",
+        seqHTML(range(57,60),59,true),numOpts(59),done);
+    }
+  })();
+}},
+{ name:"اعداد ۶۱ سے ۸۰", demo:"۶۱ ← ۸۰", desc:"جدول مکمل کرو", cls:"c2", total:6, run:function(done){
+  setStory("<b>۶۱ سے ۸۰</b>: اکسٹھ، باسٹھ، ترسٹھ، چونسٹھ، پینسٹھ، چھیاسٹھ، سڑسٹھ، اڑسٹھ، انہتر، ستر، اکہتر، بہتر، تہتر، چوہتر، پچھتر، چھہتر، ستتر، اٹھہتر، اناسی، اسی۔");
+  var miss=[64,69,73,78], i=0;
+  (function next(){
+    if(i<miss.length){var m=miss[i++];
+      var a=m<=70?61:71;
+      mcq("جدول میں گم شدہ عدد بتاؤ۔","جدول میں <span class='hl'>گم شدہ عدد</span> بتاؤ",
+        tableHTML(a,a+9,m,true),numOpts(m),next);
+    }else if(i===4){i++;
+      mcq("پچھتر کا عدد کون سا ہے؟","<span class='hl'>پچھتر</span> کا عدد چنو",
+        seqHTML(range(73,77),75,true),numOpts(75),next);
+    }else{
+      mcq("۸۰ کو لفظوں میں کیسے لکھتے ہیں؟","۸۰ کو لفظوں میں کیسے لکھیں گے؟",
+        '<div class="numcard">۸۰</div>',nameOpts(80),done);
+    }
+  })();
+}},
+{ name:"اعداد ۸۱ سے ۱۰۰", demo:"۸۱ ← ۱۰۰", desc:"سو تک پہنچ گئے!", cls:"c3", total:6, run:function(done){
+  setStory("<b>۸۱ سے ۱۰۰</b>: اکیاسی، بیاسی، تراسی، چوراسی، پچاسی، چھیاسی، ستاسی، اٹھاسی، نواسی، نوے، اکیانوے، بانوے، ترانوے، چورانوے، پچانوے، چھیانوے، ستانوے، اٹھانوے، ننانوے، <b>سو</b>۔");
+  var miss=[84,89,93,98], i=0;
+  (function next(){
+    if(i<miss.length){var m=miss[i++];
+      var a=m<=90?81:91;
+      mcq("جدول میں گم شدہ عدد بتاؤ۔","جدول میں <span class='hl'>گم شدہ عدد</span> بتاؤ",
+        tableHTML(a,a+9,m,true),numOpts(m),next);
+    }else if(i===4){i++;
+      mcq("ننانوے کے بعد کون سا عدد آتا ہے؟","ننانوے کے بعد کون سا عدد آتا ہے؟",
+        seqHTML([97,98,99,100],100,true),numOpts(100),next);
+    }else{
+      mcq("سو کا عدد کون سا ہے؟","<span class='hl'>سو</span> کا عدد چنو",
+        '<div class="numcard">سو</div>',
+        [{label:"۹۰",ok:false},{label:"۹۹",ok:false},{label:"۱۰۰",ok:true},{label:"۱۰",ok:false}],done);
+    }
+  })();
+}},
+{ name:"آؤ کریں: گن لڑی ۱۔۹۹", demo:"کارڈ ۲۴", desc:"عدد کارڈ درست جگہ رکھو", cls:"c4", total:5, run:function(done){
+  setStory("<b>آؤ کریں:</b> گن لڑی پر عدد کارڈ درست جگہ رکھو۔ جیسے کارڈ <b>۲۴</b>، ۲۳ اور ۲۵ کے بیچ میں آئے گا۔");
+  var cards=[24,57,82,36,95], i=0;
+  (function next(){
+    if(i>=cards.length)return done();
+    var c=cards[i++];
+    var a=Math.max(1,c-4), b=Math.min(99,c+4);
+    mcq("عدد کارڈ "+nameOf(c)+" گن لڑی پر کہاں آئے گا؟ گم شدہ جگہ کا عدد بتاؤ۔",
+      'عدد کارڈ <span class="hl">'+u(c)+"</span> درست جگہ رکھو",
+      '<div><div class="numcard">'+u(c)+'</div><div style="height:16px"></div>'+beadHTML(a,b,c)+"</div>",
+      numOpts(c),next);
+  })();
+}},
+{ name:"گنیے، تعداد لکھیے اور پھسل پٹی", demo:"۱ ← ۱۰۰", desc:"پھسل پٹی اور سیڑھی کے گم شدہ عدد", cls:"c5", total:6, run:function(done){
+  setStory("<b>گنیے اور تعداد لکھیے</b>، پھر <b>پھسل پٹی اور سیڑھی</b> کے بورڈ پر گم شدہ عدد لکھو۔");
+  var miss=[17,38,54,72,89];
+  function boardHTML(current,filled){
+    var cells="",row,col,n;
+    var palette=["#ffe3e3","#fff3d6","#e6fbee","#e0efff","#f3eaff"];
+    for(row=9;row>=0;row--){
+      for(col=0;col<10;col++){
+        n=(row%2===0)?row*10+col+1:row*10+(10-col);
+        var cls="bcell"+(n===current?" q":filled.indexOf(n)>=0?" filled":"");
+        cells+='<div class="'+cls+'" style="background:'+palette[(row+col)%5]+'">'+(n===current?"؟":u(n))+"</div>";
+      }
+    }
+    var overlay='<svg class="boardoverlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+
+      '<path d="M88 12 Q70 30 82 48 Q92 64 76 82" fill="none" stroke="#1e9e5a" stroke-width="2.4" stroke-linecap="round"/>'+
+      '<circle cx="88" cy="11" r="3.4" fill="#1e9e5a"/><circle cx="86.8" cy="10" r="0.7" fill="#fff"/>'+
+      '<path d="M14 88 Q30 62 22 40 Q16 24 30 12" fill="none" stroke="#d6336c" stroke-width="2.4" stroke-linecap="round"/>'+
+      '<circle cx="30" cy="11" r="3.4" fill="#d6336c"/><circle cx="28.8" cy="10" r="0.7" fill="#fff"/>'+
+      '<g stroke="#b45309" stroke-width="2"><path d="M8 92 L38 62"/><path d="M16 96 L46 66"/>'+
+      '<path d="M14 86 L22 90 M22 78 L30 82 M30 70 L38 74"/></g>'+
+      '<g stroke="#2568d8" stroke-width="2"><path d="M58 52 L84 22"/><path d="M66 56 L92 26"/>'+
+      '<path d="M64 46 L72 50 M72 38 L80 42 M80 30 L88 34"/></g></svg>';
+    return '<div class="boardwrap"><div class="board">'+cells+"</div>"+overlay+"</div>";
+  }
+  var filled=[], i=0;
+  mcq("پھول گنو اور تعداد بتاؤ۔","گنیے اور <span class='hl'>تعداد</span> لکھیے",
+    tensGroups("flower",6,5),numOpts(65),function next(){
+      if(i>=miss.length)return done();
+      var m=miss[i++];
+      mcq("پھسل پٹی اور سیڑھی کے بورڈ پر گم شدہ عدد کون سا ہے؟",
+        "بورڈ پر <span class='hl'>گم شدہ عدد</span> لکھو",
+        boardHTML(m,filled),numOpts(m),function(){filled.push(m);next();});
+    });
+}},
+{ name:"تصویر دیکھو: وارلی", demo:"وارلی تصویر", desc:"تصویر دیکھ کر بات چیت کرو", cls:"c6", total:4, run:function(done){
+  setStory("<b>تصویر دیکھو</b> اور بات چیت کرو: وارلی تصویر میں کیا کیا نظر آ رہا ہے؟ کتنے لوگ ہیں؟ وہ کیا کر رہے ہیں؟");
+  function figure(x,y,s,flip){
+    return '<g transform="translate('+x+','+y+') scale('+(flip?-s:s)+','+s+')" stroke="#fff" stroke-width="3" fill="#fff">'+
+      '<circle cx="0" cy="-34" r="7"/>'+
+      '<path d="M0 -27 L-13 2 L13 2 Z"/>'+
+      '<path d="M0 2 L-13 30 L13 30 Z"/>'+
+      '<path d="M-4 -16 L-24 -30 M4 -16 L24 -30" fill="none" stroke-linecap="round"/>'+
+      '<path d="M-6 30 L-12 52 M6 30 L12 52" fill="none" stroke-linecap="round"/></g>';
+  }
+  var warli='<div class="warli"><svg viewBox="0 0 800 420" role="img" aria-label="وارلی تصویر">'+
+    '<circle cx="690" cy="70" r="42" fill="none" stroke="#fff" stroke-width="4"/>'+
+    '<circle cx="690" cy="70" r="16" fill="#fff"/>'+
+    Array.from({length:12},function(_,k){var a=k*Math.PI/6;
+      return '<path d="M'+(690+Math.cos(a)*50)+' '+(70+Math.sin(a)*50)+' L'+(690+Math.cos(a)*66)+' '+(70+Math.sin(a)*66)+'" stroke="#fff" stroke-width="4" stroke-linecap="round"/>';}).join("")+
+    '<g stroke="#fff" stroke-width="4" fill="none"><path d="M90 330 L90 220 M90 260 L40 210 M90 250 L140 200 M90 230 L55 180 M90 230 L125 180"/></g>'+
+    '<circle cx="90" cy="165" r="52" fill="none" stroke="#fff" stroke-width="4"/>'+
+    '<circle cx="60" cy="185" r="7" fill="#fff"/><circle cx="95" cy="150" r="7" fill="#fff"/><circle cx="122" cy="188" r="7" fill="#fff"/>'+
+    '<g stroke="#fff" stroke-width="4" fill="none"><path d="M560 330 L560 240 L650 240 L650 330 Z"/><path d="M545 242 L605 195 L665 242 Z"/><path d="M590 330 L590 278 L622 278 L622 330"/></g>'+
+    '<g stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round">'+
+    '<path d="M250 80 q14 -14 28 0 q14 -14 28 0"/><path d="M340 55 q12 -12 24 0 q12 -12 24 0"/><path d="M430 90 q12 -12 24 0 q12 -12 24 0"/></g>'+
+    figure(250,300,1.15,false)+figure(345,300,1.15,true)+figure(440,300,1.15,false)+
+    figure(300,205,0.85,true)+figure(395,205,0.85,false)+figure(490,205,0.85,true)+
+    '<g stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round">'+
+    '<path d="M150 385 h500" stroke-dasharray="2 16"/></g>'+
+    '<g fill="#fff"><circle cx="200" cy="368" r="5"/><circle cx="520" cy="368" r="5"/><circle cx="700" cy="368" r="5"/></g>'+
+    "</svg></div>";
+  var qs=[
+    {q:"وارلی تصویر میں کل کتنے لوگ ہیں؟ گن کر بتاؤ۔",opts:numOpts(6)},
+    {q:"آسمان میں کتنے پرندے اڑ رہے ہیں؟",opts:numOpts(3)},
+    {q:"تصویر میں سورج کس طرف ہے؟",opts:[{label:"اوپر",ok:true,word:true},{label:"نیچے",ok:false,word:true},{label:"زمین پر",ok:false,word:true}]},
+    {q:"لوگ کیا کر رہے ہیں؟ سوچ کر بتاؤ۔",opts:[{label:"ناچ رہے ہیں",ok:true,word:true},{label:"سو رہے ہیں",ok:false,word:true},{label:"تیر رہے ہیں",ok:false,word:true}]}
+  ], i=0;
+  (function next(){
+    if(i>=qs.length)return done();
+    var x=qs[i++];
+    mcq(x.q,x.q,warli,x.opts,next);
+  })();
+}},
+{ name:"اپنی وارلی تصویر بناؤ", demo:"میری تصویر", desc:"خود وارلی تصویر بناؤ", cls:"c7", total:1, run:function(done){
+  setStory("اب <b>اپنی وارلی تصویر</b> بناؤ — لوگ، سورج، درخت، گھر، پرندے… انگلی یا ماؤس سے مٹی کے رنگ پر سفید لکیریں کھینچو۔");
+  custom("اپنی وارلی تصویر بناؤ۔ رنگ چنو اور انگلی سے تصویر کھینچو۔",
+    "اپنی <span class='hl'>وارلی تصویر</span> بناؤ",
+    '<div class="canvaswrap"><canvas class="draw" id="drawCanvas" width="900" height="520"></canvas>'+
+    '<div class="btnrow" id="swatches"></div>'+
+    '<div class="btnrow"><button class="bigbtn orange" id="clearDraw">صاف کرو</button>'+
+    '<button class="bigbtn blue" id="saveDraw">تصویر محفوظ کرو</button>'+
+    '<button class="bigbtn green" id="doneDraw">تصویر مکمل!</button></div></div>',
+    function(){
+      var cv=$("drawCanvas"),ctx=cv.getContext("2d");
+      ctx.fillStyle="#8a4b2a";ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.lineCap="round";ctx.lineJoin="round";
+      var color="#ffffff",drawing=false,last=null;
+      var colors=["#ffffff","#ffe27a","#ffb3dd","#aee3ff","#b8f0c8"];
+      var sw=$("swatches");
+      colors.forEach(function(c,idx){
+        var b=document.createElement("button");
+        b.className="swatch"+(idx===0?" on":"");b.style.background=c;
+        b.setAttribute("aria-label","رنگ");
+        b.addEventListener("click",function(){
+          color=c;sndTap();
+          Array.prototype.forEach.call(sw.children,function(x){x.classList.remove("on");});
+          b.classList.add("on");
+        });
+        sw.appendChild(b);
+      });
+      function pos(e){var r=cv.getBoundingClientRect();
+        return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height};}
+      cv.addEventListener("pointerdown",function(e){drawing=true;last=pos(e);cv.setPointerCapture(e.pointerId);
+        ctx.strokeStyle=color;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(last.x+0.1,last.y+0.1);ctx.stroke();});
+      cv.addEventListener("pointermove",function(e){if(!drawing)return;var p=pos(e);
+        ctx.strokeStyle=color;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;});
+      ["pointerup","pointercancel"].forEach(function(ev){cv.addEventListener(ev,function(){drawing=false;});});
+      $("clearDraw").addEventListener("click",function(){
+        ctx.fillStyle="#8a4b2a";ctx.fillRect(0,0,cv.width,cv.height);sndTap();});
+      $("saveDraw").addEventListener("click",function(){
+        var a=document.createElement("a");a.download="meri-warli-tasveer.png";a.href=cv.toDataURL("image/png");a.click();});
+      $("doneDraw").addEventListener("click",function(){
+        succeed(done,"واہ! تمہاری وارلی تصویر تیار ہے!");});
+    });
+}}
+];
+
+/* ---------- menu / flow ---------- */
+function renderMenu(){
+  var grid=$("levelGrid");grid.innerHTML="";
+  LEVELS.forEach(function(lv,i){
+    var b=document.createElement("button");
+    b.className="level "+lv.cls;
+    b.innerHTML='<span class="num">'+u(i+1)+"</span>"+
+      (state.completed[i]?'<span class="done">مکمل ✓</span>':"")+
+      '<div class="demo">'+lv.demo+'</div><div class="name">'+lv.name+'</div><div class="desc">'+lv.desc+"</div>";
+    b.addEventListener("click",function(){startLevel(i);});
+    grid.appendChild(b);
+  });
+  paintScore();
+}
+function show(el){
+  [menuEl,gameEl,resultEl,revealEl].forEach(function(s){s.classList.toggle("hidden",s!==el);});
+  window.scrollTo({top:0,behavior:"smooth"});
+  if(el===menuEl)renderMenu();
+}
+function startLevel(i){
+  state.level=i;state.levelStars=0;state.levelDone=0;
+  state.levelTotal=LEVELS[i].total;
+  $("backBtn").classList.remove("hidden");
+  $("modeName").textContent=u(i+1)+". "+LEVELS[i].name;
+  setStory("");
+  show(gameEl);paintScore();paintProgress();
+  LEVELS[i].run(finishLevel);
+}
+function finishLevel(){
+  state.completed[state.level]=true;
+  sndWin();confetti(90);
+  var ratio=state.levelTotal?state.levelStars/state.levelTotal:1;
+  var starCount=ratio>=0.9?3:ratio>=0.6?2:1;
+  var starSVG='<svg viewBox="0 0 24 24" class="%CLS%"><path fill="#ffc93c" stroke="#e09c00" stroke-width="1.2" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
+  $("stars").innerHTML=[0,1,2].map(function(k){
+    return starSVG.replace("%CLS%",k<starCount?"":"off");
+  }).join("");
+  $("resultTitle").textContent=pick(SHABASH);
+  $("resultLine").textContent="سرگرمی «"+LEVELS[state.level].name+"» مکمل! تم نے "+u(state.levelStars)+" ستارے جیتے۔ کل ستارے: "+u(state.stars);
+  $("nextLevelBtn").style.display=state.level<LEVELS.length-1?"":"none";
+  show(resultEl);
+}
+$("backBtn").addEventListener("click",function(){show(menuEl);});
+$("menuBtn").addEventListener("click",function(){show(menuEl);});
+$("againBtn").addEventListener("click",function(){startLevel(state.level);});
+$("nextLevelBtn").addEventListener("click",function(){
+  if(state.level<LEVELS.length-1)startLevel(state.level+1);else show(menuEl);
+});
+/* ---------- purv gyan (prior knowledge) before revealing the lesson ---------- */
+function optsWithin20(answer){
+  var set={};set[answer]=true;var opts=[{label:u(answer),ok:true,fillHTML:u(answer)}];
+  var cand=[answer-1,answer+1,answer-2,answer+2,answer-10,answer+10];
+  shuffle(cand);
+  for(var i=0;i<cand.length&&opts.length<4;i++){
+    var v=cand[i];
+    if(v>=1&&v<=20&&!set[v]){set[v]=true;opts.push({label:u(v),ok:false});}
+  }
+  return opts;
+}
+function startPurv(){
+  state.levelStars=0;state.levelDone=0;state.levelTotal=6;
+  $("backBtn").classList.add("hidden");
+  $("modeName").textContent="پچھلا سبق یاد ہے؟";
+  setStory("<b>بچو!</b> نئی سرگرمی سے پہلے دیکھتے ہیں کہ پچھلا سبق کتنا یاد ہے۔ <b>۱ سے ۲۰ تک</b> گنتی، دہائی۔اکائی، اگلا۔پچھلا اور بڑا۔چھوٹا عدد — تیار ہو؟");
+  show(gameEl);paintScore();paintProgress();
+  var steps=[
+    function(){ mcq("سنترے گنو۔ ایک ڈبے میں دس سنترے ہیں اور کچھ کھلے ہیں۔ کل کتنے سنترے ہیں؟",
+      "گن کر بتاؤ: کل کتنے <span class='hl'>سنترے</span> ہیں؟",
+      tensGroups("orange",1,4), optsWithin20(14), steps[1]); },
+    function(){ mcq("سولہ کے بعد کون سا عدد آتا ہے؟ اگلا عدد بتاؤ۔",
+      "<span class='hl'>اگلا عدد</span> کون سا ہے؟",
+      seqHTML([15,16,17,18],17,true), optsWithin20(17), steps[2]); },
+    function(){ mcq("بارہ سے پہلے کون سا عدد آتا ہے؟ پچھلا عدد بتاؤ۔",
+      "<span class='hl'>پچھلا عدد</span> کون سا ہے؟",
+      seqHTML([11,12,13,14],11,true), optsWithin20(11), steps[3]); },
+    function(){ mcq("ان عددوں میں سب سے بڑا عدد کون سا ہے؟",
+      "سب سے <span class='hl'>بڑا عدد</span> چنو",
+      seqHTML([9,16,12],-1,false),
+      [{label:"۹",ok:false},{label:"۱۶",ok:true},{label:"۱۲",ok:false}], steps[4]); },
+    function(){ mcq("اٹھارہ میں کتنی دہائی اور کتنی اکائی ہیں؟ گٹھا اور کھلی داتن دیکھو۔",
+      "۱۸ میں کتنی <span class='hl'>دہائی</span> اور کتنی <span class='hl'>اکائی</span> ہیں؟",
+      tensGroups("datun",1,8),
+      [{label:"۱ دہائی، ۸ اکائی",ok:true,word:true},
+       {label:"۸ دہائی، ۱ اکائی",ok:false,word:true},
+       {label:"۱ دہائی، ۱ اکائی",ok:false,word:true}], steps[5]); },
+    function(){ mcq("انیس کے بعد کون سا عدد آتا ہے؟ جدول مکمل کرو۔",
+      "انیس کے بعد کون سا عدد آتا ہے؟",
+      tableHTML(11,20,20,true), optsWithin20(20), finishPurv); }
+  ];
+  steps[0]();
+}
+function finishPurv(){
+  sndWin();confetti(110);
+  document.title="باب ۸: اعداد کے ساتھ مزہ — جماعت اول حساب";
+  show(revealEl);
+  speak("شاباش بچو! پچھلا سبق خوب یاد ہے۔ اب نیا سبق کھلتا ہے۔ باب آٹھ، اعداد کے ساتھ مزہ۔ آج ہم ننانوے تک گنتی، دہائی اکائی، مقامی قیمت، چڑھتی اترتی ترتیب اور جفت اعداد سیکھیں گے۔");
+}
+$("startBookBtn").addEventListener("click",function(){
+  sndTap();confetti(50);
+  $("loBanner").classList.remove("hidden");
+  $("mainTitle").classList.remove("hidden");
+  $("footerCls").classList.remove("hidden");
+  show(menuEl);
+});
+startPurv();
+})();
+</script>
+</body>
+</html>
