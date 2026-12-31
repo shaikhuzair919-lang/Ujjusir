@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="ur" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Air Learning — ہوا میں سیکھیں</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<style>
+  :root{
+    --panel:rgba(20,24,52,.72); --panel-line:rgba(255,255,255,.22);
+    --accent:#ffb703;
+    --bottom-pad:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#0b1030;font-family:"Fredoka","Noto Sans Gujarati",system-ui,sans-serif;color:#fff}
+  #stage{position:fixed;inset:0}
+  #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+  #cam{display:none}
+  .urdu{font-family:"Noto Nastaliq Urdu",serif}
+  #topbar{position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    justify-content:center;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 4px;z-index:5;pointer-events:none}
+  #topbar>*{pointer-events:auto}
+  .pill{min-height:48px;padding:6px 16px;border-radius:999px;border:2px solid var(--panel-line);
+    background:var(--panel);color:#fff;font-family:inherit;font-size:17px;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;backdrop-filter:blur(8px);transition:transform .15s,background .15s}
+  .pill .urdu{font-size:19px;line-height:1.9}
+  .pill:active{transform:scale(.95)}
+  .pill.active{background:linear-gradient(135deg,#ff8fab,#ffb703);color:#3a1c00;border-color:#fff;box-shadow:0 6px 22px rgba(255,150,60,.55)}
+  .pill.on{background:linear-gradient(135deg,#06d6a0,#118ab2);border-color:#fff}
+  #score{display:none;align-items:center;gap:6px;min-height:48px;padding:6px 16px;border-radius:999px;
+    background:var(--panel);border:2px solid var(--accent);font-size:19px;font-weight:700;color:var(--accent)}
+  #score.show{display:inline-flex}
+  #controls{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;
+    align-items:center;justify-content:center;padding:8px 10px calc(10px + var(--bottom-pad));pointer-events:none}
+  #controls>*{pointer-events:auto}
+  .btn{min-height:52px;min-width:52px;padding:8px 18px;border-radius:18px;border:2px solid var(--panel-line);
+    background:var(--panel);color:#fff;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;backdrop-filter:blur(8px);transition:transform .15s}
+  .btn:active{transform:scale(.94)}
+  .btn .urdu{font-size:18px;line-height:1.9}
+  .btn.on{background:linear-gradient(135deg,#06d6a0,#118ab2);border-color:#fff}
+  #btnReveal{display:none;background:linear-gradient(135deg,#06d6a0,#0bbf8a);border-color:#fff;color:#04241a;
+    font-size:21px;font-weight:700;padding:10px 30px;border-radius:999px;box-shadow:0 10px 34px rgba(6,214,160,.6);
+    animation:pulse 1.1s ease-in-out infinite}
+  #btnReveal.show{display:inline-flex}
+  #btnNext{display:none;background:linear-gradient(135deg,#ffb703,#fb8500);border-color:#fff;color:#3a1c00;
+    font-size:20px;font-weight:700;padding:10px 28px;border-radius:999px;box-shadow:0 10px 34px rgba(255,150,60,.55)}
+  #btnNext.show{display:inline-flex}
+  @keyframes pulse{0%,100%{box-shadow:0 10px 34px rgba(6,214,160,.45)}50%{box-shadow:0 10px 48px rgba(6,214,160,.95)}}
+  @media (prefers-reduced-motion:reduce){#btnReveal{animation:none}}
+  #btnRecord.recording{background:linear-gradient(135deg,#ef476f,#c9184a);border-color:#fff}
+  #recDot{width:14px;height:14px;border-radius:50%;background:#ef476f;box-shadow:0 0 0 3px rgba(239,71,111,.35);flex:none}
+  #btnRecord.recording #recDot{background:#fff;animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:.25}}
+  #status{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(76px + var(--bottom-pad));z-index:4;
+    background:var(--panel);border:1px solid var(--panel-line);border-radius:999px;padding:4px 16px;
+    font-size:14px;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+  #status .urdu{font-size:15px;line-height:1.9}
+  .overlay{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+    padding:16px;background:radial-gradient(120% 120% at 50% 0%,rgba(40,30,110,.55),rgba(6,8,32,.78))}
+  .overlay.hidden{display:none}
+  .card{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:2px solid rgba(255,255,255,.3);
+    border-radius:28px;padding:26px 28px;max-width:560px;width:100%;text-align:center;backdrop-filter:blur(14px);
+    box-shadow:0 30px 80px rgba(0,0,0,.5);max-height:92dvh;overflow-y:auto}
+  .card h1{font-size:clamp(34px,7vw,52px);font-weight:700;letter-spacing:.5px;
+    background:linear-gradient(90deg,#ffd166,#ff8fab,#8ecae6);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .card .urdu-big{font-family:"Noto Nastaliq Urdu",serif;font-size:clamp(24px,5.4vw,34px);line-height:2.1;color:#ffe8a3}
+  .card p{font-size:16.5px;line-height:1.55;color:#e8ebff;margin:8px 0}
+  .card p.urdu{font-size:19px;line-height:2.2}
+  .big-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:62px;margin-top:14px;
+    border:none;border-radius:20px;font-family:inherit;font-size:20px;font-weight:700;cursor:pointer;transition:transform .15s}
+  .big-btn:active{transform:scale(.97)}
+  .big-btn .urdu{font-size:20px;line-height:1.9}
+  #startCamera{background:linear-gradient(135deg,#06d6a0,#118ab2);color:#fff;box-shadow:0 12px 34px rgba(6,214,160,.45)}
+  #startTouch{background:rgba(255,255,255,.14);color:#fff;border:2px solid rgba(255,255,255,.4)}
+  .privacy{font-size:13.5px;color:#b9c2f2;margin-top:14px;line-height:1.5}
+  #overlayMsg{display:none;background:rgba(239,71,111,.18);border:1.5px solid #ef476f;border-radius:16px;
+    padding:12px 14px;margin-top:14px;font-size:15px;line-height:1.6}
+  #overlayMsg.show{display:block}
+  .credit{margin-top:16px;font-size:14px;color:#ffd166;font-weight:600;letter-spacing:.4px}
+  .how{display:flex;gap:10px;margin-top:16px}
+  .how div{flex:1;background:rgba(255,255,255,.09);border-radius:16px;padding:10px 6px;font-size:13.5px;line-height:1.45;color:#dfe5ff}
+  .how .ic{font-size:26px;display:block;margin-bottom:4px}
+  @media (max-width:640px){#status{display:none}}
+  @media (max-width:520px){.how{display:none}.card{padding:18px 16px}
+    .card p.urdu{font-size:16.5px;line-height:2}
+    .big-btn{flex-wrap:wrap;padding:12px 14px;min-height:72px;font-size:18px;row-gap:0}
+    .big-btn .urdu{font-size:17px;line-height:2.1}}
+  #previewVideo{width:100%;max-height:52dvh;border-radius:18px;background:#000;margin-top:12px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row .big-btn{flex:1;width:auto}
+  #btnDownload{background:linear-gradient(135deg,#ffb703,#fb8500);color:#3a1c00;text-decoration:none}
+  #btnShare{background:linear-gradient(135deg,#06d6a0,#118ab2);color:#fff}
+  #btnClosePreview{background:rgba(255,255,255,.14);color:#fff;border:2px solid rgba(255,255,255,.4)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="scene" role="button" aria-label="Floating items — tap one to grab it"></canvas>
+  <div id="topbar" role="group" aria-label="Category">
+    <button class="pill cat active" data-cat="fruits">🍎 <span class="urdu">پھل</span> Phal</button>
+    <button class="pill cat" data-cat="animals">🐘 <span class="urdu">جانور</span> Janwar</button>
+    <button class="pill cat" data-cat="veg">🥕 <span class="urdu">سبزیاں</span> Sabziyan</button>
+    <span id="score">⭐ <span id="scoreNum">0</span></span>
+  </div>
+  <div id="status"><span class="urdu">شروع کریں</span> · Press Start</div>
+  <div id="controls">
+    <button class="btn" id="btnCamera">📷 <span>Camera</span></button>
+    <button class="btn" id="btnQuiz">🎯 <span class="urdu">کھیل</span> Quiz</button>
+    <button class="btn" id="btnReveal">👀 <span class="urdu">نام دکھاؤ</span> Reveal Name</button>
+    <button class="btn" id="btnNext"><span class="urdu">اگلا</span> Next ➜</button>
+    <button class="btn" id="btnRecord"><span id="recDot"></span><span id="recLabel">Record</span></button>
+    <button class="btn" id="btnSound" aria-label="Sound on or off">🔊</button>
+    <button class="btn" id="btnFull" aria-label="Fullscreen">⛶</button>
+  </div>
+  <div class="overlay" id="startOverlay">
+    <div class="card">
+      <h1>Air Learning</h1>
+      <div class="urdu-big">ہوا میں پکڑو، سیکھو!</div>
+      <p class="urdu" dir="rtl">کیمرہ چالو ہوگا، آپ اسکرین پر نظر آئیں گے اور پھل، جانور اور سبزیاں ہوا میں تیرتی ہوں گی۔ ہاتھ سے کسی چیز کو پکڑیں — نام چھپا رہے گا، صرف ”یہ کیا ہے؟“ آئے گا۔ بچوں کے جواب کے بعد <b>نام دکھاؤ</b> دبائیں، تب نام نیچے آئے گا۔</p>
+      <p>Grab a floating fruit, animal or vegetable in the air. Its name stays hidden — ask the class <b>“Ye kya hai?”</b>, then tap <b>Reveal Name</b>. You can also record your lesson video.</p>
+      <div class="how">
+        <div><span class="ic">🤏</span>Pinch thumb + finger near an item to grab it</div>
+        <div><span class="ic">❓</span>Ask the children: ye kya hai?</div>
+        <div><span class="ic">👀</span>Tap Reveal — name + voice appear</div>
+      </div>
+      <button class="big-btn" id="startCamera">📷 <span class="urdu">کیمرے کے ساتھ شروع کریں</span> Start with Camera</button>
+      <button class="big-btn" id="startTouch">👆 <span class="urdu">بغیر کیمرے</span> Touch / Mouse</button>
+      <div id="overlayMsg" role="alert"></div>
+      <p class="privacy">Camera video stays on this device — nothing is uploaded. Recording saves only when you tap Download. · ویڈیو اسی آلے پر رہتی ہے۔</p>
+      <div class="credit">Created by Ujju Sir</div>
+    </div>
+  </div>
+  <div class="overlay hidden" id="previewOverlay">
+    <div class="card">
+      <h1 style="font-size:34px">🎬 Your Video</h1>
+      <p class="urdu" dir="rtl">آپ کی ریکارڈنگ تیار ہے!</p>
+      <video id="previewVideo" controls playsinline></video>
+      <div class="row">
+        <a class="big-btn" id="btnDownload" href="#" download="air-learning.webm">⬇️ Download</a>
+        <button class="big-btn" id="btnShare">📤 Share</button>
+      </div>
+      <button class="big-btn" id="btnClosePreview"><span class="urdu">بند کریں</span> Close</button>
+      <div class="credit">Created by Ujju Sir</div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+var CATS={
+  fruits:{items:[
+    {e:"🍎",ur:"سیب",roman:"Seb",en:"Apple",gu:"સફરજન",c:"#ff5964"},
+    {e:"🍌",ur:"کیلا",roman:"Kela",en:"Banana",gu:"કેળું",c:"#ffd23f"},
+    {e:"🥭",ur:"آم",roman:"Aam",en:"Mango",gu:"કેરી",c:"#ff9f1c"},
+    {e:"🍇",ur:"انگور",roman:"Angoor",en:"Grapes",gu:"દ્રાક્ષ",c:"#9b5de5"},
+    {e:"🍊",ur:"سنترہ",roman:"Santra",en:"Orange",gu:"સંતરું",c:"#fb8500"},
+    {e:"🍍",ur:"انناس",roman:"Ananas",en:"Pineapple",gu:"અનાનસ",c:"#e9c46a"},
+    {e:"🍓",ur:"اسٹرابیری",roman:"Strawberry",en:"Strawberry",gu:"સ્ટ્રોબેરી",c:"#ef476f"},
+    {e:"🍉",ur:"تربوز",roman:"Tarbooz",en:"Watermelon",gu:"તરબૂચ",c:"#06d6a0"},
+    {e:"🍐",ur:"ناشپاتی",roman:"Nashpati",en:"Pear",gu:"નાસપતી",c:"#a7c957"},
+    {e:"🍒",ur:"چیری",roman:"Cherry",en:"Cherry",gu:"ચેરી",c:"#d90429"},
+    {e:"🍑",ur:"آڑو",roman:"Aadu",en:"Peach",gu:"આડુ",c:"#ffb4a2"},
+    {e:"🍋",ur:"لیموں",roman:"Nimbu",en:"Lemon",gu:"લીંબુ",c:"#f9dc5c"}
+  ]},
+  animals:{items:[
+    {e:"🐘",ur:"ہاتھی",roman:"Hathi",en:"Elephant",gu:"હાથી",c:"#8ecae6"},
+    {e:"🦁",ur:"شیر",roman:"Sher",en:"Lion",gu:"સિંહ",c:"#ffb703"},
+    {e:"🐯",ur:"باگھ",roman:"Bagh",en:"Tiger",gu:"વાઘ",c:"#fb8500"},
+    {e:"🐵",ur:"بندر",roman:"Bandar",en:"Monkey",gu:"વાંદરો",c:"#bc6c25"},
+    {e:"🐶",ur:"کتا",roman:"Kutta",en:"Dog",gu:"કૂતરો",c:"#dda15e"},
+    {e:"🐱",ur:"بلی",roman:"Billi",en:"Cat",gu:"બિલાડી",c:"#ffafcc"},
+    {e:"🐰",ur:"خرگوش",roman:"Khargosh",en:"Rabbit",gu:"સસલું",c:"#ffc8dd"},
+    {e:"🦒",ur:"زرافہ",roman:"Ziraf",en:"Giraffe",gu:"જિરાફ",c:"#e9c46a"},
+    {e:"🦓",ur:"زیبرا",roman:"Zebra",en:"Zebra",gu:"ઝેબ્રા",c:"#adb5bd"},
+    {e:"🐼",ur:"پانڈا",roman:"Panda",en:"Panda",gu:"પાંડા",c:"#ced4da"},
+    {e:"🐴",ur:"گھوڑا",roman:"Ghoda",en:"Horse",gu:"ઘોડો",c:"#cb997e"},
+    {e:"🐠",ur:"مچھلی",roman:"Machli",en:"Fish",gu:"માછલી",c:"#00b4d8"}
+  ]},
+  veg:{items:[
+    {e:"🥕",ur:"گاجر",roman:"Gajar",en:"Carrot",gu:"ગાજર",c:"#fb8500"},
+    {e:"🍅",ur:"ٹماٹر",roman:"Tamatar",en:"Tomato",gu:"ટામેટું",c:"#ef476f"},
+    {e:"🥔",ur:"آلو",roman:"Aalu",en:"Potato",gu:"બટાકા",c:"#dda15e"},
+    {e:"🍆",ur:"بینگن",roman:"Baingan",en:"Brinjal",gu:"રીંગણ",c:"#7b2cbf"},
+    {e:"🌶️",ur:"مرچ",roman:"Mirch",en:"Chilli",gu:"મરચું",c:"#d90429"},
+    {e:"🌽",ur:"مکئی",roman:"Makai",en:"Corn",gu:"મકાઈ",c:"#ffd23f"},
+    {e:"🥒",ur:"کھیرا",roman:"Kheera",en:"Cucumber",gu:"કાકડી",c:"#38b000"},
+    {e:"🧅",ur:"پیاز",roman:"Pyaaz",en:"Onion",gu:"ડુંગળી",c:"#e0aaff"},
+    {e:"🧄",ur:"لہسن",roman:"Lehsun",en:"Garlic",gu:"લસણ",c:"#e9ecef"},
+    {e:"🥦",ur:"بروکلی",roman:"Broccoli",en:"Broccoli",gu:"બ્રોકલી",c:"#2a9d8f"},
+    {e:"🫑",ur:"شملہ مرچ",roman:"Shimla Mirch",en:"Capsicum",gu:"કેપ્સિકમ",c:"#06d6a0"},
+    {e:"🥬",ur:"پالک",roman:"Palak",en:"Spinach",gu:"પાલક",c:"#80b918"}
+  ]}
+};
+var canvas=document.getElementById("scene"),ctx=canvas.getContext("2d");
+var video=document.getElementById("cam");
+var statusEl=document.getElementById("status");
+var overlay=document.getElementById("startOverlay"),overlayMsg=document.getElementById("overlayMsg");
+var btnCamera=document.getElementById("btnCamera"),btnQuiz=document.getElementById("btnQuiz");
+var btnReveal=document.getElementById("btnReveal"),btnNext=document.getElementById("btnNext");
+var btnRecord=document.getElementById("btnRecord"),recLabel=document.getElementById("recLabel");
+var btnSound=document.getElementById("btnSound"),btnFull=document.getElementById("btnFull");
+var scoreEl=document.getElementById("score"),scoreNum=document.getElementById("scoreNum");
+var previewOverlay=document.getElementById("previewOverlay"),previewVideo=document.getElementById("previewVideo");
+var btnDownload=document.getElementById("btnDownload"),btnShare=document.getElementById("btnShare");
+var W=0,H=0,DPR=1;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth;H=window.innerHeight;
+  canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
+  layoutItems();
+}
+window.addEventListener("resize",resize);
+var category="fruits",items=[],particles=[],confetti=[];
+var held=null,revealed=false;
+var quizMode=false,quizTarget=null,score=0,quizLock=false;
+var started=false,soundOn=true;
+var pointer={x:-999,y:-999,down:false,active:false};
+var hand={seen:false,x:-999,y:-999,pinch:false,pinchX:0,pinchY:0,lm:null,openSince:0};
+var dwell={item:null,since:0};
+var par={x:0,y:0};
+var shakeT=0;
+function setStatus(html){statusEl.innerHTML=html;}
+function rand(a,b){return a+Math.random()*(b-a);}
+function buildItems(){
+  items=CATS[category].items.map(function(d,i){
+    return {d:d,i:i,x:0,y:0,hx:0,hy:0,vx:0,vy:0,r:40,z:rand(.72,1.12),
+      phase:rand(0,Math.PI*2),bobSpeed:rand(.7,1.25),scale:1,tilt:0,returning:false,pop:0};
+  });
+  held=null;revealed=false;dwell.item=null;
+  layoutItems();updateButtons();
+}
+function layoutItems(){
+  if(!items.length||!W)return;
+  var portrait=H>W;
+  var cols=portrait?3:4,rows=Math.ceil(items.length/cols);
+  var top=portrait?118:104,bottom=H-(portrait?150:132);
+  var cw=W/cols,ch=(bottom-top)/rows;
+  var baseR=Math.max(30,Math.min(cw,ch)*0.40);
+  items.forEach(function(it,i){
+    var col=i%cols,row=Math.floor(i/cols);
+    it.hx=cw*(col+.5)+rand(-cw*.08,cw*.08);
+    it.hy=top+ch*(row+.5)+rand(-ch*.06,ch*.06);
+    it.r=baseR*it.z;
+    if(it!==held&&!it.returning){it.x=it.hx;it.y=it.hy;}
+  });
+}
+var audioCtx=null,master=null;
+function ensureAudio(){
+  if(audioCtx){if(audioCtx.state==="suspended")audioCtx.resume();return;}
+  try{
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    master=audioCtx.createGain();master.gain.value=.8;master.connect(audioCtx.destination);
+  }catch(e){}
+}
+function tone(freq,t0,dur,type,vol){
+  if(!audioCtx||!soundOn)return;
+  var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type||"sine";o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(vol||.22,t0+.02);
+  g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  o.connect(g);g.connect(master);o.start(t0);o.stop(t0+dur+.05);
+}
+function chimeGrab(){if(!audioCtx)return;var t=audioCtx.currentTime;tone(660,t,.35,"sine",.18);tone(990,t+.09,.4,"sine",.16);}
+function chimeReveal(){if(!audioCtx)return;var t=audioCtx.currentTime;
+  [523.25,659.25,783.99,1046.5].forEach(function(f,i){tone(f,t+i*.1,.6,"triangle",.24);});}
+function chimeWrong(){if(!audioCtx)return;var t=audioCtx.currentTime;tone(330,t,.3,"sine",.14);tone(262,t+.14,.4,"sine",.12);}
+function speak(text,lang){
+  if(!soundOn||!("speechSynthesis" in window))return;
+  try{
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);
+    var voices=speechSynthesis.getVoices()||[];
+    var want=(lang||"ur").slice(0,2);
+    var v=voices.filter(function(x){return x.lang&&x.lang.toLowerCase().indexOf(want)===0;})[0]
+        ||voices.filter(function(x){return x.lang&&x.lang.toLowerCase().indexOf("hi")===0;})[0];
+    if(v){u.voice=v;u.lang=v.lang;}else u.lang=lang||"ur-PK";
+    u.rate=.88;u.pitch=1.05;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+if("speechSynthesis" in window)speechSynthesis.getVoices();
+function burst(x,y,n,colors,big){
+  for(var i=0;i<n;i++){
+    var a=rand(0,Math.PI*2),sp=rand(40,big?420:220);
+    particles.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-rand(30,160),
+      life:0,ttl:rand(.7,1.5),r:rand(2.5,big?6:4.5),
+      c:colors[Math.floor(Math.random()*colors.length)]});
+  }
+}
+function confettiRain(){
+  var colors=["#ffd166","#ef476f","#06d6a0","#118ab2","#ff8fab","#9b5de5"];
+  for(var i=0;i<90;i++){
+    confetti.push({x:rand(0,W),y:rand(-H*.35,-10),vx:rand(-40,40),vy:rand(120,300),
+      rot:rand(0,Math.PI),vr:rand(-4,4),w:rand(6,12),h:rand(4,8),
+      c:colors[Math.floor(Math.random()*colors.length)],life:0,ttl:rand(2.2,3.4)});
+  }
+}
+function updateButtons(){
+  btnReveal.classList.toggle("show",!!held&&!revealed&&!quizMode);
+  btnNext.classList.toggle("show",!!held&&revealed&&!quizMode);
+}
+function grab(it){
+  if(held||quizLock)return;
+  ensureAudio();
+  held=it;revealed=false;it.returning=false;it.pop=1;
+  chimeGrab();
+  burst(it.x,it.y,22,[it.d.c,"#ffffff","#ffd166"],false);
+  if(quizMode){
+    if(it===quizTarget){
+      score++;scoreNum.textContent=score;quizLock=true;
+      reveal();
+      setTimeout(function(){release(true);quizLock=false;nextQuiz();},2400);
+    }else{
+      shakeT=performance.now();chimeWrong();
+      setStatus('<span class="urdu">پھر کوشش کریں!</span> · Try again!');
+      setTimeout(function(){if(held===it)release(true);},650);
+    }
+  }else{
+    setStatus('<span class="urdu">بچوں سے پوچھیں: یہ کیا ہے؟</span> · Ask the class!');
+  }
+  updateButtons();
+}
+function reveal(){
+  if(!held||revealed)return;
+  revealed=true;held.pop=1;
+  chimeReveal();confettiRain();
+  burst(held.x,held.y,46,[held.d.c,"#ffd166","#ffffff","#06d6a0"],true);
+  speak("Haan! Ye "+held.d.roman+" hai! "+held.d.en+"!","ur-PK");
+  setStatus('<span class="urdu">ہاں! یہ '+held.d.ur+' ہے</span> · Yes! This is '+held.d.en);
+  updateButtons();
+}
+function release(silent){
+  if(!held)return;
+  held.returning=true;held.vx=0;held.vy=0;
+  held=null;revealed=false;
+  if(!silent)setStatus('<span class="urdu">کسی چیز کو پکڑیں</span> · Grab something!');
+  updateButtons();
+}
+btnReveal.addEventListener("click",function(){reveal();});
+btnNext.addEventListener("click",function(){release(false);});
+window.addEventListener("keydown",function(e){
+  if(e.code==="Space"||e.code==="Enter"){
+    e.preventDefault();
+    if(held&&!revealed)reveal();else if(held&&revealed)release(false);
+  }
+  if(e.code==="Escape"&&held)release(false);
+});
+function nextQuiz(){
+  if(!quizMode)return;
+  quizTarget=items[Math.floor(Math.random()*items.length)];
+  setStatus('<span class="urdu">'+quizTarget.d.ur+' کو پکڑو!</span> · Grab the '+quizTarget.d.en+'!');
+  speak(quizTarget.d.roman+" ko pakdo!","ur-PK");
+}
+btnQuiz.addEventListener("click",function(){
+  ensureAudio();
+  quizMode=!quizMode;
+  btnQuiz.classList.toggle("on",quizMode);
+  scoreEl.classList.toggle("show",quizMode);
+  if(held)release(true);
+  if(quizMode){score=0;scoreNum.textContent="0";nextQuiz();}
+  else{quizTarget=null;setStatus('<span class="urdu">کسی چیز کو پکڑیں</span> · Grab something!');}
+  updateButtons();
+});
+document.querySelectorAll(".cat").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll(".cat").forEach(function(x){x.classList.remove("active");});
+    b.classList.add("active");
+    category=b.getAttribute("data-cat");
+    buildItems();
+    if(quizMode)nextQuiz();
+    else setStatus('<span class="urdu">کسی چیز کو پکڑیں</span> · Grab something!');
+  });
+});
+function itemAt(x,y){
+  var best=null,bd=1e9;
+  items.forEach(function(it){
+    var d=Math.hypot(it.x-x,it.y-y),rr=it.r*it.scale*1.25;
+    if(d<rr&&d<bd){bd=d;best=it;}
+  });
+  return best;
+}
+canvas.addEventListener("pointerdown",function(e){
+  ensureAudio();
+  pointer.x=e.clientX;pointer.y=e.clientY;pointer.down=true;pointer.active=true;
+  if(!started)return;
+  if(held){
+    if(Math.hypot(held.x-e.clientX,held.y-e.clientY)<held.r*held.scale*1.3){
+      if(!revealed&&!quizMode)reveal();
+    }
+    return;
+  }
+  var it=itemAt(e.clientX,e.clientY);
+  if(it)grab(it);
+});
+canvas.addEventListener("pointermove",function(e){
+  pointer.x=e.clientX;pointer.y=e.clientY;pointer.active=true;
+});
+window.addEventListener("pointerup",function(){pointer.down=false;});
+canvas.addEventListener("pointerleave",function(){pointer.active=false;});
+
+/* ================= camera + MediaPipe Hands ================= */
+var cameraOn=false,cameraStarting=false,hands=null,sending=false,camStream=null;
+var smoothLm=null;
+function cameraErrorMessage(err){
+  if(!window.isSecureContext)
+    return "Camera needs a secure page (HTTPS). Touch / Mouse mode works fully instead. کیمرے کے لیے محفوظ صفحہ چاہیے، انگلی سے کھیلیں۔";
+  if(err&&(err.name==="NotAllowedError"||err.name==="PermissionDeniedError"))
+    return "Camera permission was not allowed. Tap Camera and choose “Allow”, or play with Touch. کیمرے کی اجازت نہیں ملی، دوبارہ کوشش کریں یا انگلی سے کھیلیں۔";
+  if(err&&(err.name==="NotFoundError"||err.name==="OverconstrainedError"))
+    return "No front camera found on this device. Touch mode is ready. اس آلے میں کیمرہ نہیں ملا، انگلی سے کھیلیں۔";
+  return "The camera could not start here. Touch / Mouse mode works fully instead. کیمرہ شروع نہیں ہو سکا، انگلی سے کھیلیں۔";
+}
+function onHandResults(res){
+  var list=(res&&res.multiHandLandmarks)||[];
+  if(!list.length){hand.seen=false;hand.lm=null;smoothLm=null;dwell.item=null;return;}
+  var lm=list[0];
+  if(!smoothLm)smoothLm=lm.map(function(p){return {x:1-p.x,y:p.y};});
+  else lm.forEach(function(p,i){
+    smoothLm[i].x+=(1-p.x-smoothLm[i].x)*.45;
+    smoothLm[i].y+=(p.y-smoothLm[i].y)*.45;
+  });
+  hand.lm=smoothLm;hand.seen=true;
+  var tip=smoothLm[8],thumb=smoothLm[4],wrist=smoothLm[0],mid=smoothLm[9];
+  hand.x=tip.x*W;hand.y=tip.y*H;
+  var handSize=Math.hypot(mid.x-wrist.x,mid.y-wrist.y)||.15;
+  var pinchDist=Math.hypot(thumb.x-tip.x,thumb.y-tip.y)/handSize;
+  hand.pinch=pinchDist<0.42;
+  hand.pinchX=(thumb.x+tip.x)/2*W;hand.pinchY=(thumb.y+tip.y)/2*H;
+  if(hand.pinch)hand.openSince=0;
+  else if(!hand.openSince)hand.openSince=performance.now();
+}
+function startCamera(fromOverlay){
+  if(cameraOn||cameraStarting)return;
+  ensureAudio();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.isSecureContext){
+    showOverlayMessage(cameraErrorMessage(null));if(!fromOverlay)overlay.classList.remove("hidden");
+    return;
+  }
+  if(typeof Hands==="undefined"){
+    showOverlayMessage("Hand-tracking could not load (internet is needed the first time). Touch / Mouse mode works without it. ہاتھ پہچاننے والا نظام لوڈ نہیں ہوا، انگلی سے کھیلیں۔");
+    if(!fromOverlay)overlay.classList.remove("hidden");
+    return;
+  }
+  cameraStarting=true;
+  setStatus('<span class="urdu">کیمرہ شروع ہو رہا ہے…</span> · Starting camera…');
+  try{
+    if(!hands){
+      hands=new Hands({locateFile:function(f){
+        return "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+f;
+      }});
+      hands.setOptions({maxNumHands:1,
+        modelComplexity:window.matchMedia("(pointer: coarse)").matches?0:1,
+        minDetectionConfidence:.6,minTrackingConfidence:.5});
+      hands.onResults(onHandResults);
+    }
+    navigator.mediaDevices.getUserMedia({
+      video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false
+    }).then(function(stream){
+      camStream=stream;video.srcObject=stream;
+      return video.play();
+    }).then(function(){
+      cameraStarting=false;cameraOn=true;started=true;
+      overlay.classList.add("hidden");
+      btnCamera.querySelector("span").textContent="Camera Off";
+      setStatus('<span class="urdu">ہاتھ دکھائیں اور کسی چیز کو پکڑیں</span> · Show your hand & grab!');
+      (function loop(){
+        if(!cameraOn)return;
+        if(!sending&&video.readyState>=2){
+          sending=true;
+          hands.send({image:video}).catch(function(){}).then(function(){sending=false;});
+        }
+        requestAnimationFrame(loop);
+      })();
+    }).catch(function(err){
+      cameraStarting=false;
+      showOverlayMessage(cameraErrorMessage(err));
+      overlay.classList.remove("hidden");
+      setStatus('<span class="urdu">انگلی / ماؤس</span> · Touch / Mouse');
+    });
+  }catch(err){
+    cameraStarting=false;
+    showOverlayMessage(cameraErrorMessage(err));
+    overlay.classList.remove("hidden");
+  }
+}
+function stopCamera(){
+  cameraOn=false;hand.seen=false;hand.lm=null;smoothLm=null;
+  if(camStream){camStream.getTracks().forEach(function(t){t.stop();});camStream=null;}
+  video.srcObject=null;
+  btnCamera.querySelector("span").textContent="Camera";
+  setStatus('<span class="urdu">انگلی / ماؤس</span> · Touch / Mouse');
+}
+btnCamera.addEventListener("click",function(){
+  if(cameraOn)stopCamera();else startCamera(false);
+});
+function showOverlayMessage(msg){overlayMsg.textContent=msg;overlayMsg.classList.add("show");}
+document.getElementById("startCamera").addEventListener("click",function(){
+  overlayMsg.classList.remove("show");startCamera(true);
+});
+document.getElementById("startTouch").addEventListener("click",function(){
+  ensureAudio();started=true;overlay.classList.add("hidden");
+  setStatus('<span class="urdu">کسی چیز کو چھو کر پکڑیں</span> · Tap something to grab it!');
+});
+btnSound.addEventListener("click",function(){
+  soundOn=!soundOn;btnSound.textContent=soundOn?"🔊":"🔇";
+  if(!soundOn&&"speechSynthesis" in window)speechSynthesis.cancel();
+});
+if(!document.documentElement.requestFullscreen)btnFull.style.display="none";
+btnFull.addEventListener("click",function(){
+  if(document.fullscreenElement)document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(function(){});
+});
+
+/* ================= recording (canvas + microphone) ================= */
+var recorder=null,recChunks=[],recStream=null,micStream=null,recStart=0,recTimer=null,recBlob=null,recExt="webm";
+function pickMime(){
+  if(typeof MediaRecorder==="undefined")return null;
+  var cands=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4",
+             "video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  for(var i=0;i<cands.length;i++)
+    if(MediaRecorder.isTypeSupported(cands[i]))return cands[i];
+  return "";
+}
+function fmtTime(ms){
+  var s=Math.floor(ms/1000);
+  return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2);
+}
+function startRecording(){
+  ensureAudio();
+  if(typeof MediaRecorder==="undefined"||!canvas.captureStream){
+    setStatus('<span class="urdu">اس آلے پر ریکارڈنگ نہیں ہو سکتی</span> · Recording not supported here');
+    return;
+  }
+  var mime=pickMime();
+  recExt=(mime&&mime.indexOf("mp4")>=0)?"mp4":"webm";
+  var canvasStream=canvas.captureStream(30);
+  var tracks=canvasStream.getVideoTracks().slice();
+  function begin(mic){
+    micStream=mic;
+    var audioTrack=null;
+    try{
+      if(audioCtx&&mic){
+        var dest=audioCtx.createMediaStreamDestination();
+        audioCtx.createMediaStreamSource(mic).connect(dest);
+        if(master)master.connect(dest);
+        audioTrack=dest.stream.getAudioTracks()[0];
+      }else if(mic){
+        audioTrack=mic.getAudioTracks()[0];
+      }
+    }catch(e){if(mic)audioTrack=mic.getAudioTracks()[0];}
+    if(audioTrack)tracks.push(audioTrack);
+    recStream=new MediaStream(tracks);
+    recChunks=[];
+    try{
+      recorder=new MediaRecorder(recStream,mime?{mimeType:mime,videoBitsPerSecond:6000000}:undefined);
+    }catch(e){
+      recorder=new MediaRecorder(recStream);
+      recExt=(recorder.mimeType&&recorder.mimeType.indexOf("mp4")>=0)?"mp4":"webm";
+    }
+    recorder.ondataavailable=function(e){if(e.data&&e.data.size)recChunks.push(e.data);};
+    recorder.onstop=finishRecording;
+    recorder.start(250);
+    recStart=performance.now();
+    btnRecord.classList.add("recording");
+    recLabel.textContent="Stop 0:00";
+    recTimer=setInterval(function(){
+      recLabel.textContent="Stop "+fmtTime(performance.now()-recStart);
+    },500);
+    setStatus('<span class="urdu">ریکارڈنگ ہو رہی ہے…</span> · Recording… '+(mic?"🎙️":"(no mic)"));
+  }
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
+      .then(begin).catch(function(){begin(null);});
+  }else begin(null);
+}
+function stopRecording(){
+  if(recorder&&recorder.state!=="inactive")recorder.stop();
+  clearInterval(recTimer);
+  btnRecord.classList.remove("recording");
+  recLabel.textContent="Record";
+}
+function finishRecording(){
+  if(micStream){micStream.getTracks().forEach(function(t){t.stop();});micStream=null;}
+  recBlob=new Blob(recChunks,{type:recExt==="mp4"?"video/mp4":"video/webm"});
+  var url=URL.createObjectURL(recBlob);
+  previewVideo.src=url;
+  btnDownload.href=url;
+  btnDownload.setAttribute("download","air-learning-"+Date.now()+"."+recExt);
+  var canShare=false;
+  try{
+    var f=new File([recBlob],"air-learning."+recExt,{type:recBlob.type});
+    canShare=!!(navigator.canShare&&navigator.canShare({files:[f]}));
+  }catch(e){}
+  btnShare.style.display=canShare?"":"none";
+  previewOverlay.classList.remove("hidden");
+  setStatus('<span class="urdu">ریکارڈنگ تیار ہے!</span> · Recording ready!');
+}
+btnRecord.addEventListener("click",function(){
+  if(recorder&&recorder.state==="recording")stopRecording();
+  else startRecording();
+});
+btnShare.addEventListener("click",function(){
+  if(!recBlob)return;
+  var f=new File([recBlob],"air-learning."+recExt,{type:recBlob.type});
+  if(navigator.share)navigator.share({files:[f],title:"Air Learning"}).catch(function(){});
+});
+document.getElementById("btnClosePreview").addEventListener("click",function(){
+  previewOverlay.classList.add("hidden");
+  previewVideo.pause();
+});
+
+/* ================= drawing ================= */
+function hexRgb(hex){
+  var n=parseInt(hex.slice(1),16);
+  return [n>>16&255,n>>8&255,n&255];
+}
+function shade(hex,f,a){
+  var c=hexRgb(hex);
+  return "rgba("+Math.min(255,Math.round(c[0]*f))+","+Math.min(255,Math.round(c[1]*f))+","+
+         Math.min(255,Math.round(c[2]*f))+","+(a==null?1:a)+")";
+}
+var bgBlobs=[];
+for(var bi=0;bi<14;bi++)bgBlobs.push({x:Math.random(),y:Math.random(),r:rand(.08,.22),
+  c:["#3a2a8f","#118ab2","#7b2cbf","#0b6e8f","#5a189a"][bi%5],z:rand(.3,1)});
+function drawBackground(t){
+  if(cameraOn&&video.readyState>=2){
+    var vw=video.videoWidth,vh=video.videoHeight;
+    var s=Math.max(W/vw,H/vh),dw=vw*s,dh=vh*s;
+    ctx.save();
+    ctx.translate(W,0);ctx.scale(-1,1);
+    ctx.drawImage(video,(W-dw)/2,(H-dh)/2,dw,dh);
+    ctx.restore();
+    var g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,"rgba(20,16,70,.34)");g.addColorStop(.5,"rgba(20,16,70,.06)");
+    g.addColorStop(1,"rgba(20,16,70,.42)");
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  }else{
+    var g2=ctx.createLinearGradient(0,0,0,H);
+    g2.addColorStop(0,"#1b1464");g2.addColorStop(.55,"#27348b");g2.addColorStop(1,"#0b6e8f");
+    ctx.fillStyle=g2;ctx.fillRect(0,0,W,H);
+    bgBlobs.forEach(function(b){
+      var bx=b.x*W+par.x*b.z*36+Math.sin(t*.0003+b.x*9)*14;
+      var by=b.y*H+par.y*b.z*26+Math.cos(t*.00026+b.y*7)*12;
+      var rg=ctx.createRadialGradient(bx,by,0,bx,by,b.r*Math.max(W,H));
+      rg.addColorStop(0,shade(b.c,1.5,.5));rg.addColorStop(1,shade(b.c,1,0));
+      ctx.fillStyle=rg;
+      ctx.beginPath();ctx.arc(bx,by,b.r*Math.max(W,H),0,Math.PI*2);ctx.fill();
+    });
+    ctx.fillStyle="rgba(6,214,160,.16)";
+    ctx.beginPath();ctx.ellipse(W*.2+par.x*10,H*1.08,W*.75,H*.3,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="rgba(255,183,3,.13)";
+    ctx.beginPath();ctx.ellipse(W*.85+par.x*16,H*1.12,W*.7,H*.3,0,0,Math.PI*2);ctx.fill();
+  }
+}
+function drawItem(it,t){
+  var bobY=it===held?0:Math.sin(t*.001*it.bobSpeed+it.phase)*9*it.z;
+  var x=it.x+(it===held?0:par.x*it.z*14);
+  var y=it.y+bobY+(it===held?0:par.y*it.z*10);
+  if(it===held&&performance.now()-shakeT<600)
+    x+=Math.sin((performance.now()-shakeT)*.06)*10;
+  var r=it.r*it.scale;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(it.tilt);
+  ctx.save();
+  ctx.translate(0,r*1.18);ctx.scale(1,.26);
+  var sg=ctx.createRadialGradient(0,0,0,0,0,r*.95);
+  sg.addColorStop(0,"rgba(0,0,0,.38)");sg.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=sg;ctx.beginPath();ctx.arc(0,0,r*.95,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+  var g=ctx.createRadialGradient(-r*.38,-r*.42,r*.1,0,0,r*1.15);
+  g.addColorStop(0,"rgba(255,255,255,.96)");
+  g.addColorStop(.28,shade(it.d.c,1.35,.92));
+  g.addColorStop(.68,shade(it.d.c,1,.94));
+  g.addColorStop(1,shade(it.d.c,.55,.97));
+  ctx.shadowColor="rgba(0,0,0,.45)";ctx.shadowBlur=r*.35;ctx.shadowOffsetY=r*.16;
+  ctx.fillStyle=g;
+  ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+  ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=Math.max(2,r*.045);
+  ctx.beginPath();ctx.arc(0,0,r*.93,Math.PI*.15,Math.PI*.85);ctx.stroke();
+  ctx.strokeStyle=shade(it.d.c,.5,.5);
+  ctx.beginPath();ctx.arc(0,0,r*.97,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
+  ctx.font=Math.round(r*1.28)+"px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.shadowColor="rgba(0,0,0,.4)";ctx.shadowBlur=r*.14;ctx.shadowOffsetY=r*.07;
+  ctx.fillText(it.d.e,0,r*.05);
+  ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.save();
+  ctx.translate(-r*.36,-r*.48);ctx.rotate(-.6);ctx.scale(1,.42);
+  var hg=ctx.createRadialGradient(0,0,0,0,0,r*.42);
+  hg.addColorStop(0,"rgba(255,255,255,.95)");hg.addColorStop(1,"rgba(255,255,255,0)");
+  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,r*.42,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+  ctx.fillStyle="rgba(255,255,255,.85)";
+  ctx.beginPath();ctx.arc(r*.34,-r*.55,r*.07,0,Math.PI*2);ctx.fill();
+  if(it!==held){
+    var bx=r*.72,by=-r*.72,br=Math.max(11,r*.24);
+    ctx.fillStyle="#fff";ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=6;ctx.shadowOffsetY=2;
+    ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();
+    ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    ctx.fillStyle="#7b2cbf";ctx.font="700 "+Math.round(br*1.25)+"px Fredoka,sans-serif";
+    ctx.fillText("?",bx,by+1);
+  }
+  ctx.restore();
+  if(dwell.item===it&&!held){
+    var p=Math.min(1,(performance.now()-dwell.since)/380);
+    ctx.strokeStyle="#ffd166";ctx.lineWidth=6;ctx.lineCap="round";
+    ctx.beginPath();ctx.arc(x,y,r*1.16,-Math.PI/2,-Math.PI/2+p*Math.PI*2);ctx.stroke();
+  }
+}
+var HAND_LINKS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function drawHand(){
+  if(!hand.seen||!hand.lm)return;
+  ctx.save();
+  ctx.strokeStyle="rgba(255,209,102,.9)";ctx.lineWidth=3;ctx.lineCap="round";
+  ctx.shadowColor="rgba(0,0,0,.4)";ctx.shadowBlur=4;
+  HAND_LINKS.forEach(function(l){
+    var a=hand.lm[l[0]],b=hand.lm[l[1]];
+    ctx.beginPath();ctx.moveTo(a.x*W,a.y*H);ctx.lineTo(b.x*W,b.y*H);ctx.stroke();
+  });
+  hand.lm.forEach(function(p,i){
+    ctx.fillStyle=(i===4||i===8)?"#ef476f":"#fff";
+    ctx.beginPath();ctx.arc(p.x*W,p.y*H,(i===4||i===8)?7:4,0,Math.PI*2);ctx.fill();
+  });
+  if(hand.pinch){
+    ctx.strokeStyle="#06d6a0";ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(hand.pinchX,hand.pinchY,20+Math.sin(performance.now()*.012)*3,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();
+}
+function pillText(lines,cx,cy,maxW){
+  var widths=lines.map(function(l){ctx.font=l.font;return ctx.measureText(l.text).width;});
+  var w=Math.min(maxW,Math.max.apply(null,widths)+56);
+  var h=lines.reduce(function(a,l){return a+l.h;},0)+30;
+  var x=cx-w/2,y=cy-h/2,r=26;
+  ctx.save();
+  ctx.shadowColor="rgba(0,0,0,.5)";ctx.shadowBlur=26;ctx.shadowOffsetY=8;
+  var g=ctx.createLinearGradient(x,y,x,y+h);
+  g.addColorStop(0,"rgba(26,22,74,.92)");g.addColorStop(1,"rgba(12,14,44,.94)");
+  ctx.fillStyle=g;
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fill();
+  ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.strokeStyle="rgba(255,209,102,.85)";ctx.lineWidth=2.5;ctx.stroke();
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  var yy=y+15;
+  lines.forEach(function(l){
+    ctx.font=l.font;ctx.fillStyle=l.color;
+    ctx.fillText(l.text,cx,yy+l.h/2);
+    yy+=l.h;
+  });
+  ctx.restore();
+}
+function drawBanners(t){
+  var topY=H>W?150:118;
+  if(quizMode&&quizTarget&&!held){
+    var qs=Math.min(46,Math.max(30,W*.045));
+    pillText([
+      {text:quizTarget.d.ur+" کو پکڑو!",font:"700 "+qs+"px 'Noto Nastaliq Urdu',serif",color:"#ffd166",h:qs*1.9},
+      {text:"Grab the "+quizTarget.d.en+"!",font:"600 "+Math.round(qs*.55)+"px Fredoka,sans-serif",color:"#fff",h:qs*.8}
+    ],W/2,topY+34,W*.94);
+  }
+  if(held&&!revealed&&!quizMode){
+    var qs2=Math.min(64,Math.max(40,W*.07));
+    var pulse=1+Math.sin(t*.005)*.03;
+    pillText([
+      {text:"یہ کیا ہے؟",font:"700 "+Math.round(qs2*pulse)+"px 'Noto Nastaliq Urdu',serif",color:"#ffd166",h:qs2*1.85},
+      {text:"Ye kya hai?  ·  What is this?",font:"600 "+Math.round(qs2*.42)+"px Fredoka,sans-serif",color:"#e8ebff",h:qs2*.62}
+    ],W/2,topY+40,W*.94);
+  }
+  if(held&&revealed){
+    var d=held.d;
+    var us=Math.min(72,Math.max(44,W*.075));
+    var by=Math.min(H-170,held.y+held.r*held.scale+118);
+    pillText([
+      {text:"ہاں! یہ "+d.ur+" ہے",font:"700 "+us+"px 'Noto Nastaliq Urdu',serif",color:"#ffd166",h:us*1.8},
+      {text:d.gu+"  ·  "+d.roman+"  ·  "+d.en,
+       font:"600 "+Math.round(us*.46)+"px Fredoka,'Noto Sans Gujarati',sans-serif",color:"#fff",h:us*.66}
+    ],W/2,by,W*.96);
+  }
+  ctx.save();
+  ctx.font="600 15px Fredoka,sans-serif";ctx.textAlign="right";ctx.textBaseline="alphabetic";
+  ctx.fillStyle="rgba(255,255,255,.75)";
+  ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=5;
+  ctx.fillText("Created by Ujju Sir",W-14,W<640?H-146:H-84);
+  ctx.restore();
+  if(recorder&&recorder.state==="recording"){
+    ctx.save();
+    ctx.fillStyle="#ef476f";
+    ctx.beginPath();ctx.arc(26,86,9,0,Math.PI*2);ctx.fill();
+    ctx.font="700 17px Fredoka,sans-serif";ctx.textAlign="left";
+    ctx.fillStyle="#fff";ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=5;
+    ctx.fillText("REC "+fmtTime(performance.now()-recStart),44,92);
+    ctx.restore();
+  }
+}
+
+/* ================= main loop ================= */
+var lastT=performance.now();
+function frame(t){
+  requestAnimationFrame(frame);
+  var dt=Math.min(.05,(t-lastT)/1000);lastT=t;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  var fx=hand.seen?hand.x:(pointer.active?pointer.x:W/2);
+  var fy=hand.seen?hand.y:(pointer.active?pointer.y:H/2);
+  par.x+=(((fx/W)-.5)*2-par.x)*.04;
+  par.y+=(((fy/H)-.5)*2-par.y)*.04;
+  if(started&&hand.seen&&!held){
+    if(hand.pinch){
+      var it=itemAt(hand.pinchX,hand.pinchY);
+      if(it)grab(it);
+      dwell.item=null;
+    }else{
+      var it2=itemAt(hand.x,hand.y);
+      if(it2){
+        if(dwell.item!==it2){dwell.item=it2;dwell.since=t;}
+        else if(t-dwell.since>380){grab(it2);dwell.item=null;}
+      }else dwell.item=null;
+    }
+  }
+  if(held&&hand.seen&&!hand.pinch&&!revealed&&!quizMode&&hand.openSince&&
+     t-hand.openSince>2600&&Math.hypot(hand.x-held.x,hand.y-held.y)>held.r*2.2){
+    release(false);
+  }
+  var bigR=Math.min(W,H)*.20;
+  items.forEach(function(it){
+    var targetScale=1;
+    if(it===held){
+      targetScale=Math.max(1.6,bigR/it.r);
+      var gx=it.x,gy=it.y;
+      if(hand.seen&&hand.pinch){gx=hand.pinchX;gy=hand.pinchY;}
+      else if(pointer.down){gx=pointer.x;gy=pointer.y;}
+      else{gx=W/2;gy=H*.46;}
+      var px=it.x;
+      it.x+=(gx-it.x)*Math.min(1,dt*9);
+      it.y+=(gy-it.y)*Math.min(1,dt*9);
+      it.tilt+=(((it.x-px)*.012)-it.tilt)*Math.min(1,dt*7);
+      it.tilt=Math.max(-.4,Math.min(.4,it.tilt));
+    }else if(it.returning){
+      var ax=(it.hx-it.x)*26,ay=(it.hy-it.y)*26;
+      it.vx=(it.vx+ax*dt)*Math.pow(.0018,dt);
+      it.vy=(it.vy+ay*dt)*Math.pow(.0018,dt);
+      it.x+=it.vx*dt;it.y+=it.vy*dt;
+      it.tilt*=.92;
+      if(Math.hypot(it.hx-it.x,it.hy-it.y)<2&&Math.hypot(it.vx,it.vy)<14){
+        it.returning=false;it.x=it.hx;it.y=it.hy;
+        burst(it.x,it.y+it.r*.8,8,[it.d.c,"#ffffff"],false);
+      }
+    }else{
+      it.x+=(it.hx-it.x)*Math.min(1,dt*3);
+      it.y+=(it.hy-it.y)*Math.min(1,dt*3);
+      it.tilt=Math.sin(t*.0009+it.phase)*.07;
+    }
+    if(it.pop>0)it.pop=Math.max(0,it.pop-dt*2.4);
+    var popScale=1+Math.sin(it.pop*Math.PI)*.22;
+    it.scale+=(targetScale*popScale-it.scale)*Math.min(1,dt*8);
+  });
+  particles=particles.filter(function(p){
+    p.life+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;p.vx*=.985;
+    return p.life<p.ttl;
+  });
+  confetti=confetti.filter(function(c){
+    c.life+=dt;c.x+=c.vx*dt+Math.sin(t*.004+c.rot*5)*30*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;
+    return c.life<c.ttl&&c.y<H+30;
+  });
+  drawBackground(t);
+  var sorted=items.slice().sort(function(a,b){
+    if(a===held)return 1;if(b===held)return -1;return a.z-b.z;
+  });
+  sorted.forEach(function(it){drawItem(it,t);});
+  drawHand();
+  particles.forEach(function(p){
+    ctx.globalAlpha=1-p.life/p.ttl;
+    ctx.fillStyle=p.c;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  confetti.forEach(function(c){
+    ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);
+    ctx.globalAlpha=Math.min(1,(c.ttl-c.life));
+    ctx.fillStyle=c.c;ctx.fillRect(-c.w/2,-c.h/2,c.w,c.h);
+    ctx.restore();
+  });
+  ctx.globalAlpha=1;
+  drawBanners(t);
+}
+buildItems();
+resize();
+requestAnimationFrame(frame);
+window.__airLearning={getState:function(){
+  return {category:category,items:items.length,held:held?held.d.en:null,
+    revealed:revealed,quizMode:quizMode,score:score,cameraOn:cameraOn,
+    recording:!!(recorder&&recorder.state==="recording")};
+}};
+})();
+</script>
+</body>
+</html>
