@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Air Harp — ایئر ہارپ | Created by Ujju Sir</title>
+
+  <!-- Premium Fonts: English + Urdu Nastaliq -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- MediaPipe Hands -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg-deep: #090b12;
+      --bg-panel: rgba(16, 20, 32, 0.78);
+      --gold-1: #f7df9c;
+      --gold-2: #d4a64a;
+      --gold-3: #8c6623;
+      --emerald: #4ade80;
+      --text-main: #f8f5ec;
+      --text-muted: #b4b9cc;
+      --border-gold: rgba(212, 166, 74, 0.32);
+      --glass-blur: blur(14px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 20%, #171c2e 0%, #090b12 75%);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .urdu {
+      font-family: 'Noto Nastaliq Urdu', serif;
+      direction: rtl;
+      line-height: 1.9;
+      font-weight: 400;
+    }
+
+    /* Fullscreen Stage */
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #webcam {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      opacity: 0.24;
+      filter: contrast(1.06) saturate(0.75) brightness(0.75);
+      transition: opacity 0.4s ease;
+    }
+
+    #webcam.hidden-cam {
+      opacity: 0;
+    }
+
+    #harpCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Top Header Bar */
+    .top-bar {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--bg-panel);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-gold);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--gold-1), var(--gold-3));
+      display: grid;
+      place-items: center;
+      color: #15110a;
+      font-size: 18px;
+      font-weight: 700;
+      flex-shrink: 0;
+      box-shadow: 0 0 14px rgba(212, 166, 74, 0.35);
+    }
+
+    .brand-text h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.3px;
+      color: var(--gold-1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .brand-text h1 .urdu {
+      font-size: 0.9rem;
+      color: #fff3d1;
+      line-height: 1.3;
+    }
+
+    .brand-credit {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-credit strong {
+      color: var(--gold-1);
+      font-weight: 600;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-gold);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: rgba(212, 166, 74, 0.18);
+      border-color: var(--gold-1);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.active {
+      background: linear-gradient(135deg, var(--gold-2), var(--gold-3));
+      color: #120e07;
+      border-color: var(--gold-1);
+    }
+
+    /* Guided Song Banner */
+    #songGuide {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 18;
+      background: var(--bg-panel);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 8px 16px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-width: 240px;
+      max-width: 92vw;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    #songGuide.visible {
+      display: flex;
+    }
+
+    .guide-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .guide-note {
+      font-size: 0.88rem;
+      color: var(--gold-1);
+      font-weight: 600;
+    }
+
+    .guide-progress-wrap {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .guide-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold-2), var(--emerald));
+      border-radius: 99px;
+      transition: width 0.25s ease;
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: fixed;
+      bottom: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+    }
+
+    .status-pill {
+      pointer-events: auto;
+      background: rgba(10, 13, 22, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 94vw;
+      text-align: center;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f59e0b;
+      flex-shrink: 0;
+    }
+
+    .status-dot.ready {
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    .controls-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      background: var(--bg-panel);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--border-gold);
+      border-radius: 16px;
+      overflow-x: auto;
+      max-width: 100%;
+      scrollbar-width: none;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .controls-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(212, 166, 74, 0.28);
+      flex-shrink: 0;
+      margin: 0 2px;
+    }
+
+    /* Welcome / Start Overlay */
+    #startOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: radial-gradient(circle at 50% 30%, rgba(25, 30, 50, 0.94), rgba(7, 9, 15, 0.98));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 0.35s ease;
+    }
+
+    #startOverlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .start-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(16, 20, 34, 0.9);
+      border: 1px solid var(--border-gold);
+      border-radius: 24px;
+      padding: 28px 24px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .start-logo {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--gold-1), var(--gold-3));
+      display: grid;
+      place-items: center;
+      font-size: 30px;
+      color: #140f08;
+      box-shadow: 0 0 28px rgba(212, 166, 74, 0.4);
+    }
+
+    .start-card h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.75rem;
+      color: var(--gold-1);
+      margin-bottom: 2px;
+    }
+
+    .start-card .urdu-title {
+      font-size: 1.35rem;
+      color: #fff6dc;
+      margin-bottom: 12px;
+    }
+
+    .tips-list {
+      text-align: left;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 14px 0 20px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .tip-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.45;
+    }
+
+    .tip-item strong {
+      color: var(--gold-1);
+    }
+
+    .start-btn {
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--gold-1), var(--gold-2));
+      color: #140f07;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 10px 26px rgba(212, 166, 74, 0.35);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 32px rgba(212, 166, 74, 0.45);
+    }
+
+    .start-btn .urdu {
+      font-size: 0.95rem;
+      line-height: 1.3;
+    }
+
+    .credit-footer {
+      margin-top: 16px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .credit-footer span {
+      color: var(--gold-1);
+      font-weight: 600;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      top: 138px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 40;
+      background: rgba(16, 22, 36, 0.92);
+      border: 1px solid var(--gold-2);
+      color: var(--gold-1);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 600px) {
+      .top-bar {
+        padding: 7px 10px;
+      }
+      .brand-text h1 {
+        font-size: 0.94rem;
+      }
+      .brand-credit {
+        font-size: 0.66rem;
+      }
+      .btn {
+        padding: 5px 9px;
+        font-size: 0.72rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <video id="webcam" autoplay playsinline muted></video>
+    <canvas id="harpCanvas"></canvas>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-icon">♪</div>
+      <div class="brand-text">
+        <h1>Air Harp <span class="urdu">ایئر ہارپ</span></h1>
+        <div class="brand-credit">Created by <strong>Ujju Sir</strong> • <span class="urdu" style="font-size:0.75rem; line-height:1;">تخلیق: اجو سر</span></div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn" id="btnAddString" title="Add String">+ String</button>
+      <button class="btn" id="btnReset" title="Reset Strings">↺ Reset</button>
+      <button class="btn" id="btnCamToggle" title="Toggle Camera View">📷 Cam</button>
+    </div>
+  </header>
+
+  <!-- Guided Song HUD -->
+  <div id="songGuide">
+    <div class="guide-row">
+      <span class="guide-note" id="guideText">Next: C4 (Sa)</span>
+      <button class="btn" id="btnDemo" style="padding:4px 9px; font-size:0.7rem;">▶ Demo</button>
+    </div>
+    <div class="guide-progress-wrap">
+      <div class="guide-progress-fill" id="guideProgress"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- Bottom Controls -->
+  <div class="bottom-dock">
+    <div class="status-pill">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Ready • Index finger se string bajayein | Pinch & pull se nayi string banayein</span>
+    </div>
+
+    <div class="controls-bar" id="songBar">
+      <button class="btn active" data-song="free">✨ Free Play <span class="urdu" style="font-size:0.74rem; line-height:1;">آزاد</span></button>
+      <button class="btn" data-song="sargam">🎵 Sa Re Ga Ma</button>
+      <button class="btn" data-song="twinkle">⭐ Twinkle Twinkle</button>
+      <button class="btn" data-song="birthday">🎂 Happy Birthday</button>
+      <div class="divider"></div>
+      <button class="btn" id="btnHandMode" title="Switch Index Only vs Multi-Finger">☝️ Index Only</button>
+    </div>
+  </div>
+
+  <!-- Start Overlay -->
+  <div id="startOverlay">
+    <div class="start-card">
+      <div class="start-logo">♫</div>
+      <h2>Air Harp</h2>
+      <div class="urdu urdu-title">ایئر ہارپ — ہوا میں موسیقی</div>
+
+      <div class="tips-list">
+        <div class="tip-item">
+          <span>☝️</span>
+          <div><strong>Pluck Strings:</strong> Apni index finger (شہادت کی انگلی) se strings ko cross karein—ya screen par touch karein.</div>
+        </div>
+        <div class="tip-item">
+          <span>🤏</span>
+          <div><strong>Add New String:</strong> Angootha aur index finger jod kar (pinch) thoda kheenchein aur chhod dein—nayi string ban jayegi.</div>
+        </div>
+        <div class="tip-item">
+          <span>🎶</span>
+          <div><strong>Guided Songs:</strong> Sa Re Ga Ma, Twinkle Twinkle aur Happy Birthday chamakti hui string ko follow karke bajayein.</div>
+        </div>
+      </div>
+
+      <button class="start-btn" id="btnStart">
+        <span>Start Air Harp</span>
+        <span class="urdu">شروع کریں</span>
+      </button>
+
+      <div class="credit-footer">
+        Created by <span>Ujju Sir</span> • <span class="urdu" style="font-size:0.86rem;">تخلیق: اجو سر</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================
+         1. ONE EURO FILTER (Zero-Jitter + Zero-Lag Hand Tracking)
+         ========================================================= */
+      class LowPassFilter {
+        constructor(alpha) {
+          this.alpha = alpha;
+          this.s = null;
+        }
+        filter(value, alpha) {
+          if (alpha !== undefined) this.alpha = alpha;
+          if (this.s === null) {
+            this.s = value;
+            return value;
+          }
+          this.s = this.alpha * value + (1 - this.alpha) * this.s;
+          return this.s;
+        }
+        reset() { this.s = null; }
+      }
+
+      class OneEuroFilter {
+        constructor(minCutoff = 1.6, beta = 0.045, dCutoff = 1.0) {
+          this.minCutoff = minCutoff;
+          this.beta = beta;
+          this.dCutoff = dCutoff;
+          this.xFilter = new LowPassFilter(1);
+          this.dxFilter = new LowPassFilter(1);
+          this.lastTime = null;
+        }
+        alpha(cutoff, dt) {
+          const tau = 1.0 / (2 * Math.PI * cutoff);
+          return 1.0 / (1.0 + tau / dt);
+        }
+        filter(value, timestamp) {
+          if (this.lastTime === null) {
+            this.lastTime = timestamp;
+            return this.xFilter.filter(value, 1.0);
+          }
+          const dt = Math.max((timestamp - this.lastTime) / 1000, 0.001);
+          this.lastTime = timestamp;
+          const prevX = this.xFilter.s === null ? value : this.xFilter.s;
+          const dValue = (value - prevX) / dt;
+          const edValue = this.dxFilter.filter(dValue, this.alpha(this.dCutoff, dt));
+          const cutoff = this.minCutoff + this.beta * Math.abs(edValue);
+          return this.xFilter.filter(value, this.alpha(cutoff, dt));
+        }
+        reset() {
+          this.xFilter.reset();
+          this.dxFilter.reset();
+          this.lastTime = null;
+        }
+      }
+
+      /* =========================================================
+         2. CONCERT HARP AUDIO ENGINE (Web Audio + Reverb)
+         ========================================================= */
+      class HarpAudio {
+        constructor() {
+          this.ctx = null;
+          this.master = null;
+          this.reverb = null;
+          this.dryGain = null;
+          this.wetGain = null;
+          this.noiseBuffer = null;
+        }
+
+        init() {
+          if (this.ctx) {
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+            return;
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -14;
+          comp.knee.value = 18;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.005;
+          comp.release.value = 0.2;
+
+          this.master = this.ctx.createGain();
+          this.master.gain.value = 0.85;
+
+          this.dryGain = this.ctx.createGain();
+          this.dryGain.gain.value = 0.78;
+
+          this.wetGain = this.ctx.createGain();
+          this.wetGain.gain.value = 0.36;
+
+          this.reverb = this.ctx.createConvolver();
+          this.reverb.buffer = this.createReverbIR(2.3, 2.8);
+
+          this.dryGain.connect(comp);
+          this.reverb.connect(this.wetGain);
+          this.wetGain.connect(comp);
+          comp.connect(this.master);
+          this.master.connect(this.ctx.destination);
+
+          this.noiseBuffer = this.createPluckNoise();
+        }
+
+        createReverbIR(duration, decay) {
+          const rate = this.ctx.sampleRate;
+          const length = Math.floor(rate * duration);
+          const ir = this.ctx.createBuffer(2, length, rate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = ir.getChannelData(ch);
+            for (let i = 0; i < length; i++) {
+              const env = Math.pow(1 - i / length, decay);
+              data[i] = (Math.random() * 2 - 1) * env * 0.45;
+            }
+          }
+          return ir;
+        }
+
+        createPluckNoise() {
+          const length = Math.floor(this.ctx.sampleRate * 0.03);
+          const buf = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (length * 0.25));
+          }
+          return buf;
+        }
+
+        pluck(freq, velocity = 0.75, pan = 0) {
+          if (!this.ctx) this.init();
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+
+          const now = this.ctx.currentTime;
+          const vel = Math.min(1, Math.max(0.25, velocity));
+          const decayTime = Math.max(1.8, Math.min(3.4, 2.8 * (330 / freq) ** 0.35));
+
+          // Voice output + stereo panner
+          const voiceOut = this.ctx.createGain();
+          voiceOut.gain.setValueAtTime(0.0001, now);
+          voiceOut.gain.linearRampToValueAtTime(0.32 * vel, now + 0.007);
+          voiceOut.gain.exponentialRampToValueAtTime(0.11 * vel, now + 0.32);
+          voiceOut.gain.exponentialRampToValueAtTime(0.0001, now + decayTime);
+
+          // Warm resonant body low-pass filter
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.Q.value = 1.1;
+          const peakCutoff = Math.min(9500, freq * (4.2 + vel * 4.5));
+          filter.frequency.setValueAtTime(peakCutoff, now);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.5, 420), now + 0.55);
+
+          // Stereo panner (safe fallback)
+          let destinationNode = filter;
+          if (this.ctx.createStereoPanner) {
+            const panner = this.ctx.createStereoPanner();
+            panner.pan.setValueAtTime(Math.max(-0.75, Math.min(0.75, pan)), now);
+            filter.connect(panner);
+            panner.connect(voiceOut);
+          } else {
+            filter.connect(voiceOut);
+          }
+
+          voiceOut.connect(this.dryGain);
+          voiceOut.connect(this.reverb);
+
+          // Rich Concert Harp Harmonics
+          const partials = [
+            { mult: 1, type: 'triangle', gain: 0.68, decay: decayTime },
+            { mult: 1, type: 'sine',     gain: 0.42, decay: decayTime * 1.05 },
+            { mult: 2, type: 'sine',     gain: 0.28, decay: decayTime * 0.62 },
+            { mult: 3, type: 'sine',     gain: 0.11, decay: decayTime * 0.36 },
+            { mult: 4, type: 'sine',     gain: 0.045, decay: decayTime * 0.22 }
+          ];
+
+          for (const p of partials) {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = p.type;
+            osc.frequency.setValueAtTime(freq * p.mult, now);
+            // Tiny warm detune on fundamental sine for natural shimmer
+            if (p.mult === 1 && p.type === 'sine') osc.detune.setValueAtTime(1.8, now);
+
+            g.gain.setValueAtTime(p.gain, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+
+            osc.connect(g);
+            g.connect(destinationNode);
+            osc.start(now);
+            osc.stop(now + p.decay + 0.05);
+          }
+
+          // Subtle Nylon Pluck Transient
+          if (this.noiseBuffer) {
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = this.noiseBuffer;
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(Math.min(4800, freq * 3.2), now);
+            bp.Q.value = 1.6;
+            const ng = this.ctx.createGain();
+            ng.gain.setValueAtTime(0.14 * vel, now);
+            ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+            noise.connect(bp);
+            bp.connect(ng);
+            ng.connect(voiceOut);
+            noise.start(now);
+          }
+        }
+      }
+
+      /* =========================================================
+         3. MUSICAL NOTES & GUIDED SONGS
+         ========================================================= */
+      const NOTE_MAP = {
+        C4:  { freq: 261.63, sargam: 'Sa',  urdu: 'سا' },
+        D4:  { freq: 293.66, sargam: 'Re',  urdu: 'رے' },
+        E4:  { freq: 329.63, sargam: 'Ga',  urdu: 'گا' },
+        F4:  { freq: 349.23, sargam: 'Ma',  urdu: 'ما' },
+        G4:  { freq: 392.00, sargam: 'Pa',  urdu: 'پا' },
+        A4:  { freq: 440.00, sargam: 'Dha', urdu: 'دھا' },
+        B4:  { freq: 493.88, sargam: 'Ni',  urdu: 'نی' },
+        C5:  { freq: 523.25, sargam: "Sa'", urdu: 'ساں' },
+        D5:  { freq: 587.33, sargam: "Re'", urdu: 'رے' },
+        E5:  { freq: 659.25, sargam: "Ga'", urdu: 'گا' },
+        F5:  { freq: 698.46, sargam: "Ma'", urdu: 'ما' },
+        G5:  { freq: 783.99, sargam: "Pa'", urdu: 'پا' },
+        A5:  { freq: 880.00, sargam: "Dha'", urdu: 'دھا' },
+        B5:  { freq: 987.77, sargam: "Ni'", urdu: 'نی' },
+        C6:  { freq: 1046.50, sargam: 'Sa"', urdu: 'سا' }
+      };
+
+      const SCALE_ORDER = ['C4','D4','E4','F4','G4','A4','B4','C5','D5','E5','F5','G5','A5','B5','C6'];
+
+      const SONGS = {
+        free: {
+          name: 'Free Play',
+          scale: ['C4','D4','E4','F4','G4','A4','B4','C5'],
+          notes: []
+        },
+        sargam: {
+          name: 'Sa Re Ga Ma',
+          scale: ['C4','D4','E4','F4','G4','A4','B4','C5'],
+          notes: ['C4','D4','E4','F4','G4','A4','B4','C5','C5','B4','A4','G4','F4','E4','D4','C4'],
+          tempo: 420
+        },
+        twinkle: {
+          name: 'Twinkle Twinkle',
+          scale: ['C4','D4','E4','F4','G4','A4','B4','C5'],
+          notes: [
+            'C4','C4','G4','G4','A4','A4','G4',
+            'F4','F4','E4','E4','D4','D4','C4',
+            'G4','G4','F4','F4','E4','E4','D4',
+            'G4','G4','F4','F4','E4','E4','D4',
+            'C4','C4','G4','G4','A4','A4','G4',
+            'F4','F4','E4','E4','D4','D4','C4'
+          ],
+          tempo: 440
+        },
+        birthday: {
+          name: 'Happy Birthday',
+          scale: ['G4','A4','B4','C5','D5','E5','F5','G5'],
+          notes: [
+            'G4','G4','A4','G4','C5','B4',
+            'G4','G4','A4','G4','D5','C5',
+            'G4','G4','G5','E5','C5','B4','A4',
+            'F5','F5','E5','C5','D5','C5'
+          ],
+          tempo: 460
+        }
+      };
+
+      /* =========================================================
+         4. STATE & DOM ELEMENTS
+         ========================================================= */
+      const video = document.getElementById('webcam');
+      const canvas = document.getElementById('harpCanvas');
+      const ctx = canvas.getContext('2d');
+      const startOverlay = document.getElementById('startOverlay');
+      const btnStart = document.getElementById('btnStart');
+      const btnAddString = document.getElementById('btnAddString');
+      const btnReset = document.getElementById('btnReset');
+      const btnCamToggle = document.getElementById('btnCamToggle');
+      const btnHandMode = document.getElementById('btnHandMode');
+      const btnDemo = document.getElementById('btnDemo');
+      const songGuide = document.getElementById('songGuide');
+      const guideText = document.getElementById('guideText');
+      const guideProgress = document.getElementById('guideProgress');
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      const toastEl = document.getElementById('toast');
+
+      const audio = new HarpAudio();
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let strings = [];
+      let particles = [];
+      let currentSongKey = 'free';
+      let songStep = 0;
+      let demoTimer = null;
+      let indexOnlyMode = true;
+      let camVisible = true;
+      let cameraActive = false;
+
+      // Tracked Hand Cursors & Pinch State
+      const trackedHands = new Map();
+      const pinchState = {
+        active: false,
+        handId: null,
+        startX: 0,
+        startY: 0,
+        currX: 0,
+        currY: 0,
+        readyToDrop: false,
+        previewNote: 'D5'
+      };
+
+      // Pointer (Touch/Mouse) fallback state
+      const activePointers = new Map();
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+      }
+
+      /* =========================================================
+         5. STRING MANAGEMENT & LAYOUT
+         ========================================================= */
+      function getFrameBounds() {
+        const topY = Math.max(82, height * 0.14);
+        const bottomY = Math.min(height - 96, height * 0.85);
+        const padX = Math.max(26, width * 0.08);
+        return { topY, bottomY, leftX: padX, rightX: width - padX };
+      }
+
+      function buildStrings(noteList) {
+        const { leftX, rightX } = getFrameBounds();
+        const span = rightX - leftX;
+        const count = noteList.length;
+
+        strings = noteList.map((note, idx) => {
+          const ratio = count === 1 ? 0.5 : idx / (count - 1);
+          const info = NOTE_MAP[note] || NOTE_MAP.C4;
+          return {
+            id: `${note}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+            note,
+            freq: info.freq,
+            sargam: info.sargam,
+            urdu: info.urdu,
+            xRatio: ratio,
+            x: leftX + ratio * span,
+            amp: 0,
+            phase: 0,
+            glow: 0,
+            lastPluck: 0
+          };
+        });
+      }
+
+      function syncStringPositions() {
+        const { leftX, rightX } = getFrameBounds();
+        const span = rightX - leftX;
+        for (const s of strings) {
+          s.x = leftX + s.xRatio * span;
+        }
+      }
+
+      function getNextAvailableNote() {
+        const used = new Set(strings.map(s => s.note));
+        for (const n of SCALE_ORDER) {
+          if (!used.has(n)) return n;
+        }
+        return SCALE_ORDER[strings.length % SCALE_ORDER.length];
+      }
+
+      function addStringAtX(targetX) {
+        if (strings.length >= 16) {
+          showToast('Max 16 strings limit reached');
+          return;
+        }
+        const { leftX, rightX } = getFrameBounds();
+        const clampedX = Math.max(leftX + 8, Math.min(rightX - 8, targetX));
+
+        // Prevent stacking directly on top of another string
+        const minGap = Math.max(22, (rightX - leftX) / 22);
+        let finalX = clampedX;
+        for (let attempt = 0; attempt < 6; attempt++) {
+          const clash = strings.find(s => Math.abs(s.x - finalX) < minGap);
+          if (!clash) break;
+          finalX = Math.min(rightX - 8, clash.x + minGap + 4);
+        }
+
+        const note = getNextAvailableNote();
+        const info = NOTE_MAP[note];
+        const ratio = (finalX - leftX) / (rightX - leftX);
+
+        const newStr = {
+          id: `${note}-${Date.now()}`,
+          note,
+          freq: info.freq,
+          sargam: info.sargam,
+          urdu: info.urdu,
+          xRatio: ratio,
+          x: finalX,
+          amp: 14,
+          phase: 0,
+          glow: 1,
+          lastPluck: performance.now()
+        };
+
+        strings.push(newStr);
+        strings.sort((a, b) => a.xRatio - b.xRatio);
+
+        audio.pluck(newStr.freq, 0.75, (ratio * 2) - 1);
+        spawnParticles(newStr.x, height * 0.5, 16, '#4ade80');
+        showToast(`✨ New String Added: ${note} (${info.sargam})`);
+      }
+
+      function addStringAuto() {
+        if (strings.length >= 16) {
+          showToast('Max 16 strings limit reached');
+          return;
+        }
+        const note = getNextAvailableNote();
+        const notes = [...strings.map(s => s.note), note];
+        buildStrings(notes);
+        const added = strings[strings.length - 1];
+        if (added) {
+          added.amp = 14;
+          added.glow = 1;
+          audio.pluck(added.freq, 0.75, 0.5);
+          spawnParticles(added.x, height * 0.5, 16, '#f7df9c');
+        }
+        showToast(`+ String Added: ${note} (${NOTE_MAP[note].sargam})`);
+      }
+
+      function selectSong(key) {
+        stopDemo();
+        currentSongKey = key;
+        songStep = 0;
+
+        document.querySelectorAll('#songBar [data-song]').forEach(b => {
+          b.classList.toggle('active', b.dataset.song === key);
+        });
+
+        const song = SONGS[key];
+        buildStrings(song.scale);
+
+        if (key === 'free') {
+          songGuide.classList.remove('visible');
+          showToast('Free Play Mode • آزاد بجائیں');
+        } else {
+          songGuide.classList.add('visible');
+          updateSongHUD();
+          showToast(`🎵 ${song.name} Ready`);
+        }
+      }
+
+      function updateSongHUD() {
+        const song = SONGS[currentSongKey];
+        if (!song || !song.notes.length) return;
+        const target = song.notes[songStep];
+        const info = NOTE_MAP[target];
+        const pct = Math.round((songStep / song.notes.length) * 100);
+        guideText.textContent = `Next: ${target} (${info.sargam})  •  ${songStep + 1}/${song.notes.length}`;
+        guideProgress.style.width = `${pct}%`;
+      }
+
+      function stopDemo() {
+        if (demoTimer) {
+          clearInterval(demoTimer);
+          demoTimer = null;
+          btnDemo.textContent = '▶ Demo';
+        }
+      }
+
+      function toggleDemo() {
+        const song = SONGS[currentSongKey];
+        if (!song || !song.notes.length) return;
+        if (demoTimer) {
+          stopDemo();
+          return;
+        }
+        audio.init();
+        let idx = 0;
+        btnDemo.textContent = '⏹ Stop';
+        const playNext = () => {
+          if (idx >= song.notes.length) {
+            stopDemo();
+            return;
+          }
+          const targetNote = song.notes[idx];
+          const str = strings.find(s => s.note === targetNote);
+          if (str) triggerString(str, height * 0.5, 0.72, false);
+          idx++;
+        };
+        playNext();
+        demoTimer = setInterval(playNext, song.tempo || 440);
+      }
+
+      /* =========================================================
+         6. ACCURATE PLUCKING ENGINE (Line-Crossing + Cooldown)
+         ========================================================= */
+      function triggerString(str, yPos, velocity = 0.75, checkSong = true) {
+        const now = performance.now();
+        if (now - str.lastPluck < 135) return; // Prevents accidental double-trigger
+        str.lastPluck = now;
+
+        const pan = (str.xRatio * 2) - 1;
+        audio.pluck(str.freq, velocity, pan);
+
+        str.amp = 10 + velocity * 14;
+        str.phase = 0;
+        str.glow = 1.0;
+
+        spawnParticles(str.x, yPos, 10 + Math.floor(velocity * 8), '#f7df9c');
+
+        // Guided Song Progression
+        if (checkSong && currentSongKey !== 'free') {
+          const song = SONGS[currentSongKey];
+          const expected = song.notes[songStep];
+          if (str.note === expected) {
+            songStep++;
+            if (songStep >= song.notes.length) {
+              guideProgress.style.width = '100%';
+              showToast(`🎉 Shabash! ${song.name} Complete!`);
+              setTimeout(() => {
+                songStep = 0;
+                updateSongHUD();
+              }, 1300);
+            } else {
+              updateSongHUD();
+            }
+          }
+        }
+      }
+
+      function checkSegmentCross(prevX, prevY, currX, currY, dtMs) {
+        if (pinchState.active) return; // Pause plucking during pinch-to-create
+
+        const { topY, bottomY } = getFrameBounds();
+        const midY = (prevY + currY) * 0.5;
+        if (midY < topY - 12 || midY > bottomY + 12) return;
+
+        const dx = currX - prevX;
+        const speed = Math.abs(dx) / Math.max(dtMs, 8); // px per ms
+
+        // Ignore micro-jitter when finger is resting near a string
+        if (Math.abs(dx) < 2.2 || speed < 0.08) return;
+
+        const minX = Math.min(prevX, currX);
+        const maxX = Math.max(prevX, currX);
+
+        for (const str of strings) {
+          // Strict crossing check: string X lies strictly between prevX and currX
+          if (str.x >= minX && str.x <= maxX) {
+            const vel = Math.min(1, Math.max(0.32, speed * 0.72));
+            triggerString(str, midY, vel, true);
+          }
+        }
+      }
+
+      function spawnParticles(x, y, count, color) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 1 + Math.random() * 3.4;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 0.6,
+            life: 1,
+            size: 1.6 + Math.random() * 2.4,
+            color
+          });
+        }
+        if (particles.length > 140) particles.splice(0, particles.length - 140);
+      }
+
+      /* =========================================================
+         7. MEDIAPIPE HANDS TRACKING (Mobile-Optimized Loop)
+         ========================================================= */
+      let hands = null;
+      let isProcessingFrame = false;
+
+      function getHandSlot(id) {
+        if (!trackedHands.has(id)) {
+          trackedHands.set(id, {
+            fingers: {}, // keyed by landmark index: 4, 8, 12, 16, 20
+            lastSeen: 0
+          });
+        }
+        return trackedHands.get(id);
+      }
+
+      function getFingerTracker(handSlot, lmIdx) {
+        if (!handSlot.fingers[lmIdx]) {
+          handSlot.fingers[lmIdx] = {
+            fx: new OneEuroFilter(1.5, 0.05, 1.0),
+            fy: new OneEuroFilter(1.5, 0.05, 1.0),
+            x: null,
+            y: null,
+            prevX: null,
+            prevY: null,
+            lastTime: 0
+          };
+        }
+        return handSlot.fingers[lmIdx];
+      }
+
+      function onHandsResults(results) {
+        const now = performance.now();
+        const landmarksList = results.multiHandLandmarks || [];
+
+        if (landmarksList.length === 0) {
+          if (pinchState.active) cancelPinch();
+          return;
+        }
+
+        const activeFingerIndices = indexOnlyMode ? [8] : [8, 12, 16];
+
+        landmarksList.forEach((landmarks, hIdx) => {
+          const handSlot = getHandSlot(hIdx);
+          handSlot.lastSeen = now;
+
+          // Update thumb (4) + index (8) for pinch gesture
+          const thumbLm = landmarks[4];
+          const indexLm = landmarks[8];
+          const thumbT = getFingerTracker(handSlot, 4);
+          const indexT = getFingerTracker(handSlot, 8);
+
+          const rawTX = (1 - thumbLm.x) * width;
+          const rawTY = thumbLm.y * height;
+          const rawIX = (1 - indexLm.x) * width;
+          const rawIY = indexLm.y * height;
+
+          thumbT.prevX = thumbT.x; thumbT.prevY = thumbT.y;
+          thumbT.x = thumbT.fx.filter(rawTX, now);
+          thumbT.y = thumbT.fy.filter(rawTY, now);
+
+          indexT.prevX = indexT.x; indexT.prevY = indexT.y;
+          indexT.x = indexT.fx.filter(rawIX, now);
+          indexT.y = indexT.fy.filter(rawIY, now);
+
+          // Normalized pinch distance (independent of screen size)
+          const pinchDist = Math.hypot(thumbLm.x - indexLm.x, thumbLm.y - indexLm.y);
+
+          // Handle Pinch-to-Create String on primary hand (hIdx === 0)
+          if (hIdx === 0) {
+            const midX = (thumbT.x + indexT.x) * 0.5;
+            const midY = (thumbT.y + indexT.y) * 0.5;
+
+            if (!pinchState.active && pinchDist < 0.058) {
+              pinchState.active = true;
+              pinchState.handId = hIdx;
+              pinchState.startX = midX;
+              pinchState.startY = midY;
+              pinchState.currX = midX;
+              pinchState.currY = midY;
+              pinchState.readyToDrop = false;
+              pinchState.previewNote = getNextAvailableNote();
+            } else if (pinchState.active && pinchState.handId === hIdx) {
+              pinchState.currX = midX;
+              pinchState.currY = midY;
+              const pullDist = Math.hypot(midX - pinchState.startX, midY - pinchState.startY);
+              if (pullDist > 34) pinchState.readyToDrop = true;
+
+              // Hysteresis release threshold (> 0.088) for rock-solid pinch feel
+              if (pinchDist > 0.088) {
+                if (pinchState.readyToDrop) {
+                  addStringAtX(pinchState.currX);
+                }
+                cancelPinch();
+              }
+            }
+          }
+
+          // Pluck Detection for active fingertips
+          for (const lmIdx of activeFingerIndices) {
+            const lm = landmarks[lmIdx];
+            const ft = getFingerTracker(handSlot, lmIdx);
+            if (lmIdx !== 8) {
+              ft.prevX = ft.x; ft.prevY = ft.y;
+              ft.x = ft.fx.filter((1 - lm.x) * width, now);
+              ft.y = ft.fy.filter(lm.y * height, now);
+            }
+            const dt = now - (ft.lastTime || now - 16);
+            ft.lastTime = now;
+
+            if (ft.prevX !== null && ft.x !== null) {
+              checkSegmentCross(ft.prevX, ft.prevY, ft.x, ft.y, dt);
+            }
+          }
+        });
+
+        // Clean stale hands
+        for (const [id, slot] of trackedHands.entries()) {
+          if (now - slot.lastSeen > 450) {
+            trackedHands.delete(id);
+            if (pinchState.active && pinchState.handId === id) cancelPinch();
+          }
+        }
+      }
+
+      function cancelPinch() {
+        pinchState.active = false;
+        pinchState.handId = null;
+        pinchState.readyToDrop = false;
+      }
+
+      async function startCameraAndTracking() {
+        statusText.textContent = 'Camera & Hand Tracking shuru ho raha hai...';
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: 'user',
+              width: { ideal: isMobile ? 480 : 640 },
+              height: { ideal: isMobile ? 360 : 480 },
+              frameRate: { ideal: 30 }
+            },
+            audio: false
+          });
+          video.srcObject = stream;
+          await video.play();
+          cameraActive = true;
+
+          hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+          });
+          hands.setOptions({
+            maxNumHands: 2,
+            modelComplexity: isMobile ? 0 : 1,
+            minDetectionConfidence: 0.65,
+            minTrackingConfidence: 0.62
+          });
+          hands.onResults(onHandsResults);
+
+          statusDot.classList.add('ready');
+          statusText.textContent = 'Hand Tracking Active • Index finger se bajayein | Pinch & pull se nayi string';
+          processVideoLoop();
+        } catch (err) {
+          cameraActive = false;
+          video.classList.add('hidden-cam');
+          statusDot.classList.add('ready');
+          statusText.textContent = 'Touch / Mouse Mode Active • Screen par ungli fer kar bajayein';
+          showToast('Camera off — Touch/Mouse mode ready!');
+        }
+      }
+
+      async function processVideoLoop() {
+        if (!cameraActive || !hands) return;
+        if (video.readyState >= 2 && !isProcessingFrame) {
+          isProcessingFrame = true;
+          try {
+            await hands.send({ image: video });
+          } catch (_) {}
+          isProcessingFrame = false;
+        }
+        requestAnimationFrame(processVideoLoop);
+      }
+
+      /* =========================================================
+         8. PREMIUM CANVAS RENDERER (60 FPS)
+         ========================================================= */
+      function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        syncStringPositions();
+      }
+
+      function render(now) {
+        ctx.clearRect(0, 0, width, height);
+        const { topY, bottomY, leftX, rightX } = getFrameBounds();
+
+        // 1. Subtle Ambient Concert Stage Glow
+        const bgGrad = ctx.createRadialGradient(width * 0.5, height * 0.48, 30, width * 0.5, height * 0.5, Math.max(width, height) * 0.65);
+        bgGrad.addColorStop(0, 'rgba(212, 166, 74, 0.08)');
+        bgGrad.addColorStop(1, 'rgba(9, 11, 18, 0.55)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // 2. Ornate Golden Harp Frame (Top & Bottom Rails)
+        drawHarpRail(leftX - 18, topY, rightX + 18, topY);
+        drawHarpRail(leftX - 18, bottomY, rightX + 18, bottomY);
+
+        // Guided Song Target Note
+        const targetNote = (currentSongKey !== 'free' && SONGS[currentSongKey].notes[songStep]) || null;
+
+        // 3. Draw Strings
+        for (const str of strings) {
+          const isTarget = targetNote === str.note;
+          if (str.amp > 0.08) {
+            str.phase += 0.62;
+            str.amp *= 0.92;
+          } else {
+            str.amp = 0;
+          }
+          if (str.glow > 0.01) str.glow *= 0.92;
+
+          // Target pulse halo
+          if (isTarget) {
+            const pulse = 0.55 + 0.45 * Math.sin(now * 0.008);
+            ctx.save();
+            ctx.strokeStyle = `rgba(74, 222, 128, ${0.28 + pulse * 0.35})`;
+            ctx.lineWidth = 14 + pulse * 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(str.x, topY + 6);
+            ctx.lineTo(str.x, bottomY - 6);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Pluck Glow
+          if (str.glow > 0.04) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(247, 223, 156, ${str.glow * 0.55})`;
+            ctx.lineWidth = 8 + str.glow * 10;
+            ctx.beginPath();
+            ctx.moveTo(str.x, topY);
+            ctx.quadraticCurveTo(str.x + Math.sin(str.phase) * str.amp, (topY + bottomY) * 0.5, str.x, bottomY);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Core Metallic String
+          ctx.save();
+          const strGrad = ctx.createLinearGradient(str.x, topY, str.x, bottomY);
+          if (isTarget) {
+            strGrad.addColorStop(0, '#bbf7d0');
+            strGrad.addColorStop(0.5, '#4ade80');
+            strGrad.addColorStop(1, '#bbf7d0');
+          } else if (str.glow > 0.15) {
+            strGrad.addColorStop(0, '#fff7dc');
+            strGrad.addColorStop(0.5, '#f7df9c');
+            strGrad.addColorStop(1, '#fff7dc');
+          } else {
+            strGrad.addColorStop(0, 'rgba(212, 166, 74, 0.55)');
+            strGrad.addColorStop(0.5, 'rgba(247, 223, 156, 0.92)');
+            strGrad.addColorStop(1, 'rgba(212, 166, 74, 0.55)');
+          }
+
+          ctx.strokeStyle = strGrad;
+          ctx.lineWidth = isTarget ? 3.2 : (1.9 + str.glow * 1.4);
+          ctx.beginPath();
+          ctx.moveTo(str.x, topY);
+          const bend = Math.sin(str.phase) * str.amp;
+          ctx.quadraticCurveTo(str.x + bend, (topY + bottomY) * 0.5, str.x, bottomY);
+          ctx.stroke();
+          ctx.restore();
+
+          // Top Tuning Peg
+          ctx.beginPath();
+          ctx.arc(str.x, topY, isTarget ? 5.5 : 4, 0, Math.PI * 2);
+          ctx.fillStyle = isTarget ? '#4ade80' : '#f7df9c';
+          ctx.fill();
+
+          // Bottom Anchor Pin
+          ctx.beginPath();
+          ctx.arc(str.x, bottomY, 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#d4a64a';
+          ctx.fill();
+
+          // Note Labels (Bottom)
+          ctx.textAlign = 'center';
+          ctx.font = `600 ${strings.length > 11 ? 10 : 12}px Inter, sans-serif`;
+          ctx.fillStyle = isTarget ? '#4ade80' : '#f7df9c';
+          ctx.fillText(str.note, str.x, bottomY + 18);
+
+          ctx.font = `500 ${strings.length > 11 ? 9 : 11}px Inter, sans-serif`;
+          ctx.fillStyle = 'rgba(220, 225, 240, 0.78)';
+          ctx.fillText(str.sargam, str.x, bottomY + 32);
+        }
+
+        // 4. Pinch-to-Create Preview String
+        if (pinchState.active) {
+          const px = pinchState.currX;
+          const ready = pinchState.readyToDrop;
+
+          ctx.save();
+          ctx.setLineDash([8, 6]);
+          ctx.strokeStyle = ready ? '#4ade80' : '#f7df9c';
+          ctx.lineWidth = ready ? 3 : 2;
+          ctx.beginPath();
+          ctx.moveTo(px, topY);
+          ctx.lineTo(px, bottomY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Pinch Orb
+          ctx.beginPath();
+          ctx.arc(px, pinchState.currY, ready ? 16 : 12, 0, Math.PI * 2);
+          ctx.fillStyle = ready ? 'rgba(74, 222, 128, 0.28)' : 'rgba(247, 223, 156, 0.25)';
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = ready ? '#4ade80' : '#f7df9c';
+          ctx.stroke();
+
+          // Floating Hint Pill
+          ctx.font = '600 12px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = ready ? '#4ade80' : '#f7df9c';
+          const label = ready
+            ? `Release to Add + ${pinchState.previewNote}`
+            : `Pull to Add + ${pinchState.previewNote}`;
+          ctx.fillText(label, px, pinchState.currY - 24);
+          ctx.restore();
+        }
+
+        // 5. Render Tracked Fingertips
+        const activeIndices = indexOnlyMode ? [8] : [8, 12, 16];
+        for (const slot of trackedHands.values()) {
+          if (now - slot.lastSeen > 350) continue;
+          for (const idx of activeIndices) {
+            const ft = slot.fingers[idx];
+            if (!ft || ft.x === null) continue;
+            drawFingerCursor(ft.x, ft.y, idx === 8);
+          }
+        }
+
+        // 6. Sparkle Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= 0.032;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        requestAnimationFrame(render);
+      }
+
+      function drawHarpRail(x1, y1, x2, y2) {
+        const grad = ctx.createLinearGradient(x1, y1 - 5, x1, y1 + 5);
+        grad.addColorStop(0, '#f7df9c');
+        grad.addColorStop(0.5, '#b6852f');
+        grad.addColorStop(1, '#5a3f11');
+        ctx.save();
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawFingerCursor(x, y, isPrimary) {
+        ctx.save();
+        const r = isPrimary ? 11 : 8;
+        const glow = ctx.createRadialGradient(x, y, 1, x, y, r * 2.2);
+        glow.addColorStop(0, isPrimary ? 'rgba(247, 223, 156, 0.85)' : 'rgba(147, 197, 253, 0.75)');
+        glow.addColorStop(1, 'rgba(247, 223, 156, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(x, y, isPrimary ? 5.5 : 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /* =========================================================
+         9. TOUCH & MOUSE FALLBACK (Instant Strum Anywhere)
+         ========================================================= */
+      canvas.addEventListener('pointerdown', (e) => {
+        audio.init();
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        activePointers.set(e.pointerId, { x, y, t: performance.now() });
+
+        // Direct tap on a string plucks it cleanly
+        const { topY, bottomY } = getFrameBounds();
+        if (y >= topY && y <= bottomY) {
+          let closest = null;
+          let minDist = 22;
+          for (const str of strings) {
+            const d = Math.abs(str.x - x);
+            if (d < minDist) { minDist = d; closest = str; }
+          }
+          if (closest) triggerString(closest, y, 0.75, true);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const prev = activePointers.get(e.pointerId);
+        if (!prev) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const now = performance.now();
+        checkSegmentCross(prev.x, prev.y, x, y, now - prev.t);
+        activePointers.set(e.pointerId, { x, y, t: now });
+      });
+
+      const endPointer = (e) => activePointers.delete(e.pointerId);
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      /* =========================================================
+         10. UI EVENTS & BOOTSTRAP
+         ========================================================= */
+      btnStart.addEventListener('click', () => {
+        audio.init();
+        startOverlay.classList.add('hidden');
+        startCameraAndTracking();
+      });
+
+      btnAddString.addEventListener('click', () => {
+        audio.init();
+        addStringAuto();
+      });
+
+      btnReset.addEventListener('click', () => {
+        selectSong(currentSongKey);
+        showToast('Strings Reset');
+      });
+
+      btnCamToggle.addEventListener('click', () => {
+        camVisible = !camVisible;
+        video.classList.toggle('hidden-cam', !camVisible);
+        btnCamToggle.textContent = camVisible ? '📷 Cam' : '🚫 Cam';
+      });
+
+      btnHandMode.addEventListener('click', () => {
+        indexOnlyMode = !indexOnlyMode;
+        btnHandMode.textContent = indexOnlyMode ? '☝️ Index Only' : '🖐️ Multi-Finger';
+        showToast(indexOnlyMode ? 'Index Finger Only (No Accidental Hits)' : 'Multi-Finger Pluck Active');
+      });
+
+      btnDemo.addEventListener('click', toggleDemo);
+
+      document.querySelectorAll('#songBar [data-song]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          audio.init();
+          selectSong(btn.dataset.song);
+        });
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // Initialize
+      resizeCanvas();
+      buildStrings(SONGS.free.scale);
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
