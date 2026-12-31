@@ -182,17 +182,28 @@ addEventListener('pointermove',e=>{if(drag){target={x:e.clientX+drag.dx,y:e.clie
 addEventListener('pointerup',e=>{if(drag){drag=null;held=false;
  if(pos.x<innerWidth*.06||pos.x>innerWidth*.94||pos.y>innerHeight*.95)dismiss(pos.x<innerWidth/2?-1:1)}});
 /* ---------- voice reveal ---------- */
-let recog=null,voiceOn=false;
-function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||voiceOn)return;
- try{recog=new SR();recog.lang='hi-IN';recog.continuous=true;recog.interimResults=true;
- recog.onresult=e=>{if(!cur||revealed)return;let txt='';for(const r of e.results)txt+=' '+r[0].transcript;
-   const n=norm(txt),names=[cur.roman,cur.en,cur.ur,cur.gu].map(norm);
-   const aliases={seb:['seb','saib','apple','سیب'],kela:['kela','banana','کیلا'],aam:['aam','mango','آم']};
-   const all=[...names,...(aliases[norm(cur.roman)]||[])];
-   if(all.some(a=>a&&n.includes(a)))reveal()};
- recog.onend=()=>{voiceOn=false;if(started)setTimeout(startVoice,600)};
- recog.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')voiceOn=false};
- recog.start();voiceOn=true}catch(e){}}
+let recog=null,voiceOn=false,heardEl=null;
+const DEV={seb:['सेब','सेव','ऐप्पल','एप्पल'],kela:['केला','बनाना'],aam:['आम','मैंगो'],angoor:['अंगूर','अँगूर'],santra:['संतरा','ऑरेंज'],ananas:['अनानास','पाइनएप्पल'],strawberry:['स्ट्रॉबेरी','स्ट्राबेरी'],tarbooz:['तरबूज','तरबूज़','वॉटरमेलन'],nashpati:['नाशपाती','नाशपती'],cherry:['चेरी'],aadu:['आड़ू','आडू'],nimbu:['नींबू','निंबू','नीबू'],hathi:['हाथी','ऐलीफेंट'],sher:['शेर','लायन'],bagh:['बाघ','टाइगर'],bandar:['बंदर','मंकी'],kutta:['कुत्ता','डॉग'],billi:['बिल्ली','कैट'],khargosh:['खरगोश','रैबिट'],ziraf:['जिराफ','ज़िराफ','जिराफ़'],zebra:['ज़ेब्रा','जेब्रा'],panda:['पांडा'],ghoda:['घोड़ा','हॉर्स'],machli:['मछली','फिश'],gajar:['गाजर'],tamatar:['टमाटर'],aalu:['आलू','आलु'],baingan:['बैंगन','बेंगन'],mirch:['मिर्च','मिर्ची'],makai:['मकई','मक्का','मक्की'],kheera:['खीरा'],pyaaz:['प्याज','प्याज़'],lehsun:['लहसुन'],broccoli:['ब्रोकली','ब्रॉकोली'],'shimla mirch':['शिमला मिर्च','शिमला'],palak:['पालक']};
+function showHeard(t){if(!heardEl){heardEl=document.createElement('div');
+ heardEl.style.cssText='position:fixed;z-index:40;top:64px;left:50%;transform:translateX(-50%);background:rgba(10,16,34,.82);color:#fff;padding:8px 16px;border-radius:999px;font-size:17px;max-width:92vw;text-align:center;pointer-events:none';
+ document.body.appendChild(heardEl)}
+ heardEl.textContent='🎤 '+t;heardEl.style.display='block';
+ clearTimeout(showHeard._t);showHeard._t=setTimeout(()=>heardEl.style.display='none',3500)}
+function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){showHeard('Is browser me awaaz nahi chalegi — Chrome use karen');return}
+ if(voiceOn)return;
+ try{recog=new SR();recog.lang='hi-IN';recog.continuous=true;recog.interimResults=true;recog.maxAlternatives=3;
+ recog.onresult=e=>{let txt='';
+   for(let i=e.resultIndex;i<e.results.length;i++)for(let a=0;a<e.results[i].length;a++)txt+=' '+e.results[i][a].transcript;
+   txt=txt.trim();if(txt)showHeard(txt);
+   if(!cur||revealed)return;
+   const n=norm(txt),raw=txt;
+   const names=[cur.roman,cur.en,cur.ur,cur.gu].map(norm);
+   const dev=DEV[norm(cur.roman)]||[];
+   if(names.some(a=>a&&n.includes(a))||dev.some(d=>raw.includes(d)))reveal()};
+ recog.onend=()=>{voiceOn=false;if(started)setTimeout(startVoice,500)};
+ recog.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){voiceOn=false;showHeard('🎤 Mic ki ijazat den, phir bolen')}};
+ recog.start();voiceOn=true;showHeard('🎤 Sun raha hu — naam bolen')}catch(e){}}
 /* ---------- sound + confetti ---------- */
 let AC=null;function tone(f,t0,d){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
  const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type='sine';
