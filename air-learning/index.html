@@ -44,12 +44,11 @@
   .btn:active{transform:scale(.94)}
   .btn .urdu{font-size:18px;line-height:1.9}
   .btn.on{background:linear-gradient(135deg,#06d6a0,#118ab2);border-color:#fff}
-  #btnReveal{display:none;background:linear-gradient(135deg,#06d6a0,#0bbf8a);border-color:#fff;color:#04241a;
-    font-size:21px;font-weight:700;padding:10px 30px;border-radius:999px;box-shadow:0 10px 34px rgba(6,214,160,.6);
-    animation:pulse 1.1s ease-in-out infinite}
+  #btnReveal{display:none;background:rgba(6,214,160,.85);border-color:#fff;color:#04241a;
+    font-size:14px;font-weight:600;padding:6px 14px;border-radius:999px;opacity:.85}
   #btnReveal.show{display:inline-flex}
-  #btnNext{display:none;background:linear-gradient(135deg,#ffb703,#fb8500);border-color:#fff;color:#3a1c00;
-    font-size:20px;font-weight:700;padding:10px 28px;border-radius:999px;box-shadow:0 10px 34px rgba(255,150,60,.55)}
+  #btnNext{display:none;background:rgba(255,183,3,.85);border-color:#fff;color:#3a1c00;
+    font-size:14px;font-weight:600;padding:6px 14px;border-radius:999px;opacity:.85}
   #btnNext.show{display:inline-flex}
   @keyframes pulse{0%,100%{box-shadow:0 10px 34px rgba(6,214,160,.45)}50%{box-shadow:0 10px 48px rgba(6,214,160,.95)}}
   @media (prefers-reduced-motion:reduce){#btnReveal{animation:none}}
@@ -143,7 +142,7 @@
       <h1>Air Learning</h1>
       <div class="urdu-big">ہوا میں پکڑو، سیکھو!</div>
       <p class="urdu" dir="rtl">نیچے سے کوئی چیز چنیں، وہ ہوا میں بڑی ہو کر آئے گی۔ پوچھیں ”یہ کیا ہے؟“ پھر بولیں ”یہ سیب ہے“ یا <b>نام دکھاؤ</b> دبائیں۔</p>
-      <p>Pick an item from the bottom tray and it floats up big. Its name stays hidden — ask the class <b>“Ye kya hai?”</b>, then say <b>“Ye seb hai”</b> or tap <b>Reveal Name</b>. You can also record your lesson video.</p>
+      <p>Pick an item from the bottom tray — it sits in your palm, filling your whole hand. Its name stays hidden: ask <b>“Ye kya hai?”</b>, then just say <b>“Ye seb hai”</b> and the name appears by itself. Take your hand out of the screen and it flies away — no buttons needed. You can also record your lesson video.</p>
             <button class="big-btn" id="startCamera">📷 <span class="urdu">کیمرے کے ساتھ شروع کریں</span> Start with Camera</button>
       <button class="big-btn" id="startTouch">👆 <span class="urdu">بغیر کیمرے</span> Touch / Mouse</button>
       <div id="overlayMsg" role="alert"></div>
@@ -236,7 +235,8 @@ var held=null,revealed=false;
 var quizMode=false,quizTarget=null,score=0,quizLock=false;
 var started=false,soundOn=true;
 var pointer={x:-999,y:-999,down:false,active:false};
-var hand={seen:false,x:-999,y:-999,pinch:false,pinchX:0,pinchY:0,lm:null,openSince:0};
+var hand={seen:false,x:-999,y:-999,pinch:false,pinchX:0,pinchY:0,lm:null,openSince:0,palmX:0,palmY:0,span:0,lastEdge:0,lastPalmX:0,lastPalmY:0};
+var flying=null;
 var dwell={item:null,since:0};
 var par={x:0,y:0};
 var shakeT=0;
@@ -349,7 +349,7 @@ function updateButtons(){
 function grab(it){
   if(held||quizLock)return;
   ensureAudio();
-  held=it;revealed=false;it.pop=1;it.tx=W/2;it.ty=H*.43;
+  held=it;revealed=false;it.pop=1;it.heldSince=performance.now();it.tx=W/2;it.ty=H*.43;
   it.btn.classList.add("sel");
   chimeGrab();
   burst(it.x,it.y,22,[it.d.c,"#ffffff","#ffd166"],false);
@@ -367,7 +367,7 @@ function grab(it){
     setStatus('<span class="urdu">بچوں سے پوچھیں: یہ کیا ہے؟</span> · Ask the class!');
   }
   updateButtons();
-  if(!quizMode&&micOn)startListen();
+  if(!quizMode)startListen();
 }
 function reveal(){
   if(!held||revealed)return;
@@ -378,10 +378,16 @@ function reveal(){
   setStatus('<span class="urdu">ہاں! یہ '+held.d.ur+' ہے</span> · Yes! This is '+held.d.en);
   updateButtons();
 }
+function flyOut(dirX,dirY){
+  if(!held||flying)return;
+  stopListen();
+  flying={it:held,vx:dirX*Math.max(W,600)*1.4,vy:(dirY||0)*H*1.2-160};
+  setStatus('<span class="urdu">نیچے سے اگلی چیز چنیں</span> · Pick the next one!');
+}
 function release(silent){
   if(!held)return;
   held.btn.classList.remove("sel");stopListen();
-  held=null;revealed=false;
+  held=null;revealed=false;flying=null;
   if(!silent)setStatus('<span class="urdu">نیچے سے کوئی چیز چنیں</span> · Pick from the tray!');
   updateButtons();
 }
@@ -397,7 +403,7 @@ window.addEventListener("keydown",function(e){
 
 var ALIAS="सेब,سیب;केला;आम,عام;अंगूर;संतरा,सन्तरा,سنترا,نارنگی;अनानास,اناناس;स्ट्रॉबेरी,स्ट्राबेरी;तरबूज,तरबूज़;नाशपाती;चेरी;आड़ू;नींबू,निंबू,लिंबू,نیبو,نمبو|हाथी;शेर,सिंह;बाघ,टाइगर,ٹائیگر;बंदर,बन्दर;कुत्ता,کتّا;बिल्ली;खरगोश;जिराफ,ज़िराफ़,जिराफ़,جراف;ज़ेब्रा,जेबरा,ज़ेबरा;पांडा,पाण्डा;घोड़ा;मछली|गाजर;टमाटर;आलू,बटाटा;बैंगन,रिंगणा,વેંગણ;मिर्च,मिर्ची,मरचा,مرچی;ब्रोकली,ब्रोकोली;शिमला मिर्च,શિમલા મરચું;पालक".split("|");
 var CI={fruits:0,animals:1,veg:2};
-var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,micOn=!!SR,listening=false;
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,micOn=true,listening=false;
 var btnMic=document.getElementById("btnMic"),selLang=document.getElementById("selLang");
 var isMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
 function norm(t){
@@ -412,9 +418,8 @@ function matches(said,it){
 }
 function startListen(){
   if(!SR||rec||!held||revealed||quizMode||!micOn)return;
-  if(isMobile&&recorder&&recorder.state==="recording")return;
   var r=new SR();rec=r;r.lang=selLang.value;r.interimResults=true;r.continuous=true;r.maxAlternatives=3;
-  r.onstart=function(){listening=true;btnMic.classList.add("on");};
+  r.onstart=function(){listening=true;btnMic.classList.add("on");if(held&&!revealed)setStatus('<span class="urdu">🎤 سن رہا ہوں… بولیں ”یہ … ہے“</span> · Listening… say the name');};
   r.onresult=function(e){
     if(rec!==r||!held)return;
     for(var i=e.resultIndex;i<e.results.length;i++)for(var j=0;j<e.results[i].length;j++){
@@ -424,8 +429,8 @@ function startListen(){
     }
   };
   r.onerror=function(e){
-    if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"||e.error==="network"){
-      micOn=false;setStatus('<span class="urdu">آواز نہیں سن سکے، نام دکھاؤ دبائیں</span> · Use Reveal button');
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+      micOn=false;setStatus('<span class="urdu">مائیک کی اجازت نہیں ملی</span> · Mic permission needed for voice reveal');
     }
   };
   r.onend=function(){
@@ -514,7 +519,12 @@ function cameraErrorMessage(err){
 }
 function onHandResults(res){
   var list=(res&&res.multiHandLandmarks)||[];
-  if(!list.length){hand.seen=false;hand.lm=null;smoothLm=null;dwell.item=null;return;}
+  if(!list.length){
+    if(hand.seen&&held&&!quizMode&&hand.lastEdge&&performance.now()-hand.lastEdge<900){
+      flyOut(hand.lastPalmX<W/2?-1:1,hand.lastPalmY<H*.25?-1:0);
+    }
+    hand.seen=false;hand.lm=null;smoothLm=null;dwell.item=null;return;
+  }
   var lm=list[0];
   if(!smoothLm)smoothLm=lm.map(function(p){return {x:1-p.x,y:p.y};});
   else lm.forEach(function(p,i){
@@ -528,6 +538,15 @@ function onHandResults(res){
   var pinchDist=Math.hypot(thumb.x-tip.x,thumb.y-tip.y)/handSize;
   hand.pinch=pinchDist<0.42;
   hand.pinchX=(thumb.x+tip.x)/2*W;hand.pinchY=(thumb.y+tip.y)/2*H;
+  var palmPts=[smoothLm[0],smoothLm[5],smoothLm[9],smoothLm[17]];
+  var px2=0,py2=0;palmPts.forEach(function(q){px2+=q.x;py2+=q.y;});
+  hand.palmX=px2/4*W;hand.palmY=py2/4*H;
+  var mf=smoothLm[12];
+  var spanPx=Math.hypot((mf.x-wrist.x)*W,(mf.y-wrist.y)*H);
+  hand.span=hand.span?hand.span+(spanPx-hand.span)*.35:spanPx;
+  hand.lastPalmX=hand.palmX;hand.lastPalmY=hand.palmY;
+  if(hand.palmX<W*.13||hand.palmX>W*.87||hand.palmY<H*.12)hand.lastEdge=performance.now();
+  else hand.lastEdge=0;
   if(hand.pinch)hand.openSince=0;
   else if(!hand.openSince)hand.openSince=performance.now();
 }
@@ -662,7 +681,6 @@ function startRecording(){
     }
     recorder.ondataavailable=function(e){if(e.data&&e.data.size)recChunks.push(e.data);};
     recorder.onstop=finishRecording;
-    if(isMobile)stopListen();
     recorder.start(250);
     recStart=performance.now();
     btnRecord.classList.add("recording");
@@ -900,15 +918,39 @@ function frame(t){
     else if(t-dwell.since>380){grab(it2);dwell.item=null;}
   }
   var bigR=Math.min(W*.27,H*.13);
+  if(flying){
+    var fi=flying.it;
+    fi.x+=flying.vx*dt;fi.y+=flying.vy*dt;flying.vy+=900*dt;
+    fi.tilt+=dt*3*Math.sign(flying.vx||1);
+    if(fi.x<-fi.r*fi.scale*1.6||fi.x>W+fi.r*fi.scale*1.6||fi.y>H+fi.r*fi.scale*1.6)release(true);
+  }
   items.forEach(function(it){
     var target=1;
-    if(it===held){
-      target=bigR/it.r;
-      if(hand.seen&&hand.pinch&&Math.hypot(hand.pinchX-it.x,hand.pinchY-it.y)<bigR*1.6){it.tx=hand.pinchX;it.ty=hand.pinchY;}
-      else if(pointer.down){it.tx=pointer.x;it.ty=pointer.y;}
+    if(it===held&&flying&&flying.it===it){
+      target=it.scale;
+    }else if(it===held){
+      if(hand.seen&&!quizMode){
+        /* item sits in the palm and fills the whole hand:
+           drawn diameter (r*scale*2.2) ~= wrist-to-fingertip span, slightly bigger */
+        var wantR=Math.max(bigR,hand.span*1.08/2.2);
+        wantR=Math.min(wantR,Math.min(W,H)*.46);
+        target=wantR/it.r;
+        it.tx=hand.palmX;it.ty=hand.palmY;
+      }else{
+        target=bigR/it.r;
+        if(hand.seen&&hand.pinch&&Math.hypot(hand.pinchX-it.x,hand.pinchY-it.y)<bigR*1.6){it.tx=hand.pinchX;it.ty=hand.pinchY;}
+        else if(pointer.down){it.tx=pointer.x;it.ty=pointer.y;}
+      }
       var px=it.x;
       it.x+=(it.tx-it.x)*Math.min(1,dt*9);it.y+=(it.ty-it.y)*Math.min(1,dt*9);
       it.tilt=Math.max(-.3,Math.min(.3,(it.x-px)*.012));
+      /* carried to / off the screen edge -> dismisses itself, no button needed */
+      if(!quizMode&&started&&performance.now()-(it.heldSince||0)>900){
+        var carried=(hand.seen&&!quizMode)||pointer.down;
+        if(carried&&(it.x<6||it.x>W-6||it.y<6)){
+          flyOut(it.x<W/2?-1:1,it.y<6?-1:0);
+        }
+      }
     }else{it.x=it.hx;it.y=it.hy;it.tilt=0;}
     if(it.pop>0)it.pop=Math.max(0,it.pop-dt*2.4);
     it.scale+=(target*(1+Math.sin(it.pop*Math.PI)*.2)-it.scale)*Math.min(1,dt*8);
