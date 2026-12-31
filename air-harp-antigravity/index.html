@@ -1,0 +1,1480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#070614" />
+<link rel="icon" href="data:," />
+<title>Air Harp — ہوا کا ساز</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" integrity="sha384-q1KhAZhJcJXr3zfC3Tz07pBqQSabwFIZhXlmlUAB8s0zk4ETWERkIKGBCFQ5Jc3e" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" integrity="sha384-oHwoZ9HyKv5ark5VOH+XWdbNfmhYtptAOBuV8plz6mAfXvTA6d8fULuYllWouEK2" crossorigin="anonymous"></script>
+<style>
+  :root {
+    --bg: #060612;
+    --gold: #f6c967;
+    --gold-hi: #fde68a;
+    --border: rgba(253, 230, 138, 0.18);
+    --border-soft: rgba(255, 255, 255, 0.12);
+    --text: #f8f5ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Outfit", system-ui, -apple-system, sans-serif;
+    overflow: hidden; overscroll-behavior: none; user-select: none; -webkit-user-select: none;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  .urdu { font-family: "Noto Nastaliq Urdu", serif; line-height: 2; }
+  #app { height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+
+  /* ---------- header ---------- */
+  header {
+    display: flex; align-items: center; gap: 12px; flex: none; z-index: 5;
+    padding: max(8px, env(safe-area-inset-top, 0px)) 16px 8px;
+    background: linear-gradient(180deg, rgba(22, 18, 48, 0.96), rgba(10, 9, 25, 0.9));
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  .brand h1 {
+    margin: 0; font-size: clamp(20px, 3.2vw, 29px); font-weight: 800; letter-spacing: .02em; white-space: nowrap;
+    background: linear-gradient(90deg, #fef08a 0%, #f59e0b 32%, #f472b6 68%, #a78bfa 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .brand .urdu { font-size: clamp(15px, 2.5vw, 21px); color: var(--gold-hi); white-space: nowrap; }
+  #status {
+    margin-inline-start: auto; display: flex; align-items: center; gap: 7px; flex: 0 1 auto; min-width: 0;
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(253, 230, 138, 0.2);
+    padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; min-height: 32px;
+    max-width: 54vw; overflow: hidden;
+  }
+  #statusText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  #status .dot { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; flex: none; transition: background .2s ease, box-shadow .2s ease; }
+  #status.live .dot { background: #34d399; box-shadow: 0 0 10px rgba(52, 211, 153, .9); }
+  #status.warn .dot { background: #fbbf24; box-shadow: 0 0 10px rgba(251, 191, 36, .85); }
+
+  /* ---------- stage ---------- */
+  #stage {
+    position: relative; flex: 1; min-height: 0; overflow: hidden;
+    background:
+      radial-gradient(950px 520px at 50% -8%, rgba(245, 158, 11, 0.18), transparent 62%),
+      radial-gradient(900px 560px at 14% 20%, rgba(124, 58, 237, 0.26), transparent 62%),
+      radial-gradient(820px 540px at 88% 92%, rgba(192, 38, 211, 0.2), transparent 62%),
+      radial-gradient(620px 420px at 50% 108%, rgba(56, 189, 248, 0.12), transparent 65%),
+      linear-gradient(180deg, #0b0a1d 0%, #070614 55%, #0b091c 100%);
+  }
+  #cam {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    transform: scaleX(-1); opacity: 0; transition: opacity .45s ease;
+    filter: saturate(1.04) contrast(1.02) brightness(.84); will-change: opacity;
+  }
+  #stage.camera-on #cam { opacity: 1; }
+  #stage.camera-on::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 50%, transparent 48%, rgba(6, 6, 18, .52) 100%),
+      linear-gradient(180deg, rgba(6, 6, 18, .46) 0%, transparent 18%, transparent 80%, rgba(6, 6, 18, .58) 100%);
+  }
+  #board { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; z-index: 2; display: block; }
+  #noteFlash {
+    position: absolute; top: 12px; inset-inline-end: 18px; z-index: 3; pointer-events: none;
+    font-size: clamp(32px, 6.5vw, 58px); font-weight: 800; letter-spacing: .02em; color: #fff;
+    text-shadow: 0 0 22px rgba(251, 191, 36, .85), 0 3px 10px rgba(0, 0, 0, .55);
+    opacity: 0; transform: translateY(-6px) scale(.92); transition: opacity .14s ease, transform .14s ease;
+  }
+  #noteFlash.show { opacity: 1; transform: none; }
+  #hint {
+    position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 3; pointer-events: none;
+    background: rgba(9, 8, 24, 0.84); border: 1px solid rgba(253, 230, 138, 0.24);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    padding: 3px 18px 7px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; color: #eef0ff;
+  }
+  #hint .urdu { color: var(--gold-hi); font-size: 15px; }
+
+  /* ---------- song bar & controls ---------- */
+  #songbar {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; flex: none; z-index: 5;
+    padding: 7px 12px; background: linear-gradient(180deg, rgba(16, 13, 38, .96), rgba(11, 10, 28, .96));
+    border-top: 1px solid rgba(246, 201, 103, 0.26); scrollbar-width: none;
+  }
+  #songbar::-webkit-scrollbar { display: none; }
+  #songbar .song-title { font-weight: 800; font-size: 13.5px; color: var(--gold-hi); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  #songbar .song-title .urdu { font-size: 14.5px; line-height: 1.65; }
+
+  button {
+    font-family: inherit; cursor: pointer; border: 1px solid var(--border-soft);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .095), rgba(255, 255, 255, .045));
+    color: var(--text); border-radius: 15px; min-height: 52px; padding: 5px 16px 8px;
+    font-size: 14.5px; font-weight: 700; line-height: 1.22;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 4px 14px rgba(0, 0, 0, .25);
+    transition: transform .1s ease, background .15s ease, border-color .15s ease;
+  }
+  button .urdu { font-size: 14.5px; font-weight: 600; color: var(--gold-hi); line-height: 1.82; }
+  button:hover { background: linear-gradient(180deg, rgba(255, 255, 255, .15), rgba(255, 255, 255, .08)); border-color: rgba(253, 230, 138, .32); }
+  button:active { transform: scale(.96); }
+  button.primary {
+    background: linear-gradient(135deg, #7c3aed 0%, #c026d3 52%, #f59e0b 100%);
+    border-color: rgba(253, 230, 138, .55);
+    box-shadow: 0 8px 24px rgba(192, 38, 211, .35), inset 0 1px 0 rgba(255, 255, 255, .3);
+  }
+  button.primary .urdu { color: #fffbeb; }
+  button.active {
+    background: linear-gradient(135deg, #d97706 0%, #f59e0b 45%, #fde68a 100%);
+    border-color: #fef08a; color: #1c1004;
+    box-shadow: 0 4px 18px rgba(245, 158, 11, .35), inset 0 1px 0 rgba(255, 255, 255, .45);
+  }
+  button.active .urdu { color: #3b1704; }
+  button:disabled { opacity: .45; cursor: default; transform: none; }
+  button:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+
+  #songbar button { min-height: 40px; padding: 3px 13px 6px; font-size: 13.5px; border-radius: 999px; }
+  #songbar button .urdu { font-size: 13px; line-height: 1.62; }
+  .song-progress-group { display: inline-flex; align-items: center; gap: 8px; flex: 0 1 auto; }
+  #songProgressWrap { width: 128px; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, .08); overflow: hidden; border: 1px solid rgba(253, 230, 138, .22); flex: none; }
+  #songProgress { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #fbbf24, #f472b6, #34d399); transition: width .22s ease; }
+  #songProgressText { font-size: 13px; font-weight: 700; color: #e2e6ff; white-space: nowrap; }
+
+  #controls {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: stretch; justify-content: center; flex: none; z-index: 5;
+    padding: 8px 12px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background: linear-gradient(0deg, rgba(16, 13, 38, .98), rgba(10, 9, 25, .94));
+    border-top: 1px solid var(--border); box-shadow: 0 -8px 28px rgba(0, 0, 0, .45);
+  }
+  #watermark { align-self: center; font-size: 12.5px; font-weight: 700; letter-spacing: .08em; color: rgba(253, 230, 138, .75); padding: 0 8px; white-space: nowrap; }
+
+  /* ---------- start overlay ---------- */
+  #overlay {
+    position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(5, 5, 16, .78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: opacity .3s ease;
+  }
+  #overlay.hidden { opacity: 0; pointer-events: none; }
+  .card {
+    width: min(600px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; text-align: center;
+    background: radial-gradient(460px 220px at 50% 0%, rgba(245, 158, 11, .16), transparent 70%),
+                linear-gradient(165deg, #1b1640 0%, #0d0b24 58%, #150f30 100%);
+    border: 1px solid rgba(253, 230, 138, .35); border-radius: 26px; padding: clamp(18px, 3.8vw, 34px);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, .68), inset 0 1px 0 rgba(255, 255, 255, .12);
+  }
+  .card .strings-art {
+    font-size: 36px; letter-spacing: 10px; margin-bottom: 2px; font-weight: 800;
+    background: linear-gradient(90deg, #fde68a, #f59e0b, #f472b6, #a78bfa, #38bdf8, #34d399);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .card h2 {
+    margin: 2px 0 0; font-size: clamp(29px, 5.8vw, 42px); font-weight: 800;
+    background: linear-gradient(90deg, #fef08a, #f59e0b, #f472b6, #a78bfa);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .card .urdu-title { font-size: clamp(19px, 4.2vw, 26px); color: var(--gold-hi); }
+  .card p { margin: 10px auto 0; max-width: 52ch; font-size: 15.5px; line-height: 1.55; color: #dfe4ff; }
+  .card p .urdu { color: var(--gold-hi); font-size: 15.5px; }
+  .privacy {
+    margin: 14px auto 0; max-width: 54ch; text-align: start;
+    background: rgba(52, 211, 153, .09); border: 1px solid rgba(52, 211, 153, .36);
+    border-radius: 16px; padding: 10px 15px 12px; font-size: 14px; line-height: 1.5; color: #d1fae5;
+  }
+  .privacy .urdu { color: #a7f3d0; font-size: 14.5px; }
+  .start-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
+  .start-btns button { min-height: 66px; padding: 7px 24px 11px; font-size: 16.5px; border-radius: 18px; flex: 1 1 215px; }
+  .start-btns button .urdu { font-size: 16.5px; }
+  .card .small { font-size: 12.5px; color: rgba(203, 213, 255, .72); margin-top: 13px; }
+  .card .credit { margin-top: 10px; font-size: 13px; font-weight: 700; letter-spacing: .09em; color: rgba(253, 230, 138, .9); }
+  #overlayMsg {
+    display: none; margin-top: 14px; background: rgba(251, 191, 36, .12);
+    border: 1px solid rgba(251, 191, 36, .48); color: #fef3c7; border-radius: 14px;
+    padding: 10px 14px 12px; font-size: 14px; line-height: 1.55; text-align: start;
+  }
+  #overlayMsg.show { display: block; }
+
+  @media (min-width: 641px) { #hint { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); } }
+  @media (max-width: 640px) {
+    header { padding: max(6px, env(safe-area-inset-top, 0px)) 10px 6px; gap: 8px; }
+    .brand { gap: 7px; flex: 0 0 auto; }
+    .brand h1 { font-size: 19px; }
+    .brand .urdu { font-size: 14px; }
+    #status { font-size: 11.5px; padding: 4px 9px; min-height: 28px; max-width: 48vw; }
+    #songbar { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding: 6px 8px; gap: 6px; -webkit-overflow-scrolling: touch; }
+    #songbar > * { flex: none; }
+    #songbar button { min-height: 38px; padding: 2px 11px 5px; font-size: 12.5px; }
+    #songbar button .urdu { font-size: 12.5px; line-height: 1.55; }
+    #songProgressWrap { width: 88px; }
+    #controls { gap: 6px; padding: 6px 8px calc(6px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #controls button { flex: 1 1 30%; padding: 4px 6px 6px; font-size: 12.5px; min-height: 46px; border-radius: 13px; }
+    #controls button .urdu { font-size: 12.5px; line-height: 1.65; }
+    #watermark { flex-basis: 100%; text-align: center; font-size: 11.5px; padding-top: 2px; }
+    #hint { font-size: 11.5px; white-space: normal; text-align: center; border-radius: 14px; line-height: 1.3; padding: 1px 12px 5px; bottom: 6px; }
+    #hint .urdu { font-size: 12.5px; line-height: 1.65; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <h1>Air Harp</h1>
+      <span class="urdu" dir="rtl" lang="ur">ہوا کا ساز</span>
+    </div>
+    <div id="status" role="status" aria-live="polite"><span class="dot"></span><span id="statusText">Ready · تیار</span></div>
+  </header>
+
+  <main id="stage">
+    <video id="cam" playsinline muted autoplay></video>
+    <canvas id="board" aria-label="Virtual harp strings. Move your hand, mouse or finger across the strings to play notes."></canvas>
+    <div id="noteFlash" aria-hidden="true"></div>
+    <div id="hint"><span class="urdu" dir="rtl" lang="ur">تاروں پر انگلی پھیریں، سُر بجے گا</span> · Sweep across the strings</div>
+  </main>
+
+  <div id="songbar" aria-label="Song strings">
+    <span class="song-title"><span class="urdu" dir="rtl" lang="ur">گانے کے تار</span> Song Strings</span>
+    <button type="button" class="songBtn active" data-song="free"><span>Free Play</span></button>
+    <button type="button" class="songBtn" data-song="birthday"><span>🎂 Happy Birthday</span></button>
+    <button type="button" class="songBtn" data-song="twinkle"><span>⭐ Twinkle Twinkle</span></button>
+    <button type="button" class="songBtn" data-song="sargam"><span class="urdu" dir="rtl" lang="ur">سا رے گا ما</span><span>Sa Re Ga Ma</span></button>
+    <button type="button" id="btnPlaySong"><span class="urdu" dir="rtl" lang="ur">گانا سنائیں</span><span>▶ Play Song</span></button>
+    <button type="button" id="btnRestartSong"><span class="urdu" dir="rtl" lang="ur">دوبارہ شروع</span><span>↺ Restart</span></button>
+    <div class="song-progress-group">
+      <div id="songProgressWrap"><div id="songProgress"></div></div>
+      <span id="songProgressText">Free play</span>
+    </div>
+  </div>
+
+  <nav id="controls" aria-label="Harp controls">
+    <button id="btnCamera" type="button"><span class="urdu" dir="rtl" lang="ur">کیمرہ چلائیں</span><span>Camera</span></button>
+    <button id="btnPreset" type="button"><span class="urdu" dir="rtl" lang="ur">تیار تار</span><span>Preset Strings</span></button>
+    <button id="btnAdd" type="button"><span class="urdu" dir="rtl" lang="ur">نیا تار بنائیں</span><span>Add String</span></button>
+    <button id="btnClear" type="button"><span class="urdu" dir="rtl" lang="ur">سب مٹائیں</span><span>Clear</span></button>
+    <button id="btnDemo" type="button"><span class="urdu" dir="rtl" lang="ur">سُر سنائیں</span><span>Play Demo</span></button>
+    <button id="btnFull" type="button"><span class="urdu" dir="rtl" lang="ur">پوری اسکرین</span><span>Fullscreen</span></button>
+    <span id="watermark">Created by Ujju Sir</span>
+  </nav>
+</div>
+
+<div id="overlay">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+    <div class="strings-art" aria-hidden="true">|||||||</div>
+    <h2 id="ovTitle">Air Harp</h2>
+    <div class="urdu urdu-title" dir="rtl" lang="ur">ہوا کا ساز — ہاتھ ہلائیں، سُر بجائیں</div>
+    <p>Your camera watches your hand. Virtual strings float on the screen —
+       sweep your index fingertip across a string and it plucks a note, just like a real concert harp.<br>
+       <span class="urdu" dir="rtl" lang="ur">کیمرہ آپ کے ہاتھ کو دیکھے گا، اسکرین پر تار بنیں گے، شہادت کی انگلی تار کو چھوئے گی تو سُر بجے گا۔</span></p>
+    <div class="privacy">
+      🔒 <strong>Your video never leaves this device.</strong> Hand tracking runs entirely in your
+      browser — nothing is recorded, saved or uploaded anywhere.<br>
+      <span class="urdu" dir="rtl" lang="ur">آپ کی ویڈیو اسی موبائل / کمپیوٹر میں رہتی ہے، کہیں بھیجی یا محفوظ نہیں ہوتی۔</span>
+    </div>
+    <div id="overlayMsg" role="alert"></div>
+    <div class="start-btns">
+      <button id="startCamera" type="button" class="primary">
+        <span class="urdu" dir="rtl" lang="ur">کیمرے سے بجائیں</span><span>📷 Play with Camera</span>
+      </button>
+      <button id="startTouch" type="button">
+        <span class="urdu" dir="rtl" lang="ur">ماؤس / انگلی سے بجائیں</span><span>👆 Mouse &amp; Touch</span>
+      </button>
+    </div>
+    <p class="small">Camera needs a secure page (HTTPS or localhost) and your permission.
+      Without it, Mouse &amp; Touch mode still plays beautifully — even from a saved file.</p>
+    <div class="credit">Created by Ujju Sir</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- musical data ---------------- */
+  var SCALE = [
+    { name: "C5",  freq: 523.25, color: "#fbbf24" },
+    { name: "D5",  freq: 587.33, color: "#fb923c" },
+    { name: "E♭5", freq: 622.25, color: "#f472b6" },
+    { name: "G5",  freq: 783.99, color: "#c084fc" },
+    { name: "A♭5", freq: 830.61, color: "#818cf8" },
+    { name: "B♭5", freq: 932.33, color: "#38bdf8" },
+    { name: "C6",  freq: 1046.50, color: "#34d399" },
+    { name: "E♭6", freq: 1244.51, color: "#facc15" },
+    { name: "G6",  freq: 1567.98, color: "#fb7185" },
+    { name: "A♭6", freq: 1661.22, color: "#e879f9" }
+  ];
+  var NOTE_FREQ = {
+    "G4": 392.00, "A4": 440.00, "B4": 493.88,
+    "C5": 523.25, "D5": 587.33, "E5": 659.25, "F5": 698.46,
+    "G5": 783.99, "A5": 880.00, "B5": 987.77, "C6": 1046.50
+  };
+  var SONGS = {
+    birthday: { title: "Happy Birthday", urdu: "سالگرہ مبارک", notes: [
+      ["G4",.75,"Hap-"],["G4",.25,"py"],["A4",1,"Birth-"],["G4",1,"day"],["C5",1,"to"],["B4",2,"you"],
+      ["G4",.75,"Hap-"],["G4",.25,"py"],["A4",1,"Birth-"],["G4",1,"day"],["D5",1,"to"],["C5",2,"you"],
+      ["G4",.75,"Hap-"],["G4",.25,"py"],["G5",1,"Birth-"],["E5",1,"day"],["C5",1,"dear"],["B4",1,"friend"],["A4",2,""],
+      ["F5",.75,"Hap-"],["F5",.25,"py"],["E5",1,"Birth-"],["C5",1,"day"],["D5",1,"to"],["C5",2,"you"]
+    ] },
+    twinkle: { title: "Twinkle Twinkle", urdu: "ٹمٹماتا تارا", notes: [
+      ["C5",1,"Twin-"],["C5",1,"kle"],["G5",1,"twin-"],["G5",1,"kle"],["A5",1,"lit-"],["A5",1,"tle"],["G5",2,"star"],
+      ["F5",1,"How"],["F5",1,"I"],["E5",1,"won-"],["E5",1,"der"],["D5",1,"what"],["D5",1,"you"],["C5",2,"are"],
+      ["G5",1,"Up"],["G5",1,"a-"],["F5",1,"bove"],["F5",1,"the"],["E5",1,"world"],["E5",1,"so"],["D5",2,"high"],
+      ["G5",1,"Like"],["G5",1,"a"],["F5",1,"dia-"],["F5",1,"mond"],["E5",1,"in"],["E5",1,"the"],["D5",2,"sky"],
+      ["C5",1,"Twin-"],["C5",1,"kle"],["G5",1,"twin-"],["G5",1,"kle"],["A5",1,"lit-"],["A5",1,"tle"],["G5",2,"star"],
+      ["F5",1,"How"],["F5",1,"I"],["E5",1,"won-"],["E5",1,"der"],["D5",1,"what"],["D5",1,"you"],["C5",2,"are"]
+    ] },
+    sargam: { title: "Sa Re Ga Ma", urdu: "سا رے گا ما پا دھا نی سا", notes: [
+      ["C5",1,"Sa"],["D5",1,"Re"],["E5",1,"Ga"],["F5",1,"Ma"],["G5",1,"Pa"],["A5",1,"Dha"],["B5",1,"Ni"],["C6",2,"Sa'"],
+      ["B5",1,"Ni"],["A5",1,"Dha"],["G5",1,"Pa"],["F5",1,"Ma"],["E5",1,"Ga"],["D5",1,"Re"],["C5",2,"Sa"]
+    ] }
+  };
+  var HAND_CONNECTIONS = [
+    [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+    [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]
+  ];
+  var MINOR_TIPS = [4, 12, 16, 20];
+
+  /* ---------------- dom ---------------- */
+  var stage = document.getElementById("stage");
+  var canvas = document.getElementById("board");
+  var ctx = canvas.getContext("2d");
+  var video = document.getElementById("cam");
+  var statusEl = document.getElementById("status");
+  var statusText = document.getElementById("statusText");
+  var noteFlash = document.getElementById("noteFlash");
+  var hint = document.getElementById("hint");
+  var overlay = document.getElementById("overlay");
+  var overlayMsg = document.getElementById("overlayMsg");
+  var btnCamera = document.getElementById("btnCamera");
+  var btnAdd = document.getElementById("btnAdd");
+  var songProgressEl = document.getElementById("songProgress");
+  var songProgressTextEl = document.getElementById("songProgressText");
+  var songBtns = Array.prototype.slice.call(document.querySelectorAll(".songBtn"));
+
+  /* ---------------- state ---------------- */
+  var isMobile = window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 768;
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var W = 0, H = 0, DPR = 1;
+  var strings = [], nextStringId = 1, particles = [], rings = [];
+  var pointers = {}, tracks = [], nextTrackId = 1;
+  var addMode = false, pendingPoint = null, mousePos = null, dragAddId = null;
+  var cameraOn = false, cameraStarting = false, mpCamera = null, hands = null, sending = false, lastInferTime = 0;
+  var started = false, flashTimer = null, lastFrame = 0, lastStatus = "";
+  var songKey = null, songIndex = 0, songTimers = [], songAuto = false;
+
+  // Two-finger (both index fingertips) join-and-pull string creator
+  var gesture = {
+    state: "idle", mid: null, a: null, b: null, lastSeenTwo: 0,
+    stableSince: 0, stableA: null, stableB: null,
+    holdProgress: 0, stretchProgress: 0, cooldownUntil: 0, pluckSuppressUntil: 0, approach: 0
+  };
+
+  function setStatus(text, cls) {
+    statusText.textContent = text;
+    statusEl.className = cls || "";
+    statusEl.id = "status";
+  }
+  function setHint(urdu, english) {
+    hint.textContent = "";
+    var u = document.createElement("span");
+    u.className = "urdu"; u.dir = "rtl"; u.lang = "ur"; u.textContent = urdu;
+    hint.appendChild(u);
+    hint.appendChild(document.createTextNode(" · " + english));
+  }
+
+  /* ---------------- strings & songs ---------------- */
+  function makeString(x1, y1, x2, y2, noteIdx, label, freq) {
+    var base = SCALE[((noteIdx % SCALE.length) + SCALE.length) % SCALE.length];
+    var note = freq ? { name: label || base.name, freq: freq, color: base.color } : base;
+    return {
+      id: nextStringId++, x1: x1, y1: y1, x2: x2, y2: y2,
+      note: note, label: label || null, songIdx: -1, beats: 1, noteName: note.name,
+      played: false, vib: 0, vibT: 0, pluckU: 0.5, glow: 0, lastPlay: 0
+    };
+  }
+  function resetTrackSides() {
+    for (var i = 0; i < tracks.length; i++) tracks[i].armed = {};
+    for (var k in pointers) if (pointers[k]) pointers[k].armed = {};
+  }
+  function presetStrings() {
+    strings = [];
+    for (var i = 0; i < 8; i++) {
+      var x = 0.085 + (0.83 * i) / 7;
+      strings.push(makeString(x, 0.075, x, 0.855, i));
+    }
+    resetTrackSides();
+  }
+  presetStrings();
+
+  function layoutSongStrings() {
+    var song = SONGS[songKey], n = song.notes.length;
+    strings = [];
+    for (var i = 0; i < n; i++) {
+      var x = n === 1 ? 0.5 : 0.045 + (0.91 * i) / (n - 1);
+      var nt = song.notes[i];
+      var s = makeString(x, 0.075, x, 0.855, i, nt[2] || nt[0], NOTE_FREQ[nt[0]]);
+      s.songIdx = i; s.beats = nt[1]; s.noteName = nt[0];
+      strings.push(s);
+    }
+    resetTrackSides();
+    updateSongUI();
+  }
+  function updateSongUI() {
+    for (var i = 0; i < songBtns.length; i++) {
+      songBtns[i].classList.toggle("active", songBtns[i].dataset.song === (songKey || "free"));
+    }
+    if (!songKey) {
+      songProgressEl.style.width = "0%";
+      songProgressTextEl.textContent = "Free play";
+      return;
+    }
+    var total = SONGS[songKey].notes.length;
+    songProgressEl.style.width = Math.round((100 * songIndex) / total) + "%";
+    songProgressTextEl.textContent = SONGS[songKey].title + " · " + songIndex + " / " + total + (songIndex >= total ? " 🎉" : "");
+  }
+  function stopSongTimers() {
+    for (var i = 0; i < songTimers.length; i++) clearTimeout(songTimers[i]);
+    songTimers.length = 0; songAuto = false;
+  }
+  function startSong(key) {
+    ensureAudio(); stopSongTimers(); setAddMode(false);
+    if (key === "free" || !SONGS[key]) {
+      songKey = null; songIndex = 0; presetStrings(); updateSongUI();
+      setHint("تاروں پر انگلی پھیریں، سُر بجے گا", "Sweep across the strings");
+      return;
+    }
+    songKey = key; songIndex = 0; layoutSongStrings(); warmSongNotes(key);
+    setHint("چمکتے ہوئے تار کو چھوئیں، گانا آگے بڑھے گا", "Touch the glowing string — " + SONGS[key].title + ", left to right");
+  }
+  function restartSong() {
+    stopSongTimers();
+    if (!songKey) { presetStrings(); return; }
+    songIndex = 0;
+    for (var i = 0; i < strings.length; i++) { strings[i].played = false; strings[i].glow = 0; strings[i].lastPlay = 0; }
+    resetTrackSides(); updateSongUI();
+    setHint("چمکتے ہوئے تار کو چھوئیں، گانا آگے بڑھے گا", "Touch the glowing string — " + SONGS[songKey].title);
+  }
+  function advanceSongNote(s, px, py, velocity) {
+    triggerString(s, px, py, velocity, true);
+    s.played = true; songIndex = s.songIdx + 1; updateSongUI();
+    if (songIndex >= strings.length) {
+      setHint("گانا مکمل ہو گیا! 🎉 دوبارہ شروع دبائیں", "Song complete! Tap Restart to play again");
+      for (var k = 0; k < 6; k++) {
+        spawnParticles(W * (0.14 + 0.72 * Math.random()), H * (0.2 + 0.45 * Math.random()), SCALE[k % SCALE.length].color, 1);
+      }
+    }
+  }
+  function playSongDemo() {
+    ensureAudio();
+    if (!songKey) startSong("birthday");
+    stopSongTimers(); restartSong(); songAuto = true;
+    var beatMs = 450, t = 140;
+    for (var i = 0; i < strings.length; i++) {
+      (function (s, delay) {
+        songTimers.push(setTimeout(function () {
+          songIndex = s.songIdx;
+          advanceSongNote(s, (s.x1 + s.x2) * 0.5 * W, H * 0.5, 0.82);
+        }, delay));
+      })(strings[i], t);
+      t += (strings[i].beats || 1) * beatMs;
+    }
+    songTimers.push(setTimeout(function () { songAuto = false; }, t + 280));
+  }
+  for (var sb = 0; sb < songBtns.length; sb++) {
+    songBtns[sb].addEventListener("click", function () { startSong(this.dataset.song); });
+  }
+  document.getElementById("btnPlaySong").addEventListener("click", playSongDemo);
+  document.getElementById("btnRestartSong").addEventListener("click", function () { ensureAudio(); restartSong(); });
+
+  /* ---------------- Concert Harp Audio Engine ---------------- */
+  var audioCtx = null, masterBus = null, bufCache = {}, activeVoices = 0, warmed = false;
+  var MAX_VOICES = isMobile ? 14 : 24;
+
+  function buildConcertHallIR(ac) {
+    var sr = ac.sampleRate, len = Math.floor(sr * (isMobile ? 1.85 : 2.35));
+    var ir = ac.createBuffer(2, len, sr), pre = Math.floor(sr * 0.016);
+    var refl = [[0.019, 0.32, 0.24], [0.031, 0.22, 0.30], [0.047, 0.20, 0.17], [0.068, 0.14, 0.18]];
+    for (var ch = 0; ch < 2; ch++) {
+      var data = ir.getChannelData(ch), lp1 = 0, lp2 = 0;
+      for (var i = pre; i < len; i++) {
+        var norm = (i - pre) / (len - pre);
+        var env = Math.pow(1 - norm, 2.75) * Math.min(1, (i - pre) / (sr * 0.025));
+        var coeff = 0.34 - norm * 0.22;
+        lp1 += coeff * ((Math.random() * 2 - 1) - lp1);
+        lp2 += coeff * (lp1 - lp2);
+        data[i] = lp2 * env * 0.85;
+      }
+      for (var r = 0; r < refl.length; r++) {
+        var idx = Math.floor(refl[r][0] * sr);
+        if (idx < len) data[idx] += refl[r][ch === 0 ? 1 : 2];
+      }
+    }
+    return ir;
+  }
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      audioCtx = new AC();
+      var comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -15; comp.knee.value = 18; comp.ratio.value = 4.2;
+      comp.attack.value = 0.004; comp.release.value = 0.16;
+      comp.connect(audioCtx.destination);
+
+      // Spruce soundboard warmth + sweet presence + velvety high shelf
+      var bodyEq = audioCtx.createBiquadFilter();
+      bodyEq.type = "peaking"; bodyEq.frequency.value = 340; bodyEq.Q.value = 1.05; bodyEq.gain.value = 3.2;
+      var sweetEq = audioCtx.createBiquadFilter();
+      sweetEq.type = "peaking"; sweetEq.frequency.value = 1050; sweetEq.Q.value = 0.85; sweetEq.gain.value = 1.4;
+      var airEq = audioCtx.createBiquadFilter();
+      airEq.type = "highshelf"; airEq.frequency.value = 5400; airEq.gain.value = -3.2;
+
+      masterBus = audioCtx.createGain(); masterBus.gain.value = 0.92;
+      masterBus.connect(bodyEq); bodyEq.connect(sweetEq); sweetEq.connect(airEq);
+
+      var dry = audioCtx.createGain(); dry.gain.value = 0.88;
+      airEq.connect(dry); dry.connect(comp);
+
+      var verb = audioCtx.createConvolver(); verb.buffer = buildConcertHallIR(audioCtx);
+      var wet = audioCtx.createGain(); wet.gain.value = 0.28;
+      airEq.connect(verb); verb.connect(wet); wet.connect(comp);
+
+      try {
+        var sb = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+        var ss = audioCtx.createBufferSource(); ss.buffer = sb; ss.connect(audioCtx.destination); ss.start(0);
+      } catch (e) {}
+
+      if (!warmed) { warmed = true; warmScaleNotes(); }
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+    return true;
+  }
+
+  // Concert harp physical string model (nylon/gut excitation + pluck-point comb + exact tuning)
+  function getHarpBuffer(freq) {
+    var key = Math.round(freq * 10);
+    if (bufCache[key]) return bufCache[key];
+    var sr = audioCtx.sampleRate, S = 0.42;
+    var N = Math.max(8, Math.floor(sr / freq - S));
+    var T60 = Math.max(1.65, Math.min(3.6, 3.85 - freq / 620));
+    var len = Math.floor(sr * T60), buf = audioCtx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+    var ex = new Float32Array(N), l1 = 0, l2 = 0, i;
+    for (i = 0; i < N; i++) {
+      l1 += 0.38 * ((Math.random() * 2 - 1) - l1);
+      l2 += 0.38 * (l1 - l2);
+      var ph = (2 * Math.PI * i) / N;
+      ex[i] = l2 * 0.72 + Math.sin(ph) * 0.34 + Math.sin(ph * 2) * 0.14 + Math.sin(ph * 3) * 0.04;
+    }
+    var pos = Math.max(1, Math.round(N * 0.23)), mean = 0;
+    for (i = 0; i < N; i++) { d[i] = ex[i] - 0.68 * ex[(i + pos) % N]; mean += d[i]; }
+    mean /= N;
+    for (i = 0; i < N; i++) d[i] -= mean;
+
+    var rho = Math.pow(0.001, 1 / (freq * T60)), prev0 = d[N - 1];
+    for (i = N; i < len; i++) {
+      d[i] = rho * ((1 - S) * d[i - N] + S * (i > N ? d[i - N - 1] : prev0));
+    }
+    var peak = 0;
+    for (i = 0; i < len; i++) { var av = Math.abs(d[i]); if (av > peak) peak = av; }
+    var inv = 1 / (peak || 1), atk = Math.max(16, Math.floor(sr * 0.0038)), rel = Math.floor(sr * 0.12);
+    for (i = 0; i < len; i++) {
+      var env = i < atk ? i / atk : (i > len - rel ? (len - i) / rel : 1);
+      d[i] *= inv * env;
+    }
+    return (bufCache[key] = { buf: buf, rate: (freq * (N + S)) / sr, dur: T60 });
+  }
+  function warmFrequencies(list) {
+    if (!audioCtx) return;
+    var idx = 0;
+    (function step() {
+      if (!audioCtx || idx >= list.length) return;
+      getHarpBuffer(list[idx++]);
+      if (idx < list.length) setTimeout(step, 18);
+    })();
+  }
+  function warmScaleNotes() { warmFrequencies(SCALE.map(function (n) { return n.freq; })); }
+  function warmSongNotes(key) {
+    if (!SONGS[key]) return;
+    var seen = {}, list = [], notes = SONGS[key].notes;
+    for (var i = 0; i < notes.length; i++) {
+      var f = NOTE_FREQ[notes[i][0]];
+      if (f && !seen[f]) { seen[f] = true; list.push(f); }
+    }
+    warmFrequencies(list);
+  }
+
+  function pluck(freq, velocity, pan) {
+    if (!ensureAudio() || activeVoices >= MAX_VOICES) return;
+    activeVoices++;
+    var t = audioCtx.currentTime, vol = Math.max(0.18, Math.min(1, velocity || 0.72));
+    var b = getHarpBuffer(freq), src = audioCtx.createBufferSource();
+    src.buffer = b.buf; src.playbackRate.value = b.rate;
+
+    var lp = audioCtx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 0.7;
+    lp.frequency.setValueAtTime(Math.min(9500, 1700 + vol * 3400 + freq * 1.45), t);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(850, Math.min(3400, freq * 2.5)), t + 0.52);
+
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol * 0.56, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + b.dur);
+
+    var body = audioCtx.createOscillator(), bg = audioCtx.createGain();
+    body.type = "sine"; body.frequency.value = freq;
+    bg.gain.setValueAtTime(0.0001, t);
+    bg.gain.linearRampToValueAtTime(vol * 0.16, t + 0.012);
+    bg.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(1.8, b.dur * 0.72));
+
+    var shim = audioCtx.createOscillator(), sg = audioCtx.createGain();
+    shim.type = "triangle"; shim.frequency.value = freq * 2;
+    sg.gain.setValueAtTime(0.0001, t);
+    sg.gain.linearRampToValueAtTime(vol * 0.032, t + 0.007);
+    sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+
+    var out = masterBus;
+    if (audioCtx.createStereoPanner) {
+      var panner = audioCtx.createStereoPanner();
+      panner.pan.value = Math.max(-0.78, Math.min(0.78, pan || 0));
+      panner.connect(masterBus); out = panner;
+    }
+    src.connect(lp); lp.connect(g); g.connect(out);
+    body.connect(bg); bg.connect(out);
+    shim.connect(sg); sg.connect(out);
+
+    src.onended = function () { activeVoices = Math.max(0, activeVoices - 1); };
+    src.start(t); body.start(t); shim.start(t);
+    body.stop(t + Math.min(1.85, b.dur * 0.75)); shim.stop(t + 0.38);
+  }
+  function playConnectChime() {
+    if (!ensureAudio()) return;
+    var t = audioCtx.currentTime, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = "sine"; osc.frequency.setValueAtTime(1046.5, t); osc.frequency.exponentialRampToValueAtTime(1318.5, t + 0.14);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    osc.connect(g); g.connect(masterBus); osc.start(t); osc.stop(t + 0.35);
+  }
+
+  /* ---------------- sprites, particles & trigger ---------------- */
+  var sprites = {};
+  function getSprite(color) {
+    if (sprites[color]) return sprites[color];
+    var c = document.createElement("canvas"); c.width = c.height = 64;
+    var g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, "#ffffff"); r.addColorStop(0.2, color); r.addColorStop(0.5, color + "44"); r.addColorStop(1, color + "00");
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    return (sprites[color] = c);
+  }
+  function spawnParticles(x, y, color, countScale) {
+    var n = Math.max(2, Math.round((reducedMotion ? 3 : isMobile ? 9 : 18) * (countScale || 1)));
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, sp = 0.6 + Math.random() * 2.8;
+      particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.85,
+        life: 1, decay: 0.015 + Math.random() * 0.02, r: 4.5 + Math.random() * 7.5, color: color });
+    }
+    rings.push({ x: x, y: y, life: 1, color: color });
+    var maxP = isMobile ? 110 : 280;
+    if (particles.length > maxP) particles.splice(0, particles.length - maxP);
+    if (rings.length > (isMobile ? 7 : 12)) rings.shift();
+  }
+  function triggerString(s, px, py, velocity, force) {
+    var now = performance.now();
+    if (!force && now - s.lastPlay < 105) return false;
+    s.lastPlay = now;
+    var x1 = s.x1 * W, y1 = s.y1 * H, dx = s.x2 * W - x1, dy = s.y2 * H - y1;
+    s.pluckU = Math.max(0.15, Math.min(0.85, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy || 1)));
+    s.vib = Math.min(15, 5.5 + (velocity || 0.7) * 10.5);
+    s.vibT = now; s.glow = 1;
+    pluck(s.note.freq, velocity, ((px / (W || 1)) - 0.5) * 1.3);
+    spawnParticles(px, py, s.note.color, 1);
+    noteFlash.textContent = s.label || s.note.name;
+    noteFlash.style.color = s.note.color;
+    noteFlash.classList.add("show");
+    if (flashTimer) clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () { noteFlash.classList.remove("show"); }, 560);
+    return true;
+  }
+
+  /* ---------------- precision plucking geometry (zero accidental neighbors) ---------------- */
+  function segIntersect(p1, p2, p3, p4) {
+    var rx = p2.x - p1.x, ry = p2.y - p1.y, sx = p4.x - p3.x, sy = p4.y - p3.y;
+    var d = rx * sy - ry * sx;
+    if (Math.abs(d) < 1e-8) return null;
+    var qpx = p3.x - p1.x, qpy = p3.y - p1.y;
+    var t = (qpx * sy - qpy * sx) / d, u = (qpx * ry - qpy * rx) / d;
+    if (t >= 0 && t <= 1 && u >= -0.02 && u <= 1.02) {
+      return { x: p1.x + t * rx, y: p1.y + t * ry, t: t };
+    }
+    return null;
+  }
+  function distToSegment(p, ax, ay, bx, by) {
+    var dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy || 1;
+    var u = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.y - ay) * dy) / len2));
+    var cx = ax + u * dx, cy = ay + u * dy;
+    return { dist: Math.hypot(p.x - cx, p.y - cy), x: cx, y: cy };
+  }
+  function signedPerpDist(p, ax, ay, bx, by) {
+    var dx = bx - ax, dy = by - ay;
+    return ((p.x - ax) * dy - (p.y - ay) * dx) / (Math.hypot(dx, dy) || 1);
+  }
+
+  // Armed-side hysteresis: instant pluck on true crossing, disarmed until moving clear of deadband
+  function sweep(prev, cur, dtMs, armedMap, isCamera) {
+    if (!prev || !cur) return;
+    var moved = Math.hypot(cur.x - prev.x, cur.y - prev.y);
+    if (moved < (isCamera ? Math.max(2.2, Math.min(W, H) * 0.004) : 1.5)) return;
+    if (isCamera && moved > Math.hypot(W, H) * 0.34) return; // reject camera teleport spikes
+
+    var speed = moved / Math.max(8, dtMs || 16);
+    var velocity = Math.max(0.28, Math.min(1, 0.32 + speed * 0.52));
+    var deadband = isCamera ? 7.0 : 3.5;
+    var hits = [];
+
+    for (var i = 0; i < strings.length; i++) {
+      var s = strings[i];
+      var ax = s.x1 * W, ay = s.y1 * H, bx = s.x2 * W, by = s.y2 * H;
+      var curSigned = signedPerpDist(cur, ax, ay, bx, by);
+      var armed = armedMap ? armedMap[s.id] : undefined;
+      var hit = segIntersect(prev, cur, { x: ax, y: ay }, { x: bx, y: by });
+
+      if (hit && armedMap) {
+        var destSide = curSigned >= 0 ? 1 : -1;
+        if (armed === 0 || armed === destSide) {
+          hit = null;
+        } else {
+          armedMap[s.id] = Math.abs(curSigned) >= deadband ? destSide : 0;
+        }
+      } else if (!hit && songKey && s.songIdx === songIndex && !songAuto) {
+        var near = distToSegment(cur, ax, ay, bx, by);
+        var wasNear = distToSegment(prev, ax, ay, bx, by);
+        var assistR = Math.max(15, Math.min(24, (W / Math.max(10, strings.length)) * 0.65));
+        if (near.dist < assistR && wasNear.dist > near.dist + 1.5 && moved > 4) {
+          hit = { x: near.x, y: near.y, t: 0.5 };
+        }
+      }
+
+      if (!hit && armedMap && Math.abs(curSigned) >= deadband) {
+        armedMap[s.id] = curSigned > 0 ? 1 : -1;
+      }
+      if (hit) hits.push({ s: s, x: hit.x, y: hit.y, t: hit.t });
+    }
+
+    if (!hits.length) return;
+    if (hits.length > 1) hits.sort(function (a, b) { return a.t - b.t; });
+    for (var h = 0; h < hits.length; h++) {
+      var item = hits[h], st = item.s;
+      if (songKey && st.songIdx >= 0) {
+        if (st.songIdx === songIndex && !songAuto) {
+          advanceSongNote(st, item.x, item.y, velocity);
+          return;
+        }
+        st.glow = Math.max(st.glow, 0.2);
+        continue;
+      }
+      triggerString(st, item.x, item.y, velocity, false);
+    }
+  }
+
+  /* ---------------- rendering (fast 60fps mobile) ---------------- */
+  function resize() {
+    var r = stage.getBoundingClientRect();
+    isMobile = window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 768;
+    DPR = Math.min(isMobile ? 1.5 : 2, window.devicePixelRatio || 1);
+    W = Math.max(50, r.width); H = Math.max(50, r.height);
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+
+  function drawRails() {
+    if (!strings.length) return;
+    var topY = 1, botY = 0, minX = 1, maxX = 0;
+    for (var i = 0; i < strings.length; i++) {
+      var s = strings[i];
+      if (s.y1 < topY) topY = s.y1; if (s.y2 < topY) topY = s.y2;
+      if (s.y1 > botY) botY = s.y1; if (s.y2 > botY) botY = s.y2;
+      var a = s.x1 < s.x2 ? s.x1 : s.x2, b = s.x1 > s.x2 ? s.x1 : s.x2;
+      if (a < minX) minX = a; if (b > maxX) maxX = b;
+    }
+    var ty = topY * H, by = botY * H, lx = Math.max(10, minX * W - 26), rx = Math.min(W - 10, maxX * W + 26);
+    ctx.save(); ctx.lineCap = "round";
+    var g = ctx.createLinearGradient(lx, 0, rx, 0);
+    g.addColorStop(0, "rgba(246,201,103,.08)"); g.addColorStop(0.18, "rgba(253,230,138,.38)");
+    g.addColorStop(0.5, "rgba(254,240,138,.55)"); g.addColorStop(0.82, "rgba(253,230,138,.38)");
+    g.addColorStop(1, "rgba(246,201,103,.08)");
+    ctx.strokeStyle = "rgba(245,158,11,.12)"; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(lx, ty); ctx.lineTo(rx, ty); ctx.moveTo(lx, by); ctx.lineTo(rx, by); ctx.stroke();
+    ctx.strokeStyle = g; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(lx, ty); ctx.lineTo(rx, ty); ctx.moveTo(lx, by); ctx.lineTo(rx, by); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(lx + 10, ty - 1); ctx.lineTo(rx - 10, ty - 1); ctx.moveTo(lx + 10, by - 1); ctx.lineTo(rx - 10, by - 1); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawString(s, now, k) {
+    var x1 = s.x1 * W, y1 = s.y1 * H, x2 = s.x2 * W, y2 = s.y2 * H;
+    var age = (now - s.vibT) / 1000;
+    var env = (s.vib > 0 && age < 2.0) ? s.vib * Math.exp(-age * 2.45) : 0;
+    var amp1 = env * Math.sin(age * 52), amp2 = env * 0.36 * Math.sin(age * 104);
+    var dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    var nx = -dy / len, ny = dx / len;
+    s.glow *= Math.pow(0.945, k);
+    if (s.glow < 0.005) s.glow = 0;
+
+    var isNext = songKey && s.songIdx === songIndex;
+    var isUpcoming = songKey && s.songIdx === songIndex + 1;
+    var dim = songKey && s.played;
+    var pulse = isNext ? 0.5 + 0.5 * Math.sin(now / 150) : 0;
+    var col = isNext ? "#fde68a" : (dim ? "#34d399" : s.note.color);
+    var u1 = Math.max(0.18, s.pluckU * 0.68), u2 = Math.min(0.82, s.pluckU + (1 - s.pluckU) * 0.38);
+
+    ctx.save(); ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    ctx.bezierCurveTo(
+      x1 + dx * u1 + nx * (amp1 + amp2), y1 + dy * u1 + ny * (amp1 + amp2),
+      x1 + dx * u2 + nx * (amp1 - amp2), y1 + dy * u2 + ny * (amp1 - amp2), x2, y2
+    );
+    ctx.strokeStyle = col;
+    var ga = (dim ? 0.07 : isNext ? 0.24 : isUpcoming ? 0.14 : 0.11) + s.glow * 0.34 + pulse * 0.26;
+    ctx.globalAlpha = ga * 0.45; ctx.lineWidth = 15 + s.glow * 14 + pulse * 8; ctx.stroke();
+    ctx.globalAlpha = Math.min(1, ga * 1.45); ctx.lineWidth = 6 + s.glow * 4.5 + pulse * 3; ctx.stroke();
+    ctx.globalAlpha = dim ? 0.42 : (isNext ? 1 : 0.92); ctx.lineWidth = 2.2 + s.glow * 1.8 + pulse * 1.8; ctx.stroke();
+    ctx.strokeStyle = "#fff"; ctx.globalAlpha = dim ? 0.14 : (0.52 + s.glow * 0.48 + pulse * 0.22); ctx.lineWidth = isNext ? 1.25 : 0.85; ctx.stroke();
+    ctx.restore();
+
+    var crowded = songKey && W / strings.length < 28;
+    if (!crowded || isNext || s.glow > 0.25) {
+      var pr = isNext ? 5.5 + pulse * 1.5 : (crowded ? 3.2 : 4.5);
+      ctx.fillStyle = isNext ? "#fef08a" : (dim ? "rgba(52,211,153,.75)" : "#f6c967");
+      ctx.beginPath(); ctx.arc(x1, y1, pr, 0, Math.PI * 2); ctx.arc(x2, y2, pr, 0, Math.PI * 2); ctx.fill();
+      if (isNext) {
+        ctx.drawImage(getSprite("#fde68a"), x1 - 18, y1 - 18, 36, 36);
+        ctx.drawImage(getSprite("#fde68a"), x2 - 18, y2 - 18, 36, 36);
+      }
+    }
+
+    if (songKey && W / strings.length < 44 && !isNext && !isUpcoming) return;
+    ctx.save();
+    ctx.font = (isNext ? "800 17px" : "700 13.5px") + " Outfit, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var label = s.label || s.note.name;
+    var tw = Math.max(30, ctx.measureText(label).width + (isNext ? 20 : 14)), th = isNext ? 26 : 21;
+    var lx = Math.max(tw * 0.5 + 4, Math.min(W - tw * 0.5 - 4, x2));
+    var ly = isNext ? Math.max(34, Math.min(H - 22, y2 - 36)) : Math.max(24, Math.min(H - 18, y2 - 26));
+    ctx.fillStyle = isNext ? "rgba(26,18,52,.94)" : "rgba(8,8,22,.72)";
+    ctx.strokeStyle = isNext ? "#fde68a" : (dim ? "rgba(52,211,153,.45)" : s.note.color);
+    ctx.lineWidth = isNext ? 1.8 : 1.1;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(lx - tw * 0.5, ly - th * 0.5, tw, th, th * 0.5);
+    else ctx.rect(lx - tw * 0.5, ly - th * 0.5, tw, th);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = isNext ? "#fef08a" : (dim ? "rgba(209,250,229,.72)" : "#fff");
+    ctx.fillText(label, lx, ly + 0.5);
+
+    if (isNext) {
+      var ax = (x1 + x2) * 0.5, ay = Math.min(y1, y2) + 20 + pulse * 8;
+      ctx.drawImage(getSprite("#fbbf24"), ax - 24, ay - 14, 48, 48);
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath(); ctx.moveTo(ax - 10, ay); ctx.lineTo(ax + 10, ay); ctx.lineTo(ax, ay + 14); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawHands(now) {
+    for (var t = 0; t < tracks.length; t++) {
+      var tr = tracks[t], lm = tr.renderPts;
+      if (!lm) continue;
+      ctx.save(); ctx.lineCap = "round";
+      ctx.beginPath();
+      for (var c = 0; c < HAND_CONNECTIONS.length; c++) {
+        var a = lm[HAND_CONNECTIONS[c][0]], b = lm[HAND_CONNECTIONS[c][1]];
+        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      }
+      ctx.strokeStyle = "rgba(186,230,253,.14)"; ctx.lineWidth = 6; ctx.stroke();
+      ctx.strokeStyle = "rgba(224,242,254,.46)"; ctx.lineWidth = 1.4; ctx.stroke();
+
+      ctx.fillStyle = "rgba(186,230,253,.52)";
+      for (var m = 0; m < MINOR_TIPS.length; m++) {
+        var mp = lm[MINOR_TIPS[m]];
+        ctx.beginPath(); ctx.arc(mp.x, mp.y, 3, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (tr.trail && tr.trail.length > 1 && !reducedMotion && !tr.tucked) {
+        for (var j = 1; j < tr.trail.length; j++) {
+          var frac = j / tr.trail.length;
+          ctx.strokeStyle = "rgba(253,230,138," + (frac * 0.42).toFixed(2) + ")";
+          ctx.lineWidth = 1.5 + frac * 4.5;
+          ctx.beginPath(); ctx.moveTo(tr.trail[j - 1].x, tr.trail[j - 1].y); ctx.lineTo(tr.trail[j].x, tr.trail[j].y); ctx.stroke();
+        }
+      }
+
+      var tip = lm[8], sz = gesture.state !== "idle" ? 50 : (tr.tucked ? 24 : 42);
+      ctx.globalAlpha = tr.tucked ? 0.45 : 1;
+      ctx.drawImage(getSprite("#fbbf24"), tip.x - sz * 0.5, tip.y - sz * 0.5, sz, sz);
+      ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(tip.x, tip.y, (tr.tucked ? 6 : 9) + Math.sin(now / 180) * 1.1, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(tip.x, tip.y, 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawTouchGesture(now) {
+    if (gesture.state === "idle" && gesture.approach > 0.05 && tracks.length >= 2) {
+      var pa = tracks[0].renderPts[8], pb = tracks[1].renderPts[8];
+      ctx.save(); ctx.globalAlpha = gesture.approach * 0.72;
+      ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 1.8 + gesture.approach * 2; ctx.setLineDash([5, 6]);
+      ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke(); ctx.setLineDash([]);
+      var mx = (pa.x + pb.x) * 0.5, my = (pa.y + pb.y) * 0.5, sr = 18 + gesture.approach * 26;
+      ctx.drawImage(getSprite("#fde68a"), mx - sr * 0.5, my - sr * 0.5, sr, sr);
+      ctx.restore(); return;
+    }
+    if (gesture.state === "touching" && gesture.mid) {
+      var p = gesture.mid, pulse = 1 + 0.22 * Math.sin(now / 95), halo = 76 * pulse;
+      ctx.save();
+      ctx.drawImage(getSprite("#fbbf24"), p.x - halo * 0.5, p.y - halo * 0.5, halo, halo);
+      ctx.strokeStyle = "rgba(254,240,138,.92)"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 16 * pulse, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#fffbeb"; ctx.beginPath(); ctx.arc(p.x, p.y, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore(); return;
+    }
+    if (gesture.state === "stretching" && gesture.a && gesture.b) {
+      var a = gesture.a, b = gesture.b, note = SCALE[strings.length % SCALE.length];
+      var mx2 = (a.x + b.x) * 0.5, my2 = (a.y + b.y) * 0.5;
+      var progress = Math.max(gesture.stretchProgress, gesture.holdProgress);
+      ctx.save(); ctx.lineCap = "round";
+      ctx.strokeStyle = note.color; ctx.globalAlpha = 0.28 + progress * 0.35; ctx.lineWidth = 12 + progress * 8;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.globalAlpha = 0.95; ctx.lineWidth = 3.2 + progress * 1.4;
+      if (progress < 0.85) ctx.setLineDash([12, 6]);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = "#fff"; ctx.globalAlpha = 0.65; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+
+      ctx.globalAlpha = 1;
+      ctx.drawImage(getSprite(note.color), a.x - 26, a.y - 26, 52, 52);
+      ctx.drawImage(getSprite(note.color), b.x - 26, b.y - 26, 52, 52);
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath(); ctx.arc(a.x, a.y, 7, 0, Math.PI * 2); ctx.arc(b.x, b.y, 7, 0, Math.PI * 2); ctx.fill();
+
+      var ringR = 24;
+      ctx.fillStyle = "rgba(10,8,26,.86)"; ctx.beginPath(); ctx.arc(mx2, my2, ringR, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(mx2, my2, ringR, 0, Math.PI * 2); ctx.stroke();
+      if (progress > 0.02) {
+        ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(mx2, my2, ringR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * Math.min(1, progress)); ctx.stroke();
+      }
+      ctx.font = "800 15px Outfit, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff";
+      ctx.fillText(note.name, mx2, my2 + 0.5);
+      ctx.restore();
+    }
+  }
+
+  function frame(now) {
+    var dt = lastFrame ? Math.min(50, now - lastFrame) : 16.67, k = Math.min(3, dt / 16.67);
+    lastFrame = now;
+
+    // 60fps silky visual interpolation of camera hand landmarks
+    var lerp = 1 - Math.exp(-dt / 26);
+    for (var ti = 0; ti < tracks.length; ti++) {
+      var tr = tracks[ti];
+      if (!tr.renderPts) tr.renderPts = tr.pts.map(function (p) { return { x: p.x, y: p.y }; });
+      else {
+        for (var li = 0; li < tr.pts.length; li++) {
+          tr.renderPts[li].x += (tr.pts[li].x - tr.renderPts[li].x) * lerp;
+          tr.renderPts[li].y += (tr.pts[li].y - tr.renderPts[li].y) * lerp;
+        }
+      }
+      var tip = tr.renderPts[8];
+      if (!tr.trail) tr.trail = [];
+      tr.trail.push({ x: tip.x, y: tip.y });
+      if (tr.trail.length > (isMobile ? 5 : 8)) tr.trail.shift();
+    }
+
+    if (cameraOn && gesture.state !== "idle") updateTwoFingerGesture(now);
+
+    ctx.clearRect(0, 0, W, H);
+    drawRails();
+    for (var i = 0; i < strings.length; i++) drawString(strings[i], now, k);
+
+    if (!strings.length) {
+      ctx.save(); ctx.fillStyle = "rgba(232,236,255,.86)"; ctx.font = "600 17px Outfit, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("No strings yet — tap “Preset Strings”, “Add String”, or join two fingers", W * 0.5, H * 0.5);
+      ctx.restore();
+    }
+    if (addMode && pendingPoint && mousePos) {
+      var px1 = pendingPoint.x * W, py1 = pendingPoint.y * H, np = SCALE[strings.length % SCALE.length];
+      ctx.save();
+      ctx.strokeStyle = np.color; ctx.globalAlpha = 0.35; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(px1, py1); ctx.lineTo(mousePos.x, mousePos.y); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 2.6; ctx.setLineDash([9, 6]);
+      ctx.beginPath(); ctx.moveTo(px1, py1); ctx.lineTo(mousePos.x, mousePos.y); ctx.stroke(); ctx.setLineDash([]);
+      ctx.drawImage(getSprite("#fde68a"), px1 - 18, py1 - 18, 36, 36);
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath(); ctx.arc(px1, py1, 6.5, 0, Math.PI * 2); ctx.arc(mousePos.x, mousePos.y, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    drawHands(now);
+    drawTouchGesture(now);
+
+    if (particles.length || rings.length) {
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      var pw = 0;
+      for (var pi = 0; pi < particles.length; pi++) {
+        var p = particles[pi];
+        p.x += p.vx * k; p.y += p.vy * k; p.vy += 0.032 * k; p.vx *= Math.pow(0.98, k); p.life -= p.decay * k;
+        if (p.life > 0.01) {
+          var rad = p.r * p.life; ctx.globalAlpha = p.life;
+          ctx.drawImage(getSprite(p.color), p.x - rad, p.y - rad, rad * 2, rad * 2);
+          particles[pw++] = p;
+        }
+      }
+      particles.length = pw;
+      var rw = 0;
+      for (var ri = 0; ri < rings.length; ri++) {
+        var rg = rings[ri]; rg.life -= 0.038 * k;
+        if (rg.life > 0.01) {
+          ctx.globalAlpha = rg.life * 0.65; ctx.strokeStyle = rg.color; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(rg.x, rg.y, 7 + (1 - rg.life) * 52, 0, Math.PI * 2); ctx.stroke();
+          rings[rw++] = rg;
+        }
+      }
+      rings.length = rw;
+      ctx.restore();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------------- mouse & touch ---------------- */
+  function stagePos(e) { var r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  var downPointers = {};
+  function seedArmed(p, db) {
+    var map = {};
+    for (var i = 0; i < strings.length; i++) {
+      var s = strings[i], sd = signedPerpDist(p, s.x1 * W, s.y1 * H, s.x2 * W, s.y2 * H);
+      if (Math.abs(sd) >= db) map[s.id] = sd > 0 ? 1 : -1;
+    }
+    return map;
+  }
+  function finishManualAdd(normEnd, pxEnd) {
+    if (Math.hypot((normEnd.x - pendingPoint.x) * W, (normEnd.y - pendingPoint.y) * H) < 36) return;
+    var s = makeString(pendingPoint.x, pendingPoint.y, normEnd.x, normEnd.y, strings.length);
+    strings.push(s);
+    triggerString(s, (pendingPoint.x * W + pxEnd.x) * 0.5, (pendingPoint.y * H + pxEnd.y) * 0.5, 0.82, true);
+    spawnParticles(pendingPoint.x * W, pendingPoint.y * H, s.note.color, 0.8);
+    spawnParticles(pxEnd.x, pxEnd.y, s.note.color, 0.8);
+    pendingPoint = null; dragAddId = null; setAddMode(false);
+    setHint("تار بن گیا! اس پر انگلی پھیریں", "String added — sweep across it");
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    ensureAudio();
+    var p = stagePos(e); mousePos = p;
+    if (addMode) {
+      var n = { x: p.x / W, y: p.y / H };
+      if (!pendingPoint) {
+        pendingPoint = n; dragAddId = e.pointerId;
+        setHint("اب دوسری جگہ چھوئیں یا کھینچ کر چھوڑیں", "Tap second point or drag & release");
+      } else finishManualAdd(n, p);
+      return;
+    }
+    downPointers[e.pointerId] = true;
+    pointers["ptr" + e.pointerId] = { x: p.x, y: p.y, t: performance.now(), armed: seedArmed(p, 3.5) };
+    // Tap plucks only the single closest string
+    var bestS = null, bestN = null, bestD = 26;
+    for (var i = 0; i < strings.length; i++) {
+      var s2 = strings[i];
+      if (songKey && s2.songIdx >= 0 && s2.songIdx !== songIndex) continue;
+      var near = distToSegment(p, s2.x1 * W, s2.y1 * H, s2.x2 * W, s2.y2 * H);
+      if (near.dist < bestD) { bestD = near.dist; bestS = s2; bestN = near; }
+    }
+    if (bestS && bestN) {
+      if (songKey && bestS.songIdx >= 0) {
+        if (bestS.songIdx === songIndex && !songAuto) advanceSongNote(bestS, bestN.x, bestN.y, 0.8);
+      } else triggerString(bestS, bestN.x, bestN.y, 0.78, false);
+    }
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    var p = stagePos(e); mousePos = p;
+    if (addMode) return;
+    if (e.pointerType !== "mouse" && !downPointers[e.pointerId]) return;
+    var id = "ptr" + e.pointerId, prev = pointers[id], now = performance.now();
+    if (prev) {
+      sweep(prev, p, now - prev.t, prev.armed, false);
+      prev.x = p.x; prev.y = p.y; prev.t = now;
+    } else pointers[id] = { x: p.x, y: p.y, t: now, armed: seedArmed(p, 3.5) };
+  });
+  function endPointer(e) {
+    if (addMode && pendingPoint && dragAddId === e.pointerId) {
+      var p = stagePos(e);
+      if (Math.hypot(p.x - pendingPoint.x * W, p.y - pendingPoint.y * H) >= 55) finishManualAdd({ x: p.x / W, y: p.y / H }, p);
+      dragAddId = null;
+    }
+    delete downPointers[e.pointerId]; delete pointers["ptr" + e.pointerId];
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
+  canvas.addEventListener("pointerleave", function (e) { endPointer(e); mousePos = null; });
+  window.addEventListener("keydown", function (e) {
+    var idx = parseInt(e.key, 10) - 1;
+    if (idx >= 0 && idx < strings.length) {
+      ensureAudio();
+      var s = strings[idx];
+      triggerString(s, (s.x1 + s.x2) * 0.5 * W, (s.y1 + s.y2) * 0.5 * H, 0.85, false);
+    }
+    if (e.key === "Escape" && addMode) setAddMode(false);
+  });
+
+  /* ---------------- controls ---------------- */
+  function setAddMode(on) {
+    addMode = on; pendingPoint = null; dragAddId = null;
+    btnAdd.classList.toggle("active", on);
+    if (on) setHint("پہلی جگہ چھوئیں یا کھینچ کر نیا تار بنائیں", "Tap two points or drag to draw a string");
+    else if (started) {
+      setHint(
+        cameraOn ? "شہادت کی انگلی سے بجائیں · دونوں انگلیاں ملا کر کھینچیں تو نیا تار بنے گا" : "تاروں پر انگلی پھیریں، سُر بجے گا",
+        cameraOn ? "Index finger plucks · Join & pull two fingers for new string" : "Sweep across the strings"
+      );
+    }
+  }
+  btnAdd.addEventListener("click", function () { ensureAudio(); setAddMode(!addMode); });
+  document.getElementById("btnPreset").addEventListener("click", function () {
+    ensureAudio(); stopSongTimers(); songKey = null; songIndex = 0; presetStrings(); updateSongUI(); setAddMode(false);
+    setStatus(cameraOn ? "Camera live · کیمرہ چل رہا ہے" : "Mouse & Touch · ماؤس / انگلی", cameraOn ? "live" : "");
+    demoArpeggio(0.5);
+  });
+  document.getElementById("btnClear").addEventListener("click", function () {
+    stopSongTimers(); songKey = null; songIndex = 0; strings = []; updateSongUI(); setAddMode(false);
+    setHint("سب تار مٹ گئے — نئے بنائیں", "All cleared — join two fingers or tap Add String");
+  });
+  document.getElementById("btnDemo").addEventListener("click", function () {
+    ensureAudio();
+    if (songKey) { playSongDemo(); return; }
+    if (!strings.length) presetStrings();
+    demoArpeggio(0.82);
+  });
+  document.getElementById("btnFull").addEventListener("click", function () {
+    var el = document.documentElement;
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+    else if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+    setTimeout(resize, 320);
+  });
+  btnCamera.addEventListener("click", function () { ensureAudio(); if (cameraOn) stopCamera(); else startCamera(false); });
+  function demoArpeggio(vol) {
+    stopSongTimers();
+    var order = strings.slice();
+    for (var i = 0; i < order.length; i++) {
+      (function (s, idx) {
+        songTimers.push(setTimeout(function () {
+          triggerString(s, (s.x1 + s.x2) * 0.5 * W, (s.y1 + s.y2) * 0.5 * H, vol, true);
+        }, idx * 165));
+      })(order[i], i);
+    }
+  }
+
+  /* ---------------- Easy Two-Finger Join & Pull String Creator ---------------- */
+  function resetGesture() {
+    gesture.state = "idle"; gesture.mid = gesture.a = gesture.b = null;
+    gesture.holdProgress = gesture.stretchProgress = gesture.approach = 0;
+  }
+  function finalizeTouchString(now, minLen) {
+    var a = gesture.a, b = gesture.b;
+    var ok = a && b && Math.hypot(a.x - b.x, a.y - b.y) >= (minLen || 80);
+    resetGesture();
+    gesture.cooldownUntil = now + 1100;
+    gesture.pluckSuppressUntil = now + 420;
+    if (ok) {
+      var s = makeString(
+        Math.max(0.03, Math.min(0.97, a.x / W)), Math.max(0.04, Math.min(0.96, a.y / H)),
+        Math.max(0.03, Math.min(0.97, b.x / W)), Math.max(0.04, Math.min(0.96, b.y / H)),
+        strings.length
+      );
+      strings.push(s); resetTrackSides();
+      triggerString(s, (a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 0.88, true);
+      spawnParticles(a.x, a.y, s.note.color, 0.9); spawnParticles(b.x, b.y, s.note.color, 0.9);
+      setHint("نیا تار بن گیا! ✨ انگلی پھیر کر بجائیں", "New string created! Sweep your index finger to play");
+    }
+  }
+  function updateTwoFingerGesture(now) {
+    var minDim = Math.min(W, H);
+    var touchDist = Math.max(58, minDim * 0.125);
+    var startStretch = touchDist * 1.38;
+    var fixDist = Math.max(150, Math.min(W * 0.42, 320));
+    var minLen = Math.max(82, minDim * 0.16);
+
+    if (tracks.length < 2) {
+      gesture.approach = 0;
+      if (gesture.state === "idle") return;
+      if (now - gesture.lastSeenTwo < 450) return; // occlusion grace when fingertips touch
+      if (gesture.state === "stretching" && gesture.a && gesture.b) finalizeTouchString(now, minLen);
+      else resetGesture();
+      return;
+    }
+
+    var a = tracks[0].pts[8], b = tracks[1].pts[8];
+    if (!a || !b) return;
+    gesture.lastSeenTwo = now;
+    var dist = Math.hypot(a.x - b.x, a.y - b.y);
+    var mid = { x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5 };
+
+    if (gesture.state === "idle") {
+      if (now < gesture.cooldownUntil) { gesture.approach = 0; return; }
+      var attract = touchDist * 2.05;
+      gesture.approach = dist < attract ? Math.max(0, Math.min(1, 1 - (dist - touchDist) / (attract - touchDist))) : 0;
+      if (dist < touchDist) {
+        gesture.state = "touching"; gesture.mid = mid;
+        gesture.a = { x: a.x, y: a.y }; gesture.b = { x: b.x, y: b.y };
+        gesture.holdProgress = gesture.stretchProgress = gesture.approach = 0;
+        spawnParticles(mid.x, mid.y, "#fde68a", 1.1); playConnectChime();
+        setHint("اب دونوں ہاتھ الگ کریں — تار کھنچے گا", "Now pull apart to stretch your new string");
+      }
+      return;
+    }
+    if (gesture.state === "touching") {
+      gesture.mid = mid; gesture.a = { x: a.x, y: a.y }; gesture.b = { x: b.x, y: b.y };
+      if (dist > startStretch) {
+        gesture.state = "stretching"; gesture.stableSince = now;
+        gesture.stableA = { x: a.x, y: a.y }; gesture.stableB = { x: b.x, y: b.y };
+        setHint("کھینچیں یا تھوڑی دیر رکیں — تار پکا ہو جائے گا", "Pull further or hold steady to lock string");
+      }
+      return;
+    }
+    if (gesture.state === "stretching") {
+      gesture.a = { x: a.x, y: a.y }; gesture.b = { x: b.x, y: b.y }; gesture.mid = mid;
+      if (dist < touchDist * 0.78) {
+        resetGesture(); gesture.cooldownUntil = now + 500;
+        setHint("تار منسوخ — دوبارہ انگلیاں ملا کر کھینچیں", "Cancelled — join fingertips and pull again");
+        return;
+      }
+      gesture.stretchProgress = Math.max(0, Math.min(1, (dist - startStretch) / Math.max(40, fixDist - startStretch)));
+      if (dist >= minLen && gesture.stableA && gesture.stableB) {
+        var tol = Math.max(18, minDim * 0.036);
+        if (Math.hypot(a.x - gesture.stableA.x, a.y - gesture.stableA.y) < tol &&
+            Math.hypot(b.x - gesture.stableB.x, b.y - gesture.stableB.y) < tol) {
+          gesture.holdProgress = Math.min(1, (now - gesture.stableSince) / 520);
+        } else {
+          gesture.stableSince = now; gesture.stableA = { x: a.x, y: a.y }; gesture.stableB = { x: b.x, y: b.y }; gesture.holdProgress = 0;
+        }
+      } else {
+        gesture.stableSince = now; gesture.stableA = { x: a.x, y: a.y }; gesture.stableB = { x: b.x, y: b.y }; gesture.holdProgress = 0;
+      }
+      if (dist >= fixDist || gesture.holdProgress >= 1) finalizeTouchString(now, minLen);
+    }
+  }
+
+  /* ---------------- Smooth Resolution-Independent One-Euro Hand Tracking ---------------- */
+  function oneEuro(f, val, dt, minCut, beta) {
+    var dAlpha = 1 / (1 + 1 / (2 * Math.PI * dt));
+    f.d += dAlpha * ((val - f.v) / dt - f.d);
+    var cut = minCut + beta * Math.abs(f.d);
+    f.v += (1 / (1 + 1 / (2 * Math.PI * cut * dt))) * (val - f.v);
+    return f.v;
+  }
+  function palmCenter(lm) {
+    return { x: (lm[0].x + lm[5].x + lm[9].x + lm[17].x) * 0.25, y: (lm[0].y + lm[5].y + lm[9].y + lm[17].y) * 0.25 };
+  }
+  function isIndexTucked(lm) {
+    var tipD = Math.hypot(lm[8].x - lm[0].x, lm[8].y - lm[0].y);
+    var mcpD = Math.hypot(lm[5].x - lm[0].x, lm[5].y - lm[0].y);
+    return tipD < mcpD * 0.94; // closed fist -> silent hand repositioning
+  }
+  function createTrack(lm, now) {
+    var scale = Math.min(W, H) || 1, f = [];
+    for (var i = 0; i < lm.length; i++) f.push([{ v: lm[i].x / scale, d: 0 }, { v: lm[i].y / scale, d: 0 }]);
+    return {
+      id: nextTrackId++, t: now, pts: lm,
+      renderPts: lm.map(function (p) { return { x: p.x, y: p.y }; }),
+      center: palmCenter(lm), f: f, armed: seedArmed(lm[8], 7.0),
+      tucked: isIndexTucked(lm), trail: [{ x: lm[8].x, y: lm[8].y }]
+    };
+  }
+
+  function onHandResults(results) {
+    if (!cameraOn) return;
+    var now = performance.now();
+    var vw = video.videoWidth || 480, vh = video.videoHeight || 360;
+    var sc = Math.max(W / vw, H / vh), ox = (W - vw * sc) * 0.5, oy = (H - vh * sc) * 0.5;
+    var scale = Math.min(W, H) || 1, rawList = results.multiHandLandmarks || [], detected = [];
+    for (var h = 0; h < rawList.length && h < 2; h++) {
+      var raw = rawList[h], lm = new Array(raw.length);
+      for (var j = 0; j < raw.length; j++) lm[j] = { x: ox + (1 - raw[j].x) * vw * sc, y: oy + raw[j].y * vh * sc };
+      detected.push({ lm: lm, center: palmCenter(lm) });
+    }
+
+    // Optimal non-swapping assignment so 2 approaching hands never swap IDs
+    var maxMatch = Math.hypot(W, H) * 0.34, assign = [null, null];
+    if (detected.length === 2 && tracks.length >= 2) {
+      var t0 = tracks[0], t1 = tracks[1];
+      var d00 = Math.hypot(t0.center.x - detected[0].center.x, t0.center.y - detected[0].center.y);
+      var d11 = Math.hypot(t1.center.x - detected[1].center.x, t1.center.y - detected[1].center.y);
+      var d01 = Math.hypot(t0.center.x - detected[1].center.x, t0.center.y - detected[1].center.y);
+      var d10 = Math.hypot(t1.center.x - detected[0].center.x, t1.center.y - detected[0].center.y);
+      if (d00 + d11 <= d01 + d10) {
+        if (d00 < maxMatch) assign[0] = t0;
+        if (d11 < maxMatch) assign[1] = t1;
+      } else {
+        if (d10 < maxMatch) assign[0] = t1;
+        if (d01 < maxMatch) assign[1] = t0;
+      }
+    } else {
+      var used = [];
+      for (var di = 0; di < detected.length; di++) {
+        var best = null, bd = maxMatch;
+        for (var ti = 0; ti < tracks.length; ti++) {
+          var cand = tracks[ti];
+          if (used.indexOf(cand) >= 0) continue;
+          var dc = Math.hypot(cand.center.x - detected[di].center.x, cand.center.y - detected[di].center.y);
+          if (dc < bd) { bd = dc; best = cand; }
+        }
+        if (best) { assign[di] = best; used.push(best); }
+      }
+    }
+
+    var canPluck = gesture.state === "idle" && now > gesture.pluckSuppressUntil;
+    for (var k = 0; k < detected.length; k++) {
+      var det = detected[k], tr = assign[k];
+      if (!tr) {
+        tracks.push(createTrack(det.lm, now));
+      } else {
+        var dtMs = now - tr.t, dt = Math.max(0.008, Math.min(0.12, dtMs / 1000));
+        var prevTip = tr.pts[8], nextPts = new Array(det.lm.length);
+        for (var li = 0; li < det.lm.length; li++) {
+          var isTip = li === 8;
+          nextPts[li] = {
+            x: oneEuro(tr.f[li][0], det.lm[li].x / scale, dt, isTip ? 2.1 : 1.15, isTip ? 7.2 : 2.8) * scale,
+            y: oneEuro(tr.f[li][1], det.lm[li].y / scale, dt, isTip ? 2.1 : 1.15, isTip ? 7.2 : 2.8) * scale
+          };
+        }
+        tr.pts = nextPts; tr.center = palmCenter(nextPts); tr.t = now;
+        tr.tucked = isIndexTucked(nextPts);
+        if (canPluck && !tr.tucked && dtMs < 240) sweep(prevTip, nextPts[8], dtMs, tr.armed, true);
+      }
+    }
+
+    var kept = [];
+    for (var ki = 0; ki < tracks.length; ki++) if (now - tracks[ki].t < 260) kept.push(tracks[ki]);
+    tracks = kept.slice(0, 2);
+
+    var st = tracks.length ? "Hand seen ✋ · ہاتھ نظر آ رہا ہے" : "Show your hand · ہاتھ دکھائیں";
+    if (st !== lastStatus || statusText.textContent !== st) { lastStatus = st; setStatus(st, tracks.length ? "live" : "warn"); }
+    updateTwoFingerGesture(now);
+  }
+
+  /* ---------------- camera lifecycle ---------------- */
+  function cameraErrorMessage(err) {
+    if (!window.isSecureContext) {
+      return "Camera needs a secure page (HTTPS or localhost). This page was opened in a way the browser " +
+             "does not allow camera access from — Mouse & Touch mode works fully instead. " +
+             "کیمرے کے لیے محفوظ صفحہ (HTTPS) چاہیے، فی الحال ماؤس / انگلی سے بجائیں۔";
+    }
+    if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
+      return "Camera permission was not allowed. Tap the camera button again and choose “Allow”, " +
+             "or play with Mouse & Touch. کیمرے کی اجازت نہیں ملی، دوبارہ کوشش کریں یا انگلی سے بجائیں۔";
+    }
+    if (err && (err.name === "NotFoundError" || err.name === "OverconstrainedError")) {
+      return "No front camera was found on this device. Mouse & Touch mode is ready. " +
+             "اس آلے میں کیمرہ نہیں ملا، انگلی سے بجائیں۔";
+    }
+    return "The camera could not start here. Mouse & Touch mode works fully instead. " +
+           "کیمرہ شروع نہیں ہو سکا، انگلی سے بجائیں۔";
+  }
+  function showOverlayMessage(msg) { overlayMsg.textContent = msg; overlayMsg.classList.add("show"); }
+
+  function startCamera(fromOverlay) {
+    if (cameraOn || cameraStarting) return;
+    ensureAudio();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext) {
+      showOverlayMessage(cameraErrorMessage(null)); setStatus("Mouse & Touch · ماؤس / انگلی", "warn");
+      if (!fromOverlay) overlay.classList.remove("hidden");
+      return;
+    }
+    if (typeof Hands === "undefined") {
+      showOverlayMessage("Hand-tracking could not load (internet is needed the first time for the tracking library). " +
+        "Mouse & Touch mode works without it. ہاتھ پہچاننے والا نظام لوڈ نہیں ہوا، انگلی سے بجائیں۔");
+      setStatus("Mouse & Touch · ماؤس / انگلی", "warn");
+      if (!fromOverlay) overlay.classList.remove("hidden");
+      return;
+    }
+    cameraStarting = true; setStatus("Starting camera… · کیمرہ شروع ہو رہا ہے", "warn"); btnCamera.disabled = true;
+
+    try {
+      if (!hands) {
+        hands = new Hands({ locateFile: function (file) { return "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/" + file; } });
+        hands.setOptions({ maxNumHands: 2, modelComplexity: isMobile ? 0 : 1, minDetectionConfidence: 0.65, minTrackingConfidence: 0.6 });
+        hands.onResults(onHandResults);
+      }
+      var minGap = isMobile ? 36 : 22;
+      var onFrame = function () {
+        if (!cameraOn || sending || video.readyState < 2) return Promise.resolve();
+        var now = performance.now();
+        if (now - lastInferTime < minGap) return Promise.resolve();
+        lastInferTime = now; sending = true;
+        return hands.send({ image: video }).catch(function () {}).then(function () { sending = false; });
+      };
+      var begin = function () {
+        cameraStarting = false; cameraOn = true; btnCamera.disabled = false;
+        btnCamera.querySelector("span:first-child").textContent = "کیمرہ بند کریں";
+        btnCamera.querySelector("span:last-child").textContent = "Camera Off";
+        stage.classList.add("camera-on"); overlay.classList.add("hidden"); started = true;
+        setStatus("Show your hand · ہاتھ دکھائیں", "warn");
+        setHint("شہادت کی انگلی سے بجائیں · دونوں انگلیاں ملا کر کھینچیں تو نیا تار بنے گا",
+                "Index finger plucks · Join & pull two fingers for a new string");
+        resize();
+      };
+      var fail = function (err) {
+        cameraStarting = false; cameraOn = false; btnCamera.disabled = false;
+        stage.classList.remove("camera-on"); showOverlayMessage(cameraErrorMessage(err));
+        overlay.classList.remove("hidden"); setStatus("Mouse & Touch · ماؤس / انگلی", "warn");
+      };
+      var camW = isMobile ? 480 : 640, camH = isMobile ? 360 : 480;
+      if (typeof Camera !== "undefined") {
+        cameraOn = true;
+        mpCamera = new Camera(video, { onFrame: onFrame, width: camW, height: camH, facingMode: "user" });
+        mpCamera.start().then(begin).catch(function (err) { cameraOn = false; fail(err); });
+      } else {
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: camW }, height: { ideal: camH } }, audio: false })
+          .then(function (stream) { video.srcObject = stream; return video.play(); })
+          .then(function () {
+            begin();
+            (function loop() { if (!cameraOn) return; onFrame().then(function () { requestAnimationFrame(loop); }); })();
+          }).catch(fail);
+      }
+    } catch (err) {
+      cameraStarting = false; btnCamera.disabled = false;
+      showOverlayMessage(cameraErrorMessage(err)); overlay.classList.remove("hidden");
+      setStatus("Mouse & Touch · ماؤس / انگلی", "warn");
+    }
+  }
+  function stopCamera() {
+    cameraOn = false; tracks = []; resetGesture();
+    stage.classList.remove("camera-on");
+    btnCamera.querySelector("span:first-child").textContent = "کیمرہ چلائیں";
+    btnCamera.querySelector("span:last-child").textContent = "Camera";
+    if (mpCamera && mpCamera.stop) { try { mpCamera.stop(); } catch (e) {} }
+    mpCamera = null;
+    if (video.srcObject) { video.srcObject.getTracks().forEach(function (t) { t.stop(); }); video.srcObject = null; }
+    setStatus("Mouse & Touch · ماؤس / انگلی", "");
+    setHint("تاروں پر انگلی پھیریں، سُر بجے گا", "Sweep across the strings");
+  }
+
+  /* ---------------- start ---------------- */
+  document.getElementById("startCamera").addEventListener("click", function () { overlayMsg.classList.remove("show"); startCamera(true); });
+  document.getElementById("startTouch").addEventListener("click", function () {
+    ensureAudio(); started = true; overlay.classList.add("hidden");
+    setStatus("Mouse & Touch · ماؤس / انگلی", "");
+    setHint("تاروں پر انگلی پھیریں، سُر بجے گا", "Sweep across the strings");
+    resize(); setTimeout(function () { demoArpeggio(0.55); }, 220);
+  });
+  if (!document.documentElement.requestFullscreen) document.getElementById("btnFull").style.display = "none";
+  document.addEventListener("visibilitychange", function () {
+    if (audioCtx) { if (document.hidden) audioCtx.suspend().catch(function () {}); else audioCtx.resume().catch(function () {}); }
+  });
+  resize();
+  requestAnimationFrame(frame);
+  setTimeout(function () {
+    for (var i = 0; i < strings.length; i++) spawnParticles(strings[i].x1 * W, (0.24 + Math.random() * 0.52) * H, strings[i].note.color, 0.7);
+  }, 350);
+})();
+</script>
+</body>
+</html>
