@@ -13,13 +13,13 @@
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--bg:#090b18;--text:#f5f4ff;--muted:#abaec6;--gold:#ffe0a3;--border:#ffffff21;--panel:#141729;--pad:clamp(14px,2.6vw,48px)}
-body{margin:0;background:radial-gradient(ellipse at 45% 22%,#181933,transparent 72%),var(--bg);color:var(--text);font:15px DM,system-ui,sans-serif;overscroll-behavior:none}
+body{margin:0;background:radial-gradient(ellipse at 45% 22%,#181933,transparent 72%),var(--bg);color:var(--text);font:15px "DM Sans",system-ui,sans-serif;overscroll-behavior:none}
 body,button{-webkit-user-select:none;user-select:none}
 .defs{position:absolute;width:0;height:0;overflow:hidden}
 svg{width:21px;height:21px;flex:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}
 [hidden]{display:none!important}
-u{display:block;direction:rtl;font:normal 16px/2.2 Ur,serif;text-decoration:none;white-space:nowrap}
-button{background:none;color:inherit;font:700 14px DM;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;border:1px solid transparent;border-radius:13px;padding:0 12px;min-height:44px;touch-action:manipulation;white-space:nowrap;transition:background-color .14s,border-color .14s,transform .14s}
+u{display:block;direction:rtl;font:normal 16px/2.2 "Noto Nastaliq Urdu",serif;text-decoration:none;white-space:nowrap}
+button{background:none;color:inherit;font:700 14px "DM Sans";cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;border:1px solid transparent;border-radius:13px;padding:0 12px;min-height:44px;touch-action:manipulation;white-space:nowrap;transition:background-color .14s,border-color .14s,transform .14s}
 button:disabled{opacity:.36;cursor:default}
 button:active:enabled{transform:scale(.965)}
 button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
@@ -29,7 +29,7 @@ header,.stagebar{justify-content:space-between}
 header{height:clamp(72px,10.7vh,100px);flex:none}
 .brand{gap:11px;color:var(--gold)}
 .brand svg{width:44px;height:44px}
-h1,h2{font:400 clamp(29px,2.6vw,40px)/1 Serif,serif;letter-spacing:-1.4px;margin:0;color:#fff7e9;white-space:nowrap}
+h1,h2{font:400 clamp(29px,2.6vw,40px)/1 "Playfair Display",serif;letter-spacing:-1.4px;margin:0;color:#fff7e9;white-space:nowrap}
 .brand u{font-size:22px;margin-left:6px;padding-left:22px;position:relative}
 .brand u:after{content:'';position:absolute;left:0;top:23%;height:59%;border-left:1px solid #e6d4b83f}
 .tools{gap:9px}
@@ -204,6 +204,14 @@ footer{height:22px;font-size:10px}
 @media(max-width:660px) and (orientation:landscape){nav svg,.brand u,#add span{display:none}#add{padding:0 8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+
+/* Urdu Nastaliq overflow fix */
+u{line-height:2.4;padding:2px 0}
+button{min-height:52px;padding-top:4px;padding-bottom:4px;overflow:visible}
+button u{font-size:16px}
+.action u,#play u{font-size:16px}
+nav button u, .transport u{font-size:15px;color:var(--gold)}
+dialog u, .help u{white-space:normal;line-height:2.6}
 </style></head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -529,7 +537,7 @@ function drawWire(s,i,now){
   const tight=H<275,small=gap<62||tight;
   const size=small?clamp(gap*.325,10,13):16;
   const label=s.label||s.name;
-  ctx.font='700 '+size+'px DM, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='700 '+size+'px "DM Sans", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   const h=small?22:30,w=Math.min(gap-3,Math.max(small?29:49,ctx.measureText(label).width+(small?9:18)));
   let lx=clamp(b.x,w/2+2,W-w/2-2),ly=clamp(b.y+(tight?20:small?26:34),h/2+2,H-h/2-4);
   if(s.custom){lx=clamp((a.x+b.x)/2,w/2+2,W-w/2-2);ly=clamp((a.y+b.y)/2+22,h/2+2,H-h/2-4)}
