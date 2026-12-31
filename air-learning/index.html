@@ -8,8 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous" defer></script>
 <style>
+  select.btn option{color:#000}
   :root{
     --panel:rgba(20,24,52,.72); --panel-line:rgba(255,255,255,.22);
     --accent:#ffb703;
@@ -96,6 +97,20 @@
   #btnDownload{background:linear-gradient(135deg,#ffb703,#fb8500);color:#3a1c00;text-decoration:none}
   #btnShare{background:linear-gradient(135deg,#06d6a0,#118ab2);color:#fff}
   #btnClosePreview{background:rgba(255,255,255,.14);color:#fff;border:2px solid rgba(255,255,255,.4)}
+  #dock{position:absolute;left:0;right:0;bottom:0;z-index:5}
+  #dock #controls{position:static}
+  #tray{display:flex;gap:8px;overflow-x:auto;padding:4px 10px;touch-action:pan-x}
+  #tray button{flex:none;width:68px;height:68px;border-radius:18px;border:2px solid var(--panel-line);background:var(--panel);cursor:pointer;margin:0}
+  #tray button:first-child{margin-left:auto}#tray button:last-child{margin-right:auto}
+  #tray button.sel{border-color:var(--accent);background:rgba(255,183,3,.35)}
+  #tray img{width:52px;height:52px;pointer-events:none}
+  #tray span{font-size:40px}
+  #dock #status{position:static;transform:none;display:table;margin:0 auto;white-space:normal;text-align:center}
+  @media (max-width:640px){.btn{padding:6px 12px;font-size:14px}#controls{gap:6px}}
+  @media (pointer:coarse){.pill,.btn{backdrop-filter:none}}
+  @media (max-width:640px){#dock #controls{display:flex;flex-wrap:nowrap;overflow-x:auto;justify-content:safe center}.btn{flex:none}
+    #btnReveal,#btnNext{order:-1;font-size:16px;padding:6px 14px}
+    #topbar{flex-wrap:nowrap;gap:5px}.pill{padding:4px 9px;font-size:13px}.pill .urdu{font-size:15px}}
 </style>
 </head>
 <body>
@@ -108,31 +123,31 @@
     <button class="pill cat" data-cat="veg">🥕 <span class="urdu">سبزیاں</span> Sabziyan</button>
     <span id="score">⭐ <span id="scoreNum">0</span></span>
   </div>
-  <div id="status"><span class="urdu">شروع کریں</span> · Press Start</div>
+  <div id="dock">
+  <div id="status" aria-live="polite"><span class="urdu">شروع کریں</span> · Press Start</div>
+  <div id="tray" role="group" aria-label="Items"></div>
   <div id="controls">
     <button class="btn" id="btnCamera">📷 <span>Camera</span></button>
     <button class="btn" id="btnQuiz">🎯 <span class="urdu">کھیل</span> Quiz</button>
     <button class="btn" id="btnReveal">👀 <span class="urdu">نام دکھاؤ</span> Reveal Name</button>
     <button class="btn" id="btnNext"><span class="urdu">اگلا</span> Next ➜</button>
+    <button class="btn" id="btnMic">🎤 <span class="urdu">سنو</span></button>
+    <select class="btn" id="selLang" aria-label="Voice language"><option value="hi-IN">हिंदी/اردو</option><option value="ur-IN">اردو</option><option value="gu-IN">ગુજરાતી</option><option value="en-IN">English</option></select>
     <button class="btn" id="btnRecord"><span id="recDot"></span><span id="recLabel">Record</span></button>
     <button class="btn" id="btnSound" aria-label="Sound on or off">🔊</button>
     <button class="btn" id="btnFull" aria-label="Fullscreen">⛶</button>
+  </div>
   </div>
   <div class="overlay" id="startOverlay">
     <div class="card">
       <h1>Air Learning</h1>
       <div class="urdu-big">ہوا میں پکڑو، سیکھو!</div>
-      <p class="urdu" dir="rtl">کیمرہ چالو ہوگا، آپ اسکرین پر نظر آئیں گے اور پھل، جانور اور سبزیاں ہوا میں تیرتی ہوں گی۔ ہاتھ سے کسی چیز کو پکڑیں — نام چھپا رہے گا، صرف ”یہ کیا ہے؟“ آئے گا۔ بچوں کے جواب کے بعد <b>نام دکھاؤ</b> دبائیں، تب نام نیچے آئے گا۔</p>
-      <p>Grab a floating fruit, animal or vegetable in the air. Its name stays hidden — ask the class <b>“Ye kya hai?”</b>, then tap <b>Reveal Name</b>. You can also record your lesson video.</p>
-      <div class="how">
-        <div><span class="ic">🤏</span>Pinch thumb + finger near an item to grab it</div>
-        <div><span class="ic">❓</span>Ask the children: ye kya hai?</div>
-        <div><span class="ic">👀</span>Tap Reveal — name + voice appear</div>
-      </div>
-      <button class="big-btn" id="startCamera">📷 <span class="urdu">کیمرے کے ساتھ شروع کریں</span> Start with Camera</button>
+      <p class="urdu" dir="rtl">نیچے سے کوئی چیز چنیں، وہ ہوا میں بڑی ہو کر آئے گی۔ پوچھیں ”یہ کیا ہے؟“ پھر بولیں ”یہ سیب ہے“ یا <b>نام دکھاؤ</b> دبائیں۔</p>
+      <p>Pick an item from the bottom tray and it floats up big. Its name stays hidden — ask the class <b>“Ye kya hai?”</b>, then say <b>“Ye seb hai”</b> or tap <b>Reveal Name</b>. You can also record your lesson video.</p>
+            <button class="big-btn" id="startCamera">📷 <span class="urdu">کیمرے کے ساتھ شروع کریں</span> Start with Camera</button>
       <button class="big-btn" id="startTouch">👆 <span class="urdu">بغیر کیمرے</span> Touch / Mouse</button>
       <div id="overlayMsg" role="alert"></div>
-      <p class="privacy">Camera video stays on this device — nothing is uploaded. Recording saves only when you tap Download. · ویڈیو اسی آلے پر رہتی ہے۔</p>
+      <p class="privacy">Camera video stays on this device. Voice recognition may send your speech to the browser's speech service (e.g. Google). Recording saves only when you tap Download. · ویڈیو اسی آلے پر رہتی ہے۔</p>
       <div class="credit">Created by Ujju Sir</div>
     </div>
   </div>
@@ -210,7 +225,7 @@ var previewOverlay=document.getElementById("previewOverlay"),previewVideo=docume
 var btnDownload=document.getElementById("btnDownload"),btnShare=document.getElementById("btnShare");
 var W=0,H=0,DPR=1;
 function resize(){
-  DPR=Math.min(window.devicePixelRatio||1,2);
+  DPR=Math.min(window.devicePixelRatio||1,window.matchMedia("(pointer: coarse)").matches?1.5:2);
   W=window.innerWidth;H=window.innerHeight;
   canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
   layoutItems();
@@ -227,27 +242,52 @@ var par={x:0,y:0};
 var shakeT=0;
 function setStatus(html){statusEl.innerHTML=html;}
 function rand(a,b){return a+Math.random()*(b-a);}
+var trayEl=document.getElementById("tray");
+var ART="https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/";
+function artUrl(e){return ART+Array.from(e).map(function(c){return c.codePointAt(0).toString(16);}).join("-")+".webp";}
+function loadArt(it){
+  if(it.img)return;
+  var im=new Image();im.crossOrigin="anonymous";
+  im.onload=function(){
+    var c=document.createElement("canvas");c.width=c.height=im.width;
+    var x=c.getContext("2d");x.drawImage(im,0,0);
+    x.globalCompositeOperation="source-atop";x.fillStyle="rgba(30,10,40,.6)";x.fillRect(0,0,c.width,c.height);
+    it.side=c;it.ready=true;
+  };
+  im.src=artUrl(it.d.e);it.img=im;
+}
 function buildItems(){
   items=CATS[category].items.map(function(d,i){
-    return {d:d,i:i,x:0,y:0,hx:0,hy:0,vx:0,vy:0,r:40,z:rand(.72,1.12),
-      phase:rand(0,Math.PI*2),bobSpeed:rand(.7,1.25),scale:1,tilt:0,returning:false,pop:0};
+    return {d:d,i:i,x:0,y:0,hx:0,hy:0,tx:0,ty:0,r:40,z:1,phase:rand(0,6.28),scale:1,tilt:0,pop:0};
   });
-  held=null;revealed=false;dwell.item=null;
+  held=null;revealed=false;dwell.item=null;stopListen();
+  trayEl.textContent="";
+  items.forEach(function(it){
+    loadArt(it);
+    var b=document.createElement("button");b.setAttribute("aria-label","Item "+(it.i+1));
+    var im=new Image();im.alt="";im.src=artUrl(it.d.e);
+    im.onerror=function(){var sp=document.createElement("span");sp.textContent=it.d.e;b.replaceChildren(sp);};
+    b.appendChild(im);
+    b.addEventListener("click",function(){
+      if(!started||quizMode)return;
+      var q=b.getBoundingClientRect();
+      if(held)release(true);
+      it.x=q.left+q.width/2;it.y=q.top+q.height/2;it.scale=.3;
+      grab(it);
+    });
+    it.btn=b;trayEl.appendChild(b);
+  });
   layoutItems();updateButtons();
 }
 function layoutItems(){
   if(!items.length||!W)return;
-  var portrait=H>W;
-  var cols=portrait?3:4,rows=Math.ceil(items.length/cols);
-  var top=portrait?118:104,bottom=H-(portrait?150:132);
-  var cw=W/cols,ch=(bottom-top)/rows;
-  var baseR=Math.max(30,Math.min(cw,ch)*0.40);
+  var portrait=H>W,cols=portrait?3:4,rows=Math.ceil(items.length/cols);
+  var top=portrait?128:110,bottom=H-(portrait?190:150),cw=W/cols,ch=(bottom-top)/rows;
   items.forEach(function(it,i){
-    var col=i%cols,row=Math.floor(i/cols);
-    it.hx=cw*(col+.5)+rand(-cw*.08,cw*.08);
-    it.hy=top+ch*(row+.5)+rand(-ch*.06,ch*.06);
-    it.r=baseR*it.z;
-    if(it!==held&&!it.returning){it.x=it.hx;it.y=it.hy;}
+    it.hx=cw*(i%cols+.5);it.hy=top+ch*(Math.floor(i/cols)+.5);
+    it.r=Math.max(26,Math.min(cw,ch)*.42);
+    it.tx=W/2;it.ty=H*.43;
+    if(it!==held){it.x=it.hx;it.y=it.hy;}
   });
 }
 var audioCtx=null,master=null;
@@ -309,7 +349,8 @@ function updateButtons(){
 function grab(it){
   if(held||quizLock)return;
   ensureAudio();
-  held=it;revealed=false;it.returning=false;it.pop=1;
+  held=it;revealed=false;it.pop=1;it.tx=W/2;it.ty=H*.43;
+  it.btn.classList.add("sel");
   chimeGrab();
   burst(it.x,it.y,22,[it.d.c,"#ffffff","#ffd166"],false);
   if(quizMode){
@@ -326,10 +367,11 @@ function grab(it){
     setStatus('<span class="urdu">بچوں سے پوچھیں: یہ کیا ہے؟</span> · Ask the class!');
   }
   updateButtons();
+  if(!quizMode&&micOn)startListen();
 }
 function reveal(){
   if(!held||revealed)return;
-  revealed=true;held.pop=1;
+  revealed=true;held.pop=1;stopListen();
   chimeReveal();confettiRain();
   burst(held.x,held.y,46,[held.d.c,"#ffd166","#ffffff","#06d6a0"],true);
   speak("Haan! Ye "+held.d.roman+" hai! "+held.d.en+"!","ur-PK");
@@ -338,9 +380,9 @@ function reveal(){
 }
 function release(silent){
   if(!held)return;
-  held.returning=true;held.vx=0;held.vy=0;
+  held.btn.classList.remove("sel");stopListen();
   held=null;revealed=false;
-  if(!silent)setStatus('<span class="urdu">کسی چیز کو پکڑیں</span> · Grab something!');
+  if(!silent)setStatus('<span class="urdu">نیچے سے کوئی چیز چنیں</span> · Pick from the tray!');
   updateButtons();
 }
 btnReveal.addEventListener("click",function(){reveal();});
@@ -352,6 +394,58 @@ window.addEventListener("keydown",function(e){
   }
   if(e.code==="Escape"&&held)release(false);
 });
+
+var ALIAS="सेब,سیب;केला;आम,عام;अंगूर;संतरा,सन्तरा,سنترا,نارنگی;अनानास,اناناس;स्ट्रॉबेरी,स्ट्राबेरी;तरबूज,तरबूज़;नाशपाती;चेरी;आड़ू;नींबू,निंबू,लिंबू,نیبو,نمبو|हाथी;शेर,सिंह;बाघ,टाइगर,ٹائیگر;बंदर,बन्दर;कुत्ता,کتّا;बिल्ली;खरगोश;जिराफ,ज़िराफ़,जिराफ़,جراف;ज़ेब्रा,जेबरा,ज़ेबरा;पांडा,पाण्डा;घोड़ा;मछली|गाजर;टमाटर;आलू,बटाटा;बैंगन,रिंगणा,વેંગણ;मिर्च,मिर्ची,मरचा,مرچی;ब्रोकली,ब्रोकोली;शिमला मिर्च,શિમલા મરચું;पालक".split("|");
+var CI={fruits:0,animals:1,veg:2};
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,micOn=!!SR,listening=false;
+var btnMic=document.getElementById("btnMic"),selLang=document.getElementById("selLang");
+var isMobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
+function norm(t){
+  return " "+String(t).toLowerCase().normalize("NFC").replace(/[\u064B-\u0652\u0670]/g,"")
+    .replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[ۃة]/g,"ہ").replace(/\u093C/g,"")
+    .replace(/[.,!?۔؟،।'"-]/g," ").replace(/\s+/g," ").trim()+" ";
+}
+function matches(said,it){
+  var d=it.d,list=[d.ur,d.en,d.gu,d.roman,d.en+"s"].concat((ALIAS[CI[category]].split(";")[it.i]||"").split(","));
+  var h=norm(said);
+  return list.some(function(a){return a&&h.indexOf(norm(a))>=0;});
+}
+function startListen(){
+  if(!SR||rec||!held||revealed||quizMode||!micOn)return;
+  if(isMobile&&recorder&&recorder.state==="recording")return;
+  var r=new SR();rec=r;r.lang=selLang.value;r.interimResults=true;r.continuous=true;r.maxAlternatives=3;
+  r.onstart=function(){listening=true;btnMic.classList.add("on");};
+  r.onresult=function(e){
+    if(rec!==r||!held)return;
+    for(var i=e.resultIndex;i<e.results.length;i++)for(var j=0;j<e.results[i].length;j++){
+      var said=e.results[i][j].transcript;
+      if(matches(said,held)){reveal();return;}
+      if(!j){statusEl.textContent="🎤 "+said;}
+    }
+  };
+  r.onerror=function(e){
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture"||e.error==="network"){
+      micOn=false;setStatus('<span class="urdu">آواز نہیں سن سکے، نام دکھاؤ دبائیں</span> · Use Reveal button');
+    }
+  };
+  r.onend=function(){
+    if(rec!==r)return;
+    rec=null;listening=false;btnMic.classList.remove("on");
+    setTimeout(startListen,400);
+  };
+  try{r.start();}catch(e){rec=null;}
+}
+function stopListen(){
+  var r=rec;rec=null;listening=false;
+  if(r)try{r.abort();}catch(e){}
+  var b=document.getElementById("btnMic");if(b)b.classList.remove("on");
+}
+btnMic.addEventListener("click",function(){
+  ensureAudio();
+  if(!SR){setStatus("Voice recognition: use Chrome. Reveal button works.");return;}
+  if(rec){micOn=false;stopListen();}else{micOn=true;startListen();}
+});
+selLang.addEventListener("change",function(){stopListen();startListen();});
 function nextQuiz(){
   if(!quizMode)return;
   quizTarget=items[Math.floor(Math.random()*items.length)];
@@ -362,10 +456,11 @@ btnQuiz.addEventListener("click",function(){
   ensureAudio();
   quizMode=!quizMode;
   btnQuiz.classList.toggle("on",quizMode);
+  trayEl.style.display=quizMode?"none":"";
   scoreEl.classList.toggle("show",quizMode);
   if(held)release(true);
   if(quizMode){score=0;scoreNum.textContent="0";nextQuiz();}
-  else{quizTarget=null;setStatus('<span class="urdu">کسی چیز کو پکڑیں</span> · Grab something!');}
+  else{quizTarget=null;setStatus('<span class="urdu">نیچے سے کوئی چیز چنیں</span> · Pick from the tray!');}
   updateButtons();
 });
 document.querySelectorAll(".cat").forEach(function(b){
@@ -375,7 +470,7 @@ document.querySelectorAll(".cat").forEach(function(b){
     category=b.getAttribute("data-cat");
     buildItems();
     if(quizMode)nextQuiz();
-    else setStatus('<span class="urdu">کسی چیز کو پکڑیں</span> · Grab something!');
+    else setStatus('<span class="urdu">نیچے سے کوئی چیز چنیں</span> · Pick from the tray!');
   });
 });
 function itemAt(x,y){
@@ -396,7 +491,7 @@ canvas.addEventListener("pointerdown",function(e){
     }
     return;
   }
-  var it=itemAt(e.clientX,e.clientY);
+  var it=quizMode&&itemAt(e.clientX,e.clientY);
   if(it)grab(it);
 });
 canvas.addEventListener("pointermove",function(e){
@@ -406,7 +501,7 @@ window.addEventListener("pointerup",function(){pointer.down=false;});
 canvas.addEventListener("pointerleave",function(){pointer.active=false;});
 
 /* ================= camera + MediaPipe Hands ================= */
-var cameraOn=false,cameraStarting=false,hands=null,sending=false,camStream=null;
+var lastHand=0,cameraOn=false,cameraStarting=false,hands=null,sending=false,camStream=null;
 var smoothLm=null;
 function cameraErrorMessage(err){
   if(!window.isSecureContext)
@@ -461,7 +556,7 @@ function startCamera(fromOverlay){
       hands.onResults(onHandResults);
     }
     navigator.mediaDevices.getUserMedia({
-      video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false
+      video:{facingMode:"user",width:{ideal:960},height:{ideal:540}},audio:false
     }).then(function(stream){
       camStream=stream;video.srcObject=stream;
       return video.play();
@@ -469,10 +564,11 @@ function startCamera(fromOverlay){
       cameraStarting=false;cameraOn=true;started=true;
       overlay.classList.add("hidden");
       btnCamera.querySelector("span").textContent="Camera Off";
-      setStatus('<span class="urdu">ہاتھ دکھائیں اور کسی چیز کو پکڑیں</span> · Show your hand & grab!');
+      setStatus('<span class="urdu">نیچے سے کوئی چیز چنیں</span> · Pick from the tray, pinch to move');
       (function loop(){
         if(!cameraOn)return;
-        if(!sending&&video.readyState>=2){
+        if(!sending&&video.readyState>=2&&performance.now()-lastHand>50){
+          lastHand=performance.now();
           sending=true;
           hands.send({image:video}).catch(function(){}).then(function(){sending=false;});
         }
@@ -506,7 +602,7 @@ document.getElementById("startCamera").addEventListener("click",function(){
 });
 document.getElementById("startTouch").addEventListener("click",function(){
   ensureAudio();started=true;overlay.classList.add("hidden");
-  setStatus('<span class="urdu">کسی چیز کو چھو کر پکڑیں</span> · Tap something to grab it!');
+  setStatus('<span class="urdu">نیچے سے کوئی چیز چنیں</span> · Pick from the tray!');
 });
 btnSound.addEventListener("click",function(){
   soundOn=!soundOn;btnSound.textContent=soundOn?"🔊":"🔇";
@@ -559,13 +655,14 @@ function startRecording(){
     recStream=new MediaStream(tracks);
     recChunks=[];
     try{
-      recorder=new MediaRecorder(recStream,mime?{mimeType:mime,videoBitsPerSecond:6000000}:undefined);
+      recorder=new MediaRecorder(recStream,mime?{mimeType:mime,videoBitsPerSecond:isMobile?3000000:6000000}:undefined);
     }catch(e){
       recorder=new MediaRecorder(recStream);
       recExt=(recorder.mimeType&&recorder.mimeType.indexOf("mp4")>=0)?"mp4":"webm";
     }
     recorder.ondataavailable=function(e){if(e.data&&e.data.size)recChunks.push(e.data);};
     recorder.onstop=finishRecording;
+    if(isMobile)stopListen();
     recorder.start(250);
     recStart=performance.now();
     btnRecord.classList.add("recording");
@@ -587,6 +684,7 @@ function stopRecording(){
   recLabel.textContent="Record";
 }
 function finishRecording(){
+  startListen();
   if(micStream){micStream.getTracks().forEach(function(t){t.stop();});micStream=null;}
   recBlob=new Blob(recChunks,{type:recExt==="mp4"?"video/mp4":"video/webm"});
   var url=URL.createObjectURL(recBlob);
@@ -660,60 +758,39 @@ function drawBackground(t){
   }
 }
 function drawItem(it,t){
-  var bobY=it===held?0:Math.sin(t*.001*it.bobSpeed+it.phase)*9*it.z;
-  var x=it.x+(it===held?0:par.x*it.z*14);
-  var y=it.y+bobY+(it===held?0:par.y*it.z*10);
-  if(it===held&&performance.now()-shakeT<600)
-    x+=Math.sin((performance.now()-shakeT)*.06)*10;
-  var r=it.r*it.scale;
-  ctx.save();
-  ctx.translate(x,y);
-  ctx.rotate(it.tilt);
-  ctx.save();
-  ctx.translate(0,r*1.18);ctx.scale(1,.26);
-  var sg=ctx.createRadialGradient(0,0,0,0,0,r*.95);
-  sg.addColorStop(0,"rgba(0,0,0,.38)");sg.addColorStop(1,"rgba(0,0,0,0)");
-  ctx.fillStyle=sg;ctx.beginPath();ctx.arc(0,0,r*.95,0,Math.PI*2);ctx.fill();
+  var big=it===held,bob=Math.sin(t*.0018+it.phase)*(big?10:6);
+  var x=it.x,y=it.y+bob,r=it.r*it.scale;
+  if(big&&performance.now()-shakeT<600)x+=Math.sin((performance.now()-shakeT)*.06)*10;
+  var a=Math.sin(t*.0014+it.phase),yaw=a*(big?.75:.35),w=Math.cos(yaw),size=r*2.2;
+  ctx.save();ctx.translate(x,it.y+r*1.3);ctx.scale(1-bob*.006,.22);
+  ctx.fillStyle="rgba(0,0,0,.18)";
+  for(var k=1;k>.5;k-=.22){ctx.beginPath();ctx.arc(0,0,r*k,0,6.283);ctx.fill();}
   ctx.restore();
-  var g=ctx.createRadialGradient(-r*.38,-r*.42,r*.1,0,0,r*1.15);
-  g.addColorStop(0,"rgba(255,255,255,.96)");
-  g.addColorStop(.28,shade(it.d.c,1.35,.92));
-  g.addColorStop(.68,shade(it.d.c,1,.94));
-  g.addColorStop(1,shade(it.d.c,.55,.97));
-  ctx.shadowColor="rgba(0,0,0,.45)";ctx.shadowBlur=r*.35;ctx.shadowOffsetY=r*.16;
-  ctx.fillStyle=g;
-  ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
-  ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-  ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=Math.max(2,r*.045);
-  ctx.beginPath();ctx.arc(0,0,r*.93,Math.PI*.15,Math.PI*.85);ctx.stroke();
-  ctx.strokeStyle=shade(it.d.c,.5,.5);
-  ctx.beginPath();ctx.arc(0,0,r*.97,Math.PI*1.05,Math.PI*1.95);ctx.stroke();
-  ctx.font=Math.round(r*1.28)+"px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
-  ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.shadowColor="rgba(0,0,0,.4)";ctx.shadowBlur=r*.14;ctx.shadowOffsetY=r*.07;
-  ctx.fillText(it.d.e,0,r*.05);
-  ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-  ctx.save();
-  ctx.translate(-r*.36,-r*.48);ctx.rotate(-.6);ctx.scale(1,.42);
-  var hg=ctx.createRadialGradient(0,0,0,0,0,r*.42);
-  hg.addColorStop(0,"rgba(255,255,255,.95)");hg.addColorStop(1,"rgba(255,255,255,0)");
-  ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,r*.42,0,Math.PI*2);ctx.fill();
-  ctx.restore();
-  ctx.fillStyle="rgba(255,255,255,.85)";
-  ctx.beginPath();ctx.arc(r*.34,-r*.55,r*.07,0,Math.PI*2);ctx.fill();
-  if(it!==held){
-    var bx=r*.72,by=-r*.72,br=Math.max(11,r*.24);
-    ctx.fillStyle="#fff";ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=6;ctx.shadowOffsetY=2;
-    ctx.beginPath();ctx.arc(bx,by,br,0,Math.PI*2);ctx.fill();
-    ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-    ctx.fillStyle="#7b2cbf";ctx.font="700 "+Math.round(br*1.25)+"px Fredoka,sans-serif";
-    ctx.fillText("?",bx,by+1);
+  ctx.save();ctx.translate(x,y);ctx.rotate(it.tilt);
+  if(big){
+    var g=ctx.createRadialGradient(0,0,r*.2,0,0,r*1.6);
+    g.addColorStop(0,"rgba(255,255,255,.5)");g.addColorStop(.6,shade(it.d.c,1.2,.28));g.addColorStop(1,shade(it.d.c,1,0));
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r*1.6,0,6.283);ctx.fill();
+  }
+  ctx.transform(w,Math.sin(yaw)*.08,0,1,0,0);
+  if(it.ready){
+    var depth=Math.sin(yaw)*r*.2,n=big?8:3;
+    for(var i=n;i>0;i--)ctx.drawImage(it.side,-size/2-depth*i/n/w,-size/2,size,size);
+    ctx.drawImage(it.img,-size/2,-size/2,size,size);
+  }else{
+    ctx.font=Math.round(r*1.7)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillStyle="#fff";ctx.fillText(it.d.e,0,0);
   }
   ctx.restore();
-  if(dwell.item===it&&!held){
-    var p=Math.min(1,(performance.now()-dwell.since)/380);
-    ctx.strokeStyle="#ffd166";ctx.lineWidth=6;ctx.lineCap="round";
-    ctx.beginPath();ctx.arc(x,y,r*1.16,-Math.PI/2,-Math.PI/2+p*Math.PI*2);ctx.stroke();
+  if(big){
+    ctx.save();ctx.translate(x,y);ctx.fillStyle="#fff";
+    for(var s2=0;s2<4;s2++){
+      var tw=Math.max(0,Math.sin(t*.004+s2*1.7)),q=r*.13*tw,ang=s2*1.57+.6;
+      var px=Math.cos(ang)*r*1.15,py=Math.sin(ang)*r;
+      ctx.beginPath();ctx.moveTo(px,py-q);ctx.quadraticCurveTo(px,py,px+q,py);ctx.quadraticCurveTo(px,py,px,py+q);
+      ctx.quadraticCurveTo(px,py,px-q,py);ctx.quadraticCurveTo(px,py,px,py-q);ctx.fill();
+    }
+    ctx.restore();
   }
 }
 var HAND_LINKS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
@@ -761,6 +838,7 @@ function pillText(lines,cx,cy,maxW){
   });
   ctx.restore();
 }
+function bigH(){return Math.min(W*.27,H*.13);}
 function drawBanners(t){
   var topY=H>W?150:118;
   if(quizMode&&quizTarget&&!held){
@@ -771,28 +849,24 @@ function drawBanners(t){
     ],W/2,topY+34,W*.94);
   }
   if(held&&!revealed&&!quizMode){
-    var qs2=Math.min(64,Math.max(40,W*.07));
-    var pulse=1+Math.sin(t*.005)*.03;
-    pillText([
-      {text:"یہ کیا ہے؟",font:"700 "+Math.round(qs2*pulse)+"px 'Noto Nastaliq Urdu',serif",color:"#ffd166",h:qs2*1.85},
-      {text:"Ye kya hai?  ·  What is this?",font:"600 "+Math.round(qs2*.42)+"px Fredoka,sans-serif",color:"#e8ebff",h:qs2*.62}
-    ],W/2,topY+40,W*.94);
+    var qs2=Math.min(60,Math.max(34,W*.07));
+    pillText([{text:"؟ یہ کیا ہے؟".replace(/^؟ /,""),font:"700 "+qs2+"px 'Noto Nastaliq Urdu',serif",color:"#ffd166",h:qs2*1.9}],W/2,topY+30,W*.94);
   }
   if(held&&revealed){
-    var d=held.d;
-    var us=Math.min(72,Math.max(44,W*.075));
-    var by=Math.min(H-170,held.y+held.r*held.scale+118);
+    var d=held.d,us=Math.min(62,Math.max(32,Math.min(W*.08,H*.075)));
+    var ph=us*1.8+us*.9+us*.7+30;
     pillText([
-      {text:"ہاں! یہ "+d.ur+" ہے",font:"700 "+us+"px 'Noto Nastaliq Urdu',serif",color:"#ffd166",h:us*1.8},
-      {text:d.gu+"  ·  "+d.roman+"  ·  "+d.en,
-       font:"600 "+Math.round(us*.46)+"px Fredoka,'Noto Sans Gujarati',sans-serif",color:"#fff",h:us*.66}
-    ],W/2,by,W*.96);
+      {text:"یہ "+d.ur+" ہے",font:"700 "+us+"px 'Noto Nastaliq Urdu',serif",color:"#ffd166",h:us*1.8},
+      {text:d.gu,font:"700 "+Math.round(us*.7)+"px 'Noto Sans Gujarati',sans-serif",color:"#fff",h:us*.9},
+      {text:d.en,font:"600 "+Math.round(us*.55)+"px Fredoka,sans-serif",color:"#b8f2e6",h:us*.7}
+    ],W/2,H-dockH-ph/2-24,W*.96);
+    held.ty=Math.min(held.ty,Math.max(topY+bigH(),H-dockH-ph-24-bigH()));
   }
   ctx.save();
   ctx.font="600 15px Fredoka,sans-serif";ctx.textAlign="right";ctx.textBaseline="alphabetic";
   ctx.fillStyle="rgba(255,255,255,.75)";
   ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=5;
-  ctx.fillText("Created by Ujju Sir",W-14,W<640?H-146:H-84);
+  ctx.fillText("Created by Ujju Sir",W-14,H-dockH-8);
   ctx.restore();
   if(recorder&&recorder.state==="recording"){
     ctx.save();
@@ -806,6 +880,9 @@ function drawBanners(t){
 }
 
 /* ================= main loop ================= */
+var dockEl=document.getElementById("dock"),dockH=160;
+if(window.ResizeObserver)new ResizeObserver(function(){dockH=dockEl.offsetHeight;}).observe(dockEl);
+if(document.fonts){document.fonts.load("700 40px 'Noto Nastaliq Urdu'","سیب");document.fonts.load("700 30px 'Noto Sans Gujarati'","કેરી");}
 var lastT=performance.now();
 function frame(t){
   requestAnimationFrame(frame);
@@ -815,55 +892,26 @@ function frame(t){
   var fy=hand.seen?hand.y:(pointer.active?pointer.y:H/2);
   par.x+=(((fx/W)-.5)*2-par.x)*.04;
   par.y+=(((fy/H)-.5)*2-par.y)*.04;
-  if(started&&hand.seen&&!held){
-    if(hand.pinch){
-      var it=itemAt(hand.pinchX,hand.pinchY);
-      if(it)grab(it);
-      dwell.item=null;
-    }else{
-      var it2=itemAt(hand.x,hand.y);
-      if(it2){
-        if(dwell.item!==it2){dwell.item=it2;dwell.since=t;}
-        else if(t-dwell.since>380){grab(it2);dwell.item=null;}
-      }else dwell.item=null;
-    }
+  if(started&&quizMode&&hand.seen&&!held){
+    var it2=itemAt(hand.pinch?hand.pinchX:hand.x,hand.pinch?hand.pinchY:hand.y);
+    if(!it2)dwell.item=null;
+    else if(hand.pinch){grab(it2);dwell.item=null;}
+    else if(dwell.item!==it2){dwell.item=it2;dwell.since=t;}
+    else if(t-dwell.since>380){grab(it2);dwell.item=null;}
   }
-  if(held&&hand.seen&&!hand.pinch&&!revealed&&!quizMode&&hand.openSince&&
-     t-hand.openSince>2600&&Math.hypot(hand.x-held.x,hand.y-held.y)>held.r*2.2){
-    release(false);
-  }
-  var bigR=Math.min(W,H)*.20;
+  var bigR=Math.min(W*.27,H*.13);
   items.forEach(function(it){
-    var targetScale=1;
+    var target=1;
     if(it===held){
-      targetScale=Math.max(1.6,bigR/it.r);
-      var gx=it.x,gy=it.y;
-      if(hand.seen&&hand.pinch){gx=hand.pinchX;gy=hand.pinchY;}
-      else if(pointer.down){gx=pointer.x;gy=pointer.y;}
-      else{gx=W/2;gy=H*.46;}
+      target=bigR/it.r;
+      if(hand.seen&&hand.pinch&&Math.hypot(hand.pinchX-it.x,hand.pinchY-it.y)<bigR*1.6){it.tx=hand.pinchX;it.ty=hand.pinchY;}
+      else if(pointer.down){it.tx=pointer.x;it.ty=pointer.y;}
       var px=it.x;
-      it.x+=(gx-it.x)*Math.min(1,dt*9);
-      it.y+=(gy-it.y)*Math.min(1,dt*9);
-      it.tilt+=(((it.x-px)*.012)-it.tilt)*Math.min(1,dt*7);
-      it.tilt=Math.max(-.4,Math.min(.4,it.tilt));
-    }else if(it.returning){
-      var ax=(it.hx-it.x)*26,ay=(it.hy-it.y)*26;
-      it.vx=(it.vx+ax*dt)*Math.pow(.0018,dt);
-      it.vy=(it.vy+ay*dt)*Math.pow(.0018,dt);
-      it.x+=it.vx*dt;it.y+=it.vy*dt;
-      it.tilt*=.92;
-      if(Math.hypot(it.hx-it.x,it.hy-it.y)<2&&Math.hypot(it.vx,it.vy)<14){
-        it.returning=false;it.x=it.hx;it.y=it.hy;
-        burst(it.x,it.y+it.r*.8,8,[it.d.c,"#ffffff"],false);
-      }
-    }else{
-      it.x+=(it.hx-it.x)*Math.min(1,dt*3);
-      it.y+=(it.hy-it.y)*Math.min(1,dt*3);
-      it.tilt=Math.sin(t*.0009+it.phase)*.07;
-    }
+      it.x+=(it.tx-it.x)*Math.min(1,dt*9);it.y+=(it.ty-it.y)*Math.min(1,dt*9);
+      it.tilt=Math.max(-.3,Math.min(.3,(it.x-px)*.012));
+    }else{it.x=it.hx;it.y=it.hy;it.tilt=0;}
     if(it.pop>0)it.pop=Math.max(0,it.pop-dt*2.4);
-    var popScale=1+Math.sin(it.pop*Math.PI)*.22;
-    it.scale+=(targetScale*popScale-it.scale)*Math.min(1,dt*8);
+    it.scale+=(target*(1+Math.sin(it.pop*Math.PI)*.2)-it.scale)*Math.min(1,dt*8);
   });
   particles=particles.filter(function(p){
     p.life+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=520*dt;p.vx*=.985;
@@ -874,10 +922,8 @@ function frame(t){
     return c.life<c.ttl&&c.y<H+30;
   });
   drawBackground(t);
-  var sorted=items.slice().sort(function(a,b){
-    if(a===held)return 1;if(b===held)return -1;return a.z-b.z;
-  });
-  sorted.forEach(function(it){drawItem(it,t);});
+  if(quizMode)items.forEach(function(it){if(it!==held)drawItem(it,t);});
+  if(held)drawItem(held,t);
   drawHand();
   particles.forEach(function(p){
     ctx.globalAlpha=1-p.life/p.ttl;
