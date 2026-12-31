@@ -97,6 +97,19 @@
   button.active { background: linear-gradient(135deg,#b45309,#f59e0b); border-color: #fde68a; color: #1c1005; }
   button.active .urdu { color: #451a03; }
   button:disabled { opacity: .45; cursor: default; transform: none; }
+  #songbar {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center;
+    padding: 8px 12px; background: rgba(16,13,40,.92);
+    border-top: 1px solid rgba(251,191,36,.28); z-index: 5;
+  }
+  #songbar .song-title { font-weight: 800; font-size: 14px; color: #fde68a; }
+  #songbar button { min-height: 44px; padding: 4px 14px 7px; font-size: 14px; border-radius: 999px; }
+  #songbar button .urdu { font-size: 13.5px; line-height: 1.7; }
+  #songProgressWrap { flex: 1 1 140px; max-width: 320px; height: 12px; border-radius: 999px;
+    background: rgba(255,255,255,.1); overflow: hidden; border: 1px solid rgba(255,255,255,.16); }
+  #songProgress { height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg,#fbbf24,#f472b6,#34d399); transition: width .25s ease; }
+  #songProgressText { font-size: 13.5px; font-weight: 700; color: #dbe2ff; white-space: nowrap; }
   #watermark { align-self: center; font-size: 12.5px; font-weight: 600; letter-spacing: .06em;
     color: rgba(226,232,255,.55); padding: 0 6px; white-space: nowrap; }
 
@@ -171,6 +184,18 @@
     <div id="hint"><span class="urdu" dir="rtl" lang="ur">تاروں پر انگلی پھیریں، سُر بجے گا</span> · Sweep across the strings</div>
   </main>
 
+  <div id="songbar" aria-label="Song strings">
+    <span class="song-title"><span class="urdu" dir="rtl" lang="ur">گانے کے تار</span> Song Strings</span>
+    <button type="button" class="songBtn active" data-song="free"><span>Free Play</span></button>
+    <button type="button" class="songBtn" data-song="birthday"><span>🎂 Happy Birthday</span></button>
+    <button type="button" class="songBtn" data-song="twinkle"><span>⭐ Twinkle Twinkle</span></button>
+    <button type="button" class="songBtn" data-song="sargam"><span class="urdu" dir="rtl" lang="ur">سا رے گا ما</span><span>Sa Re Ga Ma</span></button>
+    <button type="button" id="btnPlaySong"><span class="urdu" dir="rtl" lang="ur">گانا سنائیں</span><span>▶ Play Song</span></button>
+    <button type="button" id="btnRestartSong"><span class="urdu" dir="rtl" lang="ur">دوبارہ شروع</span><span>↺ Restart</span></button>
+    <div id="songProgressWrap"><div id="songProgress"></div></div>
+    <span id="songProgressText">Free play</span>
+  </div>
+
   <nav id="controls" aria-label="Harp controls">
     <button id="btnCamera" type="button"><span class="urdu" dir="rtl" lang="ur">کیمرہ چلائیں</span><span>Camera</span></button>
     <button id="btnPreset" type="button"><span class="urdu" dir="rtl" lang="ur">تیار تار</span><span>Preset Strings</span></button>
@@ -228,6 +253,26 @@
     { name: "G6",  freq: 1567.98, color: "#fb7185" },
     { name: "A♭6", freq: 1661.22, color: "#c084fc" }
   ];
+  var NOTE_FREQ = { "G4":392.00,"A4":440.00,"B4":493.88,"C5":523.25,"D5":587.33,"E5":659.25,
+    "F5":698.46,"G5":783.99,"A5":880.00,"B5":987.77,"C6":1046.50 };
+  // each entry: [note, beats, syllable]
+  var SONGS = {
+    birthday: { title: "Happy Birthday", urdu: "سالگرہ مبارک", notes: [
+      ["G4",.75,"Hap-"],["G4",.25,"py"],["A4",1,"Birth-"],["G4",1,"day"],["C5",1,"to"],["B4",2,"you"],
+      ["G4",.75,"Hap-"],["G4",.25,"py"],["A4",1,"Birth-"],["G4",1,"day"],["D5",1,"to"],["C5",2,"you"],
+      ["G4",.75,"Hap-"],["G4",.25,"py"],["G5",1,"Birth-"],["E5",1,"day"],["C5",1,"dear"],["B4",1,"friend"],["A4",2,""],
+      ["F5",.75,"Hap-"],["F5",.25,"py"],["E5",1,"Birth-"],["C5",1,"day"],["D5",1,"to"],["C5",2,"you"] ] },
+    twinkle: { title: "Twinkle Twinkle", urdu: "ٹمٹماتا تارا", notes: [
+      ["C5",1,"Twin-"],["C5",1,"kle"],["G5",1,"twin-"],["G5",1,"kle"],["A5",1,"lit-"],["A5",1,"tle"],["G5",2,"star"],
+      ["F5",1,"How"],["F5",1,"I"],["E5",1,"won-"],["E5",1,"der"],["D5",1,"what"],["D5",1,"you"],["C5",2,"are"],
+      ["G5",1,"Up"],["G5",1,"a-"],["F5",1,"bove"],["F5",1,"the"],["E5",1,"world"],["E5",1,"so"],["D5",2,"high"],
+      ["G5",1,"Like"],["G5",1,"a"],["F5",1,"dia-"],["F5",1,"mond"],["E5",1,"in"],["E5",1,"the"],["D5",2,"sky"],
+      ["C5",1,"Twin-"],["C5",1,"kle"],["G5",1,"twin-"],["G5",1,"kle"],["A5",1,"lit-"],["A5",1,"tle"],["G5",2,"star"],
+      ["F5",1,"How"],["F5",1,"I"],["E5",1,"won-"],["E5",1,"der"],["D5",1,"what"],["D5",1,"you"],["C5",2,"are"] ] },
+    sargam: { title: "Sa Re Ga Ma", urdu: "سا رے گا ما پا دھا نی سا", notes: [
+      ["C5",1,"Sa"],["D5",1,"Re"],["E5",1,"Ga"],["F5",1,"Ma"],["G5",1,"Pa"],["A5",1,"Dha"],["B5",1,"Ni"],["C6",2,"Sa'"],
+      ["B5",1,"Ni"],["A5",1,"Dha"],["G5",1,"Pa"],["F5",1,"Ma"],["E5",1,"Ga"],["D5",1,"Re"],["C5",2,"Sa"] ] }
+  };
   var HAND_CONNECTIONS = [
     [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
     [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]
@@ -257,6 +302,9 @@
   var addMode = false, pendingPoint = null, mousePos = null;
   var cameraOn = false, cameraStarting = false, mpCamera = null, hands = null, sending = false;
   var started = false, flashTimer = null;
+  var songKey = null, songIndex = 0, songTimers = [], songAuto = false;
+  // two-fingertip string creation: idle -> touching (glowing point) -> stretching -> fixed string
+  var touchState = "idle", touchPoint = null, stretchTips = null, touchCooldownUntil = 0;
 
   function setStatus(text, cls) {
     statusText.textContent = text;
@@ -272,10 +320,82 @@
   }
 
   /* ---------------- strings ---------------- */
-  function makeString(x1, y1, x2, y2, noteIdx) {
+  function makeString(x1, y1, x2, y2, noteIdx, label, freq) {
     var note = SCALE[((noteIdx % SCALE.length) + SCALE.length) % SCALE.length];
-    return { x1: x1, y1: y1, x2: x2, y2: y2, note: note, vib: 0, vibT: 0, glow: 0, lastPlay: 0 };
+    if (freq) note = { name: label || note.name, freq: freq, color: note.color };
+    return { x1: x1, y1: y1, x2: x2, y2: y2, note: note, label: label || null,
+             songIdx: -1, played: false, vib: 0, vibT: 0, glow: 0, lastPlay: 0 };
   }
+
+  /* ---------------- song mode ---------------- */
+  function layoutSongStrings() {
+    var song = SONGS[songKey];
+    strings = [];
+    var n = song.notes.length;
+    for (var i = 0; i < n; i++) {
+      var x = n === 1 ? 0.5 : 0.045 + (0.91 * i) / (n - 1);
+      var nt = song.notes[i];
+      var s = makeString(x, 0.06, x, 0.94, i, nt[2] || nt[0], NOTE_FREQ[nt[0]]);
+      s.songIdx = i; s.beats = nt[1]; s.noteName = nt[0];
+      strings.push(s);
+    }
+    updateSongUI();
+  }
+  function updateSongUI() {
+    var bar = document.getElementById("songProgress");
+    var txt = document.getElementById("songProgressText");
+    document.querySelectorAll(".songBtn").forEach(function (b) {
+      b.classList.toggle("active", (b.dataset.song === (songKey || "free")));
+    });
+    if (!songKey) { bar.style.width = "0%"; txt.textContent = "Free play"; return; }
+    var total = SONGS[songKey].notes.length;
+    bar.style.width = Math.round(100 * songIndex / total) + "%";
+    txt.textContent = SONGS[songKey].title + " · " + songIndex + " / " + total +
+      (songIndex >= total ? " 🎉" : "");
+  }
+  function stopSongTimers() {
+    songTimers.forEach(clearTimeout); songTimers = []; songAuto = false;
+  }
+  function startSong(key) {
+    ensureAudio(); stopSongTimers(); setAddMode(false);
+    if (key === "free" || !SONGS[key]) {
+      songKey = null; songIndex = 0; presetStrings(); updateSongUI();
+      setHint("تاروں پر انگلی پھیریں، سُر بجے گا", "Sweep across the strings");
+      return;
+    }
+    songKey = key; songIndex = 0;
+    layoutSongStrings();
+    setHint("چمکتے ہوئے تار کو چھوئیں، گانا آگے بڑھے گا",
+            "Touch the glowing string — " + SONGS[key].title + ", left to right");
+  }
+  function restartSong() {
+    stopSongTimers();
+    if (!songKey) { presetStrings(); return; }
+    songIndex = 0;
+    strings.forEach(function (s) { s.played = false; s.glow = 0; });
+    updateSongUI();
+  }
+  function playSongDemo() {
+    ensureAudio();
+    if (!songKey) startSong("birthday");
+    stopSongTimers(); restartSong();
+    songAuto = true;
+    var beatMs = 460, t = 150;
+    strings.forEach(function (s) {
+      songTimers.push(setTimeout(function () {
+        songIndex = s.songIdx;
+        triggerString(s, (s.x1 + s.x2) / 2 * W, H * 0.5, 0.85);
+        s.played = true; songIndex = s.songIdx + 1; updateSongUI();
+      }, t));
+      t += (s.beats || 1) * beatMs;
+    });
+    songTimers.push(setTimeout(function () { songAuto = false; }, t + 300));
+  }
+  document.querySelectorAll(".songBtn").forEach(function (b) {
+    b.addEventListener("click", function () { startSong(b.dataset.song); });
+  });
+  document.getElementById("btnPlaySong").addEventListener("click", playSongDemo);
+  document.getElementById("btnRestartSong").addEventListener("click", function () { ensureAudio(); restartSong(); });
   function presetStrings() {
     strings = [];
     var n = 8;
@@ -362,7 +482,7 @@
     s.glow = 1;
     pluck(s.note.freq, velocity);
     spawnParticles(px, py, s.note.color);
-    noteFlash.textContent = s.note.name;
+    noteFlash.textContent = s.label || s.note.name;
     noteFlash.style.color = s.note.color;
     noteFlash.classList.add("show");
     if (flashTimer) clearTimeout(flashTimer);
@@ -418,7 +538,22 @@
           hit = { x: near.x, y: near.y };
         }
       }
-      if (hit) triggerString(s, hit.x, hit.y, velocity);
+      if (!hit) continue;
+      if (songKey && s.songIdx >= 0) {
+        if (s.songIdx === songIndex && !songAuto) {
+          triggerString(s, hit.x, hit.y, velocity);
+          s.played = true; songIndex++;
+          updateSongUI();
+          if (songIndex >= strings.length) {
+            setHint("گانا مکمل ہو گیا! 🎉 دوبارہ شروع دبائیں", "Song complete! Tap Restart to play again");
+            for (var k = 0; k < 5; k++) spawnParticles(W * (0.15 + 0.7 * Math.random()), H * (0.2 + 0.4 * Math.random()), SCALE[k % SCALE.length].color);
+          }
+          return; // one song note per sweep, so a fast swipe cannot skip ahead
+        }
+        s.glow = Math.max(s.glow, 0.25); // wrong string: gentle shimmer, no sound, song unbroken
+        continue;
+      }
+      triggerString(s, hit.x, hit.y, velocity);
     }
   }
 
@@ -443,17 +578,19 @@
     var nx = -dy / len, ny = dx / len;
     s.glow *= 0.94;
 
+    var isNext = songKey && s.songIdx === songIndex;
+    var pulse = isNext ? 0.5 + 0.5 * Math.sin(now / 160) : 0;
     ctx.save();
     // halo
-    ctx.strokeStyle = s.note.color;
-    ctx.globalAlpha = 0.16 + s.glow * 0.55;
+    ctx.strokeStyle = isNext ? "#fde68a" : s.note.color;
+    ctx.globalAlpha = (s.played && songKey ? 0.05 : 0.16) + s.glow * 0.55 + pulse * 0.5;
     ctx.lineWidth = 7 + s.glow * 10;
     ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(x1, y1);
     ctx.quadraticCurveTo(mx + nx * amp, my + ny * amp, x2, y2); ctx.stroke();
     // core
-    ctx.globalAlpha = 0.95;
-    ctx.lineWidth = 2.4 + s.glow * 1.6;
+    ctx.globalAlpha = s.played && songKey ? 0.35 : 0.95;
+    ctx.lineWidth = 2.4 + s.glow * 1.6 + pulse * 2.2;
     ctx.shadowColor = s.note.color;
     ctx.shadowBlur = 8 + s.glow * 26;
     ctx.beginPath(); ctx.moveTo(x1, y1);
@@ -471,9 +608,9 @@
 
     // note label near the lower anchor
     ctx.save();
-    ctx.font = "700 15px Outfit, sans-serif";
+    ctx.font = (isNext ? "800 18px" : "700 15px") + " Outfit, sans-serif";
     ctx.textAlign = "center";
-    var label = s.note.name;
+    var label = s.label || s.note.name;
     var tw = ctx.measureText(label).width + 16;
     var lx = Math.max(tw / 2 + 2, Math.min(W - tw / 2 - 2, x2));
     var ly = Math.max(24, Math.min(H - 12, y2 - 30));
@@ -486,6 +623,16 @@
     ctx.fillStyle = "#fff";
     ctx.fillText(label, lx, ly + 1);
     ctx.restore();
+    if (isNext) {
+      ctx.save();
+      ctx.fillStyle = "#fde68a";
+      ctx.shadowColor = "rgba(251,191,36,1)"; ctx.shadowBlur = 14;
+      var ax = (x1 + x2) / 2, ay = Math.min(y1, y2) + 26 + pulse * 8;
+      ctx.beginPath();
+      ctx.moveTo(ax - 11, ay); ctx.lineTo(ax + 11, ay); ctx.lineTo(ax, ay + 16);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
   }
 
   function drawHands() {
@@ -553,6 +700,7 @@
     }
 
     drawHands();
+    drawTouchGesture(now);
 
     // particles
     particles = particles.filter(function (p) { return p.life > 0; });
@@ -598,11 +746,19 @@
     }
     downPointers[e.pointerId] = true;
     pointers["ptr" + e.pointerId] = { x: p.x, y: p.y, t: performance.now() };
-    // a tap right on a string plucks it too
+    // a tap right on a string plucks it too (in song mode, only the next string)
     for (var i = 0; i < strings.length; i++) {
       var s2 = strings[i];
       var near = distToSegment(p, { x: s2.x1 * W, y: s2.y1 * H }, { x: s2.x2 * W, y: s2.y2 * H });
-      if (near.dist < 26) triggerString(s2, near.x, near.y, 0.75);
+      if (near.dist < 26) {
+        if (songKey && s2.songIdx >= 0) {
+          if (s2.songIdx === songIndex && !songAuto) {
+            triggerString(s2, near.x, near.y, 0.8);
+            s2.played = true; songIndex++; updateSongUI();
+          } else s2.glow = Math.max(s2.glow, 0.3);
+        } else triggerString(s2, near.x, near.y, 0.75);
+        break;
+      }
     }
   });
   canvas.addEventListener("pointermove", function (e) {
@@ -645,16 +801,17 @@
   }
   btnAdd.addEventListener("click", function () { ensureAudio(); setAddMode(!addMode); });
   document.getElementById("btnPreset").addEventListener("click", function () {
-    ensureAudio(); presetStrings(); setAddMode(false);
+    ensureAudio(); stopSongTimers(); songKey = null; songIndex = 0; presetStrings(); updateSongUI(); setAddMode(false);
     setStatus(cameraOn ? "Camera live · کیمرہ چل رہا ہے" : "Mouse & Touch · ماؤس / انگلی", cameraOn ? "live" : "");
     demoArpeggio(0.35);
   });
   document.getElementById("btnClear").addEventListener("click", function () {
-    strings = []; setAddMode(false);
+    stopSongTimers(); songKey = null; songIndex = 0; strings = []; updateSongUI(); setAddMode(false);
     setHint("سب تار مٹ گئے — نئے بنائیں", "All cleared — add your own strings");
   });
   document.getElementById("btnDemo").addEventListener("click", function () {
     ensureAudio();
+    if (songKey) { playSongDemo(); return; }
     if (!strings.length) presetStrings();
     demoArpeggio(0.8);
   });
@@ -681,6 +838,76 @@
 
   /* ---------------- camera + MediaPipe Hands ---------------- */
   var fingertipPrev = {};   // "hand-tip" -> {x,y,t}
+
+  // Uzair's gesture: bring two index fingertips together in the air -> a glowing
+  // point forms; pull hands apart -> string stretches between fingertips; pull
+  // far enough (or a hand leaves) -> string stays fixed and becomes playable.
+  function updateTwoFingerGesture(now) {
+    if (handsLandmarks.length < 2) {
+      if (touchState === "stretching" && stretchTips) finalizeTouchString();
+      touchState = "idle"; touchPoint = null;
+      return;
+    }
+    var a = handsLandmarks[0][8], b = handsLandmarks[1][8]; // index fingertips
+    if (!a || !b) return;
+    var dist = Math.hypot(a.x - b.x, a.y - b.y);
+    var touchDist = Math.max(48, Math.min(W, H) * 0.09);
+    var fixDist = Math.max(230, W * 0.34);
+    var mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    if (touchState === "idle") {
+      if (dist < touchDist && now > touchCooldownUntil) {
+        touchState = "touching"; touchPoint = mid;
+        spawnParticles(mid.x, mid.y, "#fde68a");
+        setHint("اب ہاتھ الگ کریں، تار کھنچے گا", "Now pull your hands apart — the string stretches");
+      }
+    } else if (touchState === "touching") {
+      touchPoint = mid;
+      if (dist > touchDist * 1.7) { touchState = "stretching"; stretchTips = { a: a, b: b }; }
+    } else if (touchState === "stretching") {
+      stretchTips = { a: a, b: b };
+      if (dist >= fixDist) finalizeTouchString();
+    }
+  }
+  function finalizeTouchString() {
+    if (!stretchTips) { touchState = "idle"; return; }
+    var a = stretchTips.a, b = stretchTips.b;
+    if (Math.hypot(a.x - b.x, a.y - b.y) > 90) {
+      var s = makeString(a.x / W, a.y / H, b.x / W, b.y / H, strings.length);
+      strings.push(s);
+      triggerString(s, (a.x + b.x) / 2, (a.y + b.y) / 2, 0.9);
+      spawnParticles(a.x, a.y, s.note.color);
+      spawnParticles(b.x, b.y, s.note.color);
+      setHint("تار بن گیا! دونوں انگلیاں ملا کر پھر الگ کریں تو نیا تار بنے گا",
+              "String made! Touch fingertips, pull apart to make another");
+    }
+    touchState = "idle"; touchPoint = null; stretchTips = null;
+    touchCooldownUntil = performance.now() + 1400; // debounce: one touch = one string
+  }
+  function drawTouchGesture(now) {
+    if (touchState === "touching" && touchPoint) {
+      var r = 13 + 5 * Math.sin(now / 110);
+      ctx.save();
+      ctx.fillStyle = "#fde68a"; ctx.shadowColor = "rgba(251,191,36,1)"; ctx.shadowBlur = 34;
+      ctx.beginPath(); ctx.arc(touchPoint.x, touchPoint.y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff7ed";
+      ctx.beginPath(); ctx.arc(touchPoint.x, touchPoint.y, r * 0.45, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (touchState === "stretching" && stretchTips) {
+      var a = stretchTips.a, b = stretchTips.b;
+      var note = SCALE[strings.length % SCALE.length];
+      ctx.save();
+      ctx.strokeStyle = note.color; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+      ctx.setLineDash([10, 6]); ctx.shadowColor = note.color; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#fde68a"; ctx.shadowColor = "rgba(251,191,36,1)"; ctx.shadowBlur = 16;
+      [a, b].forEach(function (p) { ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, Math.PI * 2); ctx.fill(); });
+      ctx.font = "800 17px Outfit, sans-serif"; ctx.textAlign = "center";
+      ctx.fillStyle = "#fff";
+      ctx.fillText(note.name, (a.x + b.x) / 2, (a.y + b.y) / 2 - 16);
+      ctx.restore();
+    }
+  }
   function onHandResults(results) {
     handsLandmarks = [];
     var seen = {};
@@ -697,7 +924,8 @@
           var cur = lm[tipIdx];
           var prev = fingertipPrev[id];
           var now = performance.now();
-          if (prev && now - prev.t < 250) sweep(prev, cur, now - prev.t);
+          var gesturing = touchState !== "idle" && tipIdx === 8;
+          if (prev && now - prev.t < 250 && !gesturing) sweep(prev, cur, now - prev.t);
           fingertipPrev[id] = { x: cur.x, y: cur.y, t: now };
         }
       }
@@ -708,6 +936,7 @@
     Object.keys(fingertipPrev).forEach(function (id) {
       if (!seen[id]) delete fingertipPrev[id];
     });
+    updateTwoFingerGesture(performance.now());
   }
 
   function cameraErrorMessage(err) {
@@ -781,7 +1010,8 @@
         overlay.classList.add("hidden");
         started = true;
         setStatus("Show your hand · ہاتھ دکھائیں", "warn");
-        setHint("ہاتھ اٹھائیں اور انگلی تاروں پر پھیریں", "Raise your hand, sweep fingertips across strings");
+        setHint("دونوں انگلیاں ملائیں، پھر الگ کریں — تار بنے گا",
+                "Touch fingertips, pull apart to make a string");
         resize();
       };
       var fail = function (err) {
