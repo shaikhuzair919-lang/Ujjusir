@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Air Learning 3D — Created by Ujju Sir</title>
+
+  <!-- Fonts: Urdu Nastaliq, Gujarati, Clean Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Noto+Sans+Gujarati:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Three.js (Lightweight & Fast on Mobile) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <!-- Optional MediaPipe Hands for Air Hand-Grab -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --glass-bg: rgba(15, 23, 42, 0.58);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --gold: #fbbf24;
+      --text: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090d16;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      color: var(--text);
+      touch-action: none;
+    }
+
+    /* Fullscreen Camera + 3D Stage */
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #1e293b 0%, #090d16 100%);
+    }
+
+    #cameraVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1); /* Mirrored for front camera */
+      z-index: 1;
+    }
+
+    #cameraVideo.back-cam {
+      transform: scaleX(1);
+    }
+
+    #threeCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      touch-action: none;
+    }
+
+    /* Hand Tracking Indicator */
+    #handCursor {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 3px solid rgba(56, 189, 248, 0.9);
+      background: rgba(56, 189, 248, 0.18);
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.6);
+      transform: translate(-50%, -50%) scale(0.9);
+      pointer-events: none;
+      z-index: 4;
+      display: none;
+      transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    #handCursor.pinching {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.35);
+      box-shadow: 0 0 28px rgba(34, 197, 94, 0.85);
+      transform: translate(-50%, -50%) scale(0.68);
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .brand-badge {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    .top-controls {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 38px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: transform 0.14s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    .icon-btn.active {
+      background: rgba(34, 197, 94, 0.85);
+      border-color: rgba(255, 255, 255, 0.6);
+    }
+
+    .icon-btn.recording {
+      background: rgba(239, 68, 68, 0.92);
+      border-color: #fecaca;
+      animation: pulseRec 1.2s infinite;
+    }
+
+    @keyframes pulseRec {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+
+    /* Prompt / Reveal Card above Bottom Tray */
+    .reveal-zone {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 158px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .status-pill {
+      display: none;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      font-size: 12px;
+      font-weight: 600;
+      color: #bae6fd;
+      backdrop-filter: blur(10px);
+    }
+
+    .status-pill.show {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-box {
+      pointer-events: auto;
+      width: min(94vw, 420px);
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.74);
+      border: 1.5px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 10px 16px 12px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+    }
+
+    .card-box.revealed {
+      border-color: rgba(34, 197, 94, 0.8);
+      background: rgba(10, 28, 22, 0.82);
+    }
+
+    .mystery-text {
+      font-family: 'Jameel Noori Nastaliq', 'Noto Nastaliq Urdu', serif;
+      direction: rtl;
+      font-size: 26px;
+      line-height: 2.05;
+      color: #fde047;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .trilingual-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .card-box.revealed .mystery-text {
+      display: none;
+    }
+
+    .card-box.revealed .trilingual-wrap {
+      display: flex;
+      animation: popUp 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popUp {
+      from { opacity: 0; transform: translateY(8px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .name-urdu {
+      font-family: 'Jameel Noori Nastaliq', 'Noto Nastaliq Urdu', serif;
+      direction: rtl;
+      font-size: 30px;
+      line-height: 1.95;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .name-sub-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: -2px;
+    }
+
+    .name-guj {
+      font-family: 'Noto Sans Gujarati', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fde047;
+    }
+
+    .name-sep {
+      color: rgba(255, 255, 255, 0.4);
+      font-weight: 700;
+    }
+
+    .name-eng {
+      font-size: 17px;
+      font-weight: 800;
+      color: #7dd3fc;
+      letter-spacing: 0.3px;
+    }
+
+    .action-row {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: transform 0.14s ease, background 0.2s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.94);
+    }
+
+    .action-btn.mic-on {
+      background: rgba(14, 165, 233, 0.9);
+      border-color: #bae6fd;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
+    }
+
+    .action-btn.reveal-btn {
+      background: rgba(245, 158, 11, 0.85);
+      border-color: #fde68a;
+      color: #0f172a;
+    }
+
+    /* Bottom Tray */
+    .bottom-tray {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(9, 13, 22, 0.92) 70%, rgba(9, 13, 22, 0));
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cat-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .cat-tab {
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(30, 41, 59, 0.65);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .cat-tab.active {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: #ffffff;
+    }
+
+    .items-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 4px 4px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      justify-content: safe center;
+    }
+
+    .items-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .item-chip {
+      flex: 0 0 auto;
+      min-width: 68px;
+      padding: 8px 10px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      background: rgba(30, 41, 59, 0.72);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .item-chip:active {
+      transform: scale(0.92);
+    }
+
+    .item-chip.selected {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.28);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .item-emoji {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .item-hint {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Offscreen Recording Canvas */
+    #recordCanvas {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <video id="cameraVideo" autoplay playsinline muted></video>
+    <canvas id="threeCanvas"></canvas>
+    <div id="handCursor"></div>
+  </div>
+
+  <!-- Top Controls -->
+  <div class="top-bar">
+    <div class="brand-badge">
+      <span class="brand-dot"></span>
+      <span>Created by Ujju Sir</span>
+    </div>
+
+    <div class="top-controls">
+      <button class="icon-btn" id="btnHand" title="Haath se pakadna">✋ Hand</button>
+      <button class="icon-btn" id="btnFlip" title="Camera badlo">🔄 Cam</button>
+      <button class="icon-btn" id="btnRecord" title="Video + Awaaz Record">⏺️ Rec</button>
+    </div>
+  </div>
+
+  <div id="toast">Ready!</div>
+
+  <!-- Mystery / Trilingual Name Card + Voice/Reveal Controls -->
+  <div class="reveal-zone">
+    <div class="status-pill" id="voiceStatus">🎙️ Sun raha hoon... Boliye "Ye seb hai"</div>
+
+    <div class="card-box" id="nameCard">
+      <div class="mystery-text">یہ کیا ہے؟</div>
+      <div class="trilingual-wrap">
+        <div class="name-urdu" id="txtUrdu">سیب</div>
+        <div class="name-sub-row">
+          <span class="name-guj" id="txtGuj">સફરજન</span>
+          <span class="name-sep">•</span>
+          <span class="name-eng" id="txtEng">Apple</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="action-btn" id="btnMic">🎙️ Bolo (Voice)</button>
+      <button class="action-btn reveal-btn" id="btnReveal">👁️ Naam Dikhao</button>
+    </div>
+  </div>
+
+  <!-- Bottom Selection Tray -->
+  <div class="bottom-tray">
+    <div class="cat-tabs">
+      <button class="cat-tab active" data-cat="fruits">🍎 Phal</button>
+      <button class="cat-tab" data-cat="vegetables">🥕 Sabziyan</button>
+      <button class="cat-tab" data-cat="animals">🦁 Janwar</button>
+    </div>
+    <div class="items-strip" id="itemsStrip"></div>
+  </div>
+
+  <canvas id="recordCanvas"></canvas>
+
+  <script>
+    /* ============================================================
+       1. DATA CATALOG (Urdu Nastaliq + Gujarati + English + Voice Keywords)
+       ============================================================ */
+    const ITEMS = [
+      // FRUITS
+      {
+        id: 'apple', cat: 'fruits', emoji: '🍎', short: 'Phal 1',
+        urdu: 'سیب', guj: 'સફરજન', eng: 'Apple',
+        keywords: ['seb', 'seva', 'save', 'apple', 'safarjan', 'सेब', 'सेव', 'سیب', 'સફરજન', 'एप्पल']
+      },
+      {
+        id: 'mango', cat: 'fruits', emoji: '🥭', short: 'Phal 2',
+        urdu: 'آم', guj: 'કેરી', eng: 'Mango',
+        keywords: ['aam', 'am', 'mango', 'keri', 'आम', 'آم', 'કેરી', 'मैंगो']
+      },
+      {
+        id: 'banana', cat: 'fruits', emoji: '🍌', short: 'Phal 3',
+        urdu: 'کیلا', guj: 'કેળું', eng: 'Banana',
+        keywords: ['kela', 'kele', 'banana', 'kelu', 'केला', 'केले', 'کیلا', 'કેળું', 'बनाना']
+      },
+      {
+        id: 'orange', cat: 'fruits', emoji: '🍊', short: 'Phal 4',
+        urdu: 'سنترا', guj: 'સંતરું', eng: 'Orange',
+        keywords: ['santra', 'santara', 'narangi', 'orange', 'संतरा', 'नारंगी', 'سنترا', 'સંતરું', 'ऑरेंज']
+      },
+      {
+        id: 'grapes', cat: 'fruits', emoji: '🍇', short: 'Phal 5',
+        urdu: 'انگور', guj: 'દ્રાક્ષ', eng: 'Grapes',
+        keywords: ['angoor', 'angur', 'grapes', 'grape', 'draksh', 'अंगूर', 'انگور', 'દ્રાક્ષ', 'ग्रेप्स']
+      },
+
+      // VEGETABLES
+      {
+        id: 'tomato', cat: 'vegetables', emoji: '🍅', short: 'Sabzi 1',
+        urdu: 'ٹماٹر', guj: 'ટામેટું', eng: 'Tomato',
+        keywords: ['tamatar', 'tomato', 'tametu', 'टमाटर', 'ٹماٹر', 'ટામેટું', 'टोमेटो']
+      },
+      {
+        id: 'carrot', cat: 'vegetables', emoji: '🥕', short: 'Sabzi 2',
+        urdu: 'گاجر', guj: 'ગાજર', eng: 'Carrot',
+        keywords: ['gajar', 'carrot', 'गाजर', 'گاجر', 'ગાજર', 'कैरेट']
+      },
+      {
+        id: 'brinjal', cat: 'vegetables', emoji: '🍆', short: 'Sabzi 3',
+        urdu: 'بینگن', guj: 'રીંગણ', eng: 'Brinjal',
+        keywords: ['baingan', 'baigan', 'brinjal', 'eggplant', 'ringan', 'बैंगन', 'बैगन', 'بینگن', 'રીંગણ']
+      },
+      {
+        id: 'potato', cat: 'vegetables', emoji: '🥔', short: 'Sabzi 4',
+        urdu: 'آلو', guj: 'બટાકા', eng: 'Potato',
+        keywords: ['aalu', 'alu', 'aloo', 'potato', 'bataka', 'आलू', 'آلو', 'બટાકા', 'पोटैटो']
+      },
+      {
+        id: 'chilli', cat: 'vegetables', emoji: '🌶️', short: 'Sabzi 5',
+        urdu: 'مرچ', guj: 'મરચું', eng: 'Chilli',
+        keywords: ['mirch', 'mirchi', 'chilli', 'chili', 'marchu', 'मिर्च', 'मिर्ची', 'مرچ', 'મરચું']
+      },
+
+      // ANIMALS
+      {
+        id: 'cat', cat: 'animals', emoji: '🐱', short: 'Janwar 1',
+        urdu: 'بلی', guj: 'બિલાડી', eng: 'Cat',
+        keywords: ['billi', 'bili', 'cat', 'biladi', 'बिल्ली', 'بلی', 'બિલાડી', 'कैट']
+      },
+      {
+        id: 'lion', cat: 'animals', emoji: '🦁', short: 'Janwar 2',
+        urdu: 'شیر', guj: 'સિંહ', eng: 'Lion',
+        keywords: ['sher', 'lion', 'sinh', 'singh', 'शेर', 'شیر', 'સિંહ', 'लायन']
+      },
+      {
+        id: 'elephant', cat: 'animals', emoji: '🐘', short: 'Janwar 3',
+        urdu: 'ہاتھی', guj: 'હાથી', eng: 'Elephant',
+        keywords: ['hathi', 'haathi', 'elephant', 'हाथी', 'ہاتھی', 'હાથી', 'एलीफेंट']
+      },
+      {
+        id: 'rabbit', cat: 'animals', emoji: '🐰', short: 'Janwar 4',
+        urdu: 'خرگوش', guj: 'સસલું', eng: 'Rabbit',
+        keywords: ['khargosh', 'rabbit', 'bunny', 'saslu', 'खरगोश', 'خرگوش', 'સસલું', 'रैबिट']
+      },
+      {
+        id: 'fish', cat: 'animals', emoji: '🐟', short: 'Janwar 5',
+        urdu: 'مچھلی', guj: 'માછલી', eng: 'Fish',
+        keywords: ['machhli', 'machli', 'fish', 'machhali', 'मछली', 'مچھلی', 'માછલી', 'फिश']
+      }
+    ];
+
+    /* ============================================================
+       2. STATE & DOM ELEMENTS
+       ============================================================ */
+    let currentCat = 'fruits';
+    let currentItem = ITEMS[0];
+    let isRevealed = false;
+    let facingMode = 'user';
+    let cameraStream = null;
+
+    // 3D Transform State (for floating pop-in, drag, pinch, hand grab)
+    let targetPos = new THREE.Vector3(0, 0.35, 0);
+    let currentPos = new THREE.Vector3(0, 0.35, 0);
+    let baseScale = 1.0;
+    let popScale = 0.05;
+    let userScale = 1.0;
+    let manualRotY = 0;
+    let manualRotX = 0;
+
+    const videoEl = document.getElementById('cameraVideo');
+    const threeCanvas = document.getElementById('threeCanvas');
+    const handCursor = document.getElementById('handCursor');
+    const itemsStrip = document.getElementById('itemsStrip');
+    const nameCard = document.getElementById('nameCard');
+    const txtUrdu = document.getElementById('txtUrdu');
+    const txtGuj = document.getElementById('txtGuj');
+    const txtEng = document.getElementById('txtEng');
+    const voiceStatus = document.getElementById('voiceStatus');
+    const btnMic = document.getElementById('btnMic');
+    const btnReveal = document.getElementById('btnReveal');
+    const btnHand = document.getElementById('btnHand');
+    const btnFlip = document.getElementById('btnFlip');
+    const btnRecord = document.getElementById('btnRecord');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg, ms = 2200) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(() => toastEl.classList.remove('show'), ms);
+    }
+
+    // Subtle chime when voice matches
+    function playSuccessChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.001, now + i * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.07 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.3);
+        });
+      } catch (e) {}
+    }
+
+    /* ============================================================
+       3. CAMERA SETUP
+       ============================================================ */
+    async function startCamera() {
+      try {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(t => t.stop());
+        }
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: facingMode,
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+        videoEl.srcObject = cameraStream;
+        videoEl.classList.toggle('back-cam', facingMode === 'environment');
+        await videoEl.play();
+      } catch (err) {
+        showToast('Camera permission allow karein', 3000);
+      }
+    }
+
+    btnFlip.addEventListener('click', () => {
+      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      startCamera();
+      showToast(facingMode === 'user' ? 'Front Camera' : 'Back Camera');
+    });
+
+    /* ============================================================
+       4. THREE.JS 3D SCENE (Lighting, Gloss, Shadows, Models)
+       ============================================================ */
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0.3, 6.2);
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas: threeCanvas,
+      alpha: true,
+      antialias: true,
+      preserveDrawingBuffer: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    // Rich Studio Lighting for realistic 3D shine ("chamak")
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.05);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.9);
+    keyLight.position.set(3.5, 5.5, 4.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 512;
+    keyLight.shadow.mapSize.height = 512;
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 15;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0x7dd3fc, 1.4, 15);
+    rimLight.position.set(-4, 2.5, -2.5);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.PointLight(0xfde68a, 0.8, 12);
+    fillLight.position.set(2.5, -2.5, 3);
+    scene.add(fillLight);
+
+    // Master Pivot Group (moves with drag/hand)
+    const objectHolder = new THREE.Group();
+    scene.add(objectHolder);
+
+    // Soft floating shadow disc right underneath the 3D object ("saaya")
+    function createShadowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(64, 64, 6, 64, 64, 60);
+      grad.addColorStop(0, 'rgba(0, 0, 0, 0.52)');
+      grad.addColorStop(0.55, 'rgba(0, 0, 0, 0.22)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.3, 2.3),
+      new THREE.MeshBasicMaterial({
+        map: createShadowTexture(),
+        transparent: true,
+        depthWrite: false
+      })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = -1.35;
+    objectHolder.add(shadowPlane);
+
+    let activeModelGroup = null;
+
+    // Reusable Glossy PBR Material helper
+    function glossMat(color, roughness = 0.24, clearcoat = 0.7, metalness = 0.04) {
+      return new THREE.MeshPhysicalMaterial({
+        color,
+        roughness,
+        metalness,
+        clearcoat,
+        clearcoatRoughness: 0.16
+      });
+    }
+
+    function matteMat(color, roughness = 0.65) {
+      return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });
+    }
+
+    function enableShadows(group) {
+      group.traverse(obj => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      return group;
+    }
+
+    function createLeaf(color = 0x22c55e) {
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+      shape.quadraticCurveTo(0.28, 0.24, 0, 0.62);
+      shape.quadraticCurveTo(-0.28, 0.24, 0, 0);
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2 });
+      const mesh = new THREE.Mesh(geo, glossMat(color, 0.35, 0.35));
+      mesh.rotation.z = -0.65;
+      mesh.rotation.x = 0.3;
+      return mesh;
+    }
+
+    /* ---------- PROCEDURAL 3D MODELS ---------- */
+    function build3DModel(id) {
+      const g = new THREE.Group();
+
+      if (id === 'apple') {
+        // Lathe sculpted apple profile
+        const pts = [];
+        for (let i = 0; i <= 20; i++) {
+          const t = i / 20;
+          const angle = t * Math.PI;
+          let r = Math.sin(angle) * 0.95;
+          if (t < 0.2) r *= 0.85;
+          if (t > 0.78) r *= 0.88;
+          const y = -Math.cos(angle) * 0.92 + (t < 0.15 || t > 0.85 ? (t < 0.5 ? 0.16 : -0.18) : 0);
+          pts.push(new THREE.Vector2(Math.max(0.01, r), y));
+        }
+        const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 36), glossMat(0xdc2626, 0.18, 0.95));
+        g.add(body);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.42, 12), matteMat(0x5c3a21, 0.8));
+        stem.position.set(0.03, 0.9, 0);
+        stem.rotation.z = -0.18;
+        g.add(stem);
+        const leaf = createLeaf(0x16a34a);
+        leaf.position.set(0.05, 0.88, 0.02);
+        g.add(leaf);
+      }
+
+      else if (id === 'mango') {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.9, 32, 24), glossMat(0xf59e0b, 0.2, 0.85));
+        body.scale.set(0.84, 1.18, 0.76);
+        body.rotation.z = 0.22;
+        g.add(body);
+        // Subtle reddish blush on top-side
+        const blush = new THREE.Mesh(new THREE.SphereGeometry(0.68, 24, 18), glossMat(0xea580c, 0.28, 0.6));
+        blush.position.set(-0.18, 0.32, 0.18);
+        blush.scale.set(0.82, 0.9, 0.72);
+        g.add(blush);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.3, 10), matteMat(0x4d3319));
+        stem.position.set(-0.22, 1.05, 0);
+        stem.rotation.z = 0.25;
+        g.add(stem);
+        const leaf = createLeaf(0x15803d);
+        leaf.position.set(-0.15, 0.98, 0.05);
+        leaf.scale.set(1.15, 1.25, 1);
+        g.add(leaf);
+      }
+
+      else if (id === 'banana') {
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.75, 0.75, 0),
+          new THREE.Vector3(-0.25, 0.05, 0),
+          new THREE.Vector3(0.35, -0.45, 0),
+          new THREE.Vector3(0.9, -0.4, 0)
+        ]);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.26, 16, false), glossMat(0xfacc15, 0.28, 0.65));
+        g.add(tube);
+        const tip1 = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.35, 14), matteMat(0x713f12, 0.75));
+        tip1.position.set(-0.84, 0.88, 0);
+        tip1.rotation.z = 0.62;
+        g.add(tip1);
+        const tip2 = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.28, 14), glossMat(0xca8a04, 0.4, 0.4));
+        tip2.position.set(1.02, -0.37, 0);
+        tip2.rotation.z = -1.45;
+        g.add(tip2);
+      }
+
+      else if (id === 'orange') {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.94, 36, 28), glossMat(0xf97316, 0.34, 0.6));
+        body.scale.set(1.02, 0.95, 1.02);
+        g.add(body);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.08, 6), matteMat(0x15803d));
+        cap.position.y = 0.9;
+        g.add(cap);
+        const leaf = createLeaf(0x22c55e);
+        leaf.position.set(0.05, 0.92, 0);
+        leaf.scale.set(0.95, 0.95, 0.95);
+        g.add(leaf);
+      }
+
+      else if (id === 'grapes') {
+        const grapeMat = glossMat(0x7e22ce, 0.16, 0.92);
+        const layers = [
+          { y: 0.55, r: 0.42, n: 6 },
+          { y: 0.2, r: 0.36, n: 6 },
+          { y: -0.15, r: 0.25, n: 5 },
+          { y: -0.48, r: 0.14, n: 3 },
+          { y: -0.76, r: 0.0, n: 1 }
+        ];
+        const geo = new THREE.SphereGeometry(0.23, 18, 14);
+        layers.forEach((L, li) => {
+          for (let i = 0; i < L.n; i++) {
+            const a = (i / L.n) * Math.PI * 2 + li * 0.4;
+            const m = new THREE.Mesh(geo, grapeMat);
+            m.position.set(Math.cos(a) * L.r, L.y, Math.sin(a) * L.r);
+            g.add(m);
+          }
+        });
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.5, 10), matteMat(0x5c3a21));
+        stem.position.y = 0.92;
+        g.add(stem);
+        const leaf = createLeaf(0x16a34a);
+        leaf.position.set(0.06, 0.88, 0.05);
+        g.add(leaf);
+      }
+
+      else if (id === 'tomato') {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.92, 32, 24), glossMat(0xef4444, 0.15, 0.95));
+        body.scale.set(1.06, 0.84, 1.06);
+        g.add(body);
+        const calyxMat = matteMat(0x15803d, 0.5);
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          const sep = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 6), calyxMat);
+          sep.position.set(Math.cos(a) * 0.2, 0.78, Math.sin(a) * 0.2);
+          sep.rotation.z = -Math.cos(a) * 1.15;
+          sep.rotation.x = Math.sin(a) * 1.15;
+          g.add(sep);
+        }
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.28, 8), calyxMat);
+        stem.position.y = 0.92;
+        g.add(stem);
+      }
+
+      else if (id === 'carrot') {
+        const body = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.8, 24), glossMat(0xf97316, 0.35, 0.45));
+        body.rotation.x = Math.PI;
+        body.position.y = -0.1;
+        g.add(body);
+        const topCap = new THREE.Mesh(new THREE.SphereGeometry(0.41, 20, 14), glossMat(0xf97316, 0.35, 0.45));
+        topCap.scale.set(1, 0.45, 1);
+        topCap.position.y = 0.78;
+        g.add(topCap);
+        for (let i = 0; i < 5; i++) {
+          const leaf = createLeaf(0x16a34a);
+          leaf.position.y = 0.86;
+          leaf.rotation.y = (i / 5) * Math.PI * 2;
+          leaf.rotation.z = -0.35;
+          leaf.scale.set(0.85, 1.05, 0.85);
+          g.add(leaf);
+        }
+      }
+
+      else if (id === 'brinjal') {
+        const pts = [
+          new THREE.Vector2(0.01, -1.0),
+          new THREE.Vector2(0.55, -0.82),
+          new THREE.Vector2(0.72, -0.35),
+          new THREE.Vector2(0.58, 0.25),
+          new THREE.Vector2(0.4, 0.75),
+          new THREE.Vector2(0.01, 0.9)
+        ];
+        const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), glossMat(0x581c87, 0.14, 0.96));
+        g.add(body);
+        const crown = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.38, 6), matteMat(0x15803d));
+        crown.position.y = 0.84;
+        g.add(crown);
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.42, 10), matteMat(0x166534));
+        stalk.position.set(0.05, 1.12, 0);
+        stalk.rotation.z = -0.2;
+        g.add(stalk);
+      }
+
+      else if (id === 'potato') {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.85, 28, 22), matteMat(0xb4824c, 0.82));
+        body.scale.set(1.22, 0.82, 0.9);
+        g.add(body);
+        const bump = new THREE.Mesh(new THREE.SphereGeometry(0.52, 20, 16), matteMat(0xa6743f, 0.85));
+        bump.position.set(0.45, 0.12, 0.1);
+        bump.scale.set(1.1, 0.85, 0.9);
+        g.add(bump);
+        const eyeMat = matteMat(0x5c3d1e, 0.9);
+        [[0.3, 0.35, 0.65], [-0.45, -0.1, 0.62], [0.1, -0.32, 0.65]].forEach(([x, y, z]) => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat);
+          eye.position.set(x, y, z);
+          g.add(eye);
+        });
+      }
+
+      else if (id === 'chilli') {
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.35, 0.85, 0),
+          new THREE.Vector3(-0.22, 0.2, 0),
+          new THREE.Vector3(0.08, -0.45, 0),
+          new THREE.Vector3(0.55, -0.88, 0)
+        ]);
+        const pod = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.22, 16, false), glossMat(0xdc2626, 0.16, 0.95));
+        g.add(pod);
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.45, 14), glossMat(0xdc2626, 0.16, 0.95));
+        tip.position.set(0.68, -1.0, 0);
+        tip.rotation.z = 0.8;
+        g.add(tip);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.2, 12), matteMat(0x15803d));
+        cap.position.set(-0.37, 0.92, 0);
+        cap.rotation.z = 0.2;
+        g.add(cap);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.35, 10), matteMat(0x166534));
+        stem.position.set(-0.44, 1.15, 0);
+        stem.rotation.z = 0.35;
+        g.add(stem);
+      }
+
+      else if (id === 'cat') {
+        const fur = glossMat(0xf59e0b, 0.48, 0.25);
+        const cream = matteMat(0xfef3c7, 0.6);
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.68, 24, 20), fur);
+        body.scale.set(0.88, 1.05, 0.82);
+        body.position.y = -0.35;
+        g.add(body);
+        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 16), cream);
+        belly.position.set(0, -0.4, 0.36);
+        g.add(belly);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 20), fur);
+        head.position.y = 0.52;
+        g.add(head);
+        // Pointed Ears
+        [-0.32, 0.32].forEach(x => {
+          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 4), fur);
+          ear.position.set(x, 1.0, 0);
+          ear.rotation.z = x < 0 ? 0.28 : -0.28;
+          g.add(ear);
+        });
+        // Eyes & Nose
+        const eyeMat = glossMat(0x0f172a, 0.08, 1.0);
+        [-0.2, 0.2].forEach(x => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), eyeMat);
+          eye.position.set(x, 0.58, 0.48);
+          g.add(eye);
+        });
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), glossMat(0xf472b6, 0.25, 0.7));
+        nose.position.set(0, 0.44, 0.54);
+        g.add(nose);
+        // Tail
+        const tailCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, -0.7, -0.45),
+          new THREE.Vector3(0.45, -0.5, -0.72),
+          new THREE.Vector3(0.62, 0.05, -0.55)
+        ]);
+        const tail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 18, 0.08, 10, false), fur);
+        g.add(tail);
+      }
+
+      else if (id === 'lion') {
+        const gold = glossMat(0xeab308, 0.45, 0.25);
+        const maneMat = matteMat(0x92400e, 0.75);
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.68, 24, 18), gold);
+        body.scale.set(0.9, 1.02, 0.85);
+        body.position.y = -0.38;
+        g.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.52, 24, 20), gold);
+        head.position.set(0, 0.5, 0.08);
+        g.add(head);
+        // Majestic Mane Ring
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), maneMat);
+          puff.position.set(Math.cos(a) * 0.55, 0.5 + Math.sin(a) * 0.55, -0.04);
+          g.add(puff);
+        }
+        const eyeMat = glossMat(0x0f172a, 0.08, 1.0);
+        [-0.18, 0.18].forEach(x => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), eyeMat);
+          eye.position.set(x, 0.58, 0.55);
+          g.add(eye);
+        });
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), matteMat(0x451a03));
+        nose.position.set(0, 0.42, 0.6);
+        g.add(nose);
+      }
+
+      else if (id === 'elephant') {
+        const grey = glossMat(0x94a3b8, 0.48, 0.2);
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.75, 24, 20), grey);
+        body.scale.set(0.95, 0.92, 1.05);
+        body.position.y = -0.25;
+        g.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 20), grey);
+        head.position.set(0, 0.48, 0.35);
+        g.add(head);
+        // Big Ears
+        [-0.62, 0.62].forEach(x => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), grey);
+          ear.scale.set(0.32, 1.0, 0.85);
+          ear.position.set(x, 0.5, 0.18);
+          ear.rotation.y = x < 0 ? 0.35 : -0.35;
+          g.add(ear);
+        });
+        // Curved Trunk
+        const trunkCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0.35, 0.82),
+          new THREE.Vector3(0, -0.05, 1.05),
+          new THREE.Vector3(0, -0.42, 0.95),
+          new THREE.Vector3(0, -0.35, 1.18)
+        ]);
+        const trunk = new THREE.Mesh(new THREE.TubeGeometry(trunkCurve, 18, 0.12, 12, false), grey);
+        g.add(trunk);
+        // Tusks
+        const ivory = glossMat(0xfefce8, 0.2, 0.8);
+        [-0.22, 0.22].forEach(x => {
+          const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.38, 10), ivory);
+          tusk.position.set(x, 0.2, 0.85);
+          tusk.rotation.x = 1.15;
+          g.add(tusk);
+        });
+        const eyeMat = glossMat(0x0f172a, 0.08, 1.0);
+        [-0.24, 0.24].forEach(x => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), eyeMat);
+          eye.position.set(x, 0.6, 0.8);
+          g.add(eye);
+        });
+      }
+
+      else if (id === 'rabbit') {
+        const white = glossMat(0xf8fafc, 0.45, 0.25);
+        const pink = matteMat(0xf9a8d4, 0.5);
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 20), white);
+        body.scale.set(0.9, 1.05, 0.9);
+        body.position.y = -0.38;
+        g.add(body);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 24, 20), white);
+        head.position.set(0, 0.42, 0.08);
+        g.add(head);
+        // Tall Ears
+        [-0.2, 0.2].forEach(x => {
+          const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.55, 8, 12), white);
+          ear.position.set(x, 1.05, 0);
+          ear.rotation.z = x < 0 ? 0.16 : -0.16;
+          g.add(ear);
+          const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.42, 6, 8), pink);
+          inner.position.set(x, 1.04, 0.08);
+          inner.rotation.z = x < 0 ? 0.16 : -0.16;
+          g.add(inner);
+        });
+        const eyeMat = glossMat(0x0f172a, 0.08, 1.0);
+        [-0.18, 0.18].forEach(x => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), eyeMat);
+          eye.position.set(x, 0.48, 0.5);
+          g.add(eye);
+        });
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), pink);
+        nose.position.set(0, 0.35, 0.55);
+        g.add(nose);
+        const tail = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), white);
+        tail.position.set(0, -0.62, -0.58);
+        g.add(tail);
+      }
+
+      else if (id === 'fish') {
+        const orange = glossMat(0xf97316, 0.16, 0.92);
+        const white = glossMat(0xffffff, 0.2, 0.85);
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.75, 28, 22), orange);
+        body.scale.set(1.35, 0.85, 0.52);
+        g.add(body);
+        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.24, 24), white);
+        stripe.rotation.z = Math.PI / 2;
+        stripe.scale.set(1.35, 1, 0.88);
+        stripe.position.x = 0.05;
+        g.add(stripe);
+        // Tail Fin
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.72, 4), orange);
+        tail.rotation.z = -Math.PI / 2;
+        tail.scale.set(1, 1, 0.25);
+        tail.position.x = -1.1;
+        g.add(tail);
+        // Top Dorsal Fin
+        const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.5, 4), orange);
+        dorsal.position.set(-0.08, 0.72, 0);
+        dorsal.rotation.z = 0.3;
+        dorsal.scale.set(1, 1, 0.25);
+        g.add(dorsal);
+        // Eyes on both sides
+        const eyeMat = glossMat(0x0f172a, 0.05, 1.0);
+        [-0.32, 0.32].forEach(z => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), eyeMat);
+          eye.position.set(0.62, 0.14, z);
+          g.add(eye);
+        });
+      }
+
+      return enableShadows(g);
+    }
+
+    function selectItem(item) {
+      currentItem = item;
+      isRevealed = false;
+      nameCard.classList.remove('revealed');
+      txtUrdu.textContent = item.urdu;
+      txtGuj.textContent = item.guj;
+      txtEng.textContent = item.eng;
+      btnReveal.textContent = '👁️ Naam Dikhao';
+
+      // Replace 3D model with spring pop-in animation
+      if (activeModelGroup) {
+        objectHolder.remove(activeModelGroup);
+      }
+      activeModelGroup = build3DModel(item.id);
+      objectHolder.add(activeModelGroup);
+
+      popScale = 0.05;
+      userScale = 1.0;
+      targetPos.set(0, 0.35, 0);
+      manualRotX = 0;
+
+      renderTray();
+    }
+
+    function revealName(fromVoice = false) {
+      isRevealed = true;
+      nameCard.classList.add('revealed');
+      btnReveal.textContent = '🙈 Chhupao';
+      if (fromVoice) {
+        playSuccessChime();
+        showToast(`Bilkul sahi! ${currentItem.eng} (${currentItem.guj})`);
+      }
+    }
+
+    btnReveal.addEventListener('click', () => {
+      if (isRevealed) {
+        isRevealed = false;
+        nameCard.classList.remove('revealed');
+        btnReveal.textContent = '👁️ Naam Dikhao';
+      } else {
+        revealName(false);
+      }
+    });
+
+    /* ============================================================
+       5. BOTTOM TRAY RENDERING
+       ============================================================ */
+    function renderTray() {
+      const list = ITEMS.filter(x => x.cat === currentCat);
+      itemsStrip.innerHTML = '';
+      list.forEach(item => {
+        const btn = document.createElement('button');
+        btn.className = 'item-chip' + (item.id === currentItem.id ? ' selected' : '');
+        btn.innerHTML = `<span class="item-emoji">${item.emoji}</span><span class="item-hint">${item.short}</span>`;
+        btn.addEventListener('click', () => selectItem(item));
+        itemsStrip.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll('.cat-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentCat = tab.dataset.cat;
+        const firstInCat = ITEMS.find(x => x.cat === currentCat);
+        if (firstInCat) selectItem(firstInCat);
+      });
+    });
+
+    /* ============================================================
+       6. TOUCH GRAB / DRAG / PINCH-TO-ZOOM (Always Smooth on Phone)
+       ============================================================ */
+    let isDragging = false;
+    let lastTouchX = 0, lastTouchY = 0;
+    let initialPinchDist = 0;
+    let initialPinchScale = 1;
+
+    function screenToWorld(clientX, clientY) {
+      const ndcX = (clientX / window.innerWidth) * 2 - 1;
+      const ndcY = -(clientY / window.innerHeight) * 2 + 1;
+      const vec = new THREE.Vector3(ndcX, ndcY, 0.5).unproject(camera);
+      const dir = vec.sub(camera.position).normalize();
+      const dist = -camera.position.z / dir.z;
+      return camera.position.clone().add(dir.multiplyScalar(dist));
+    }
+
+    threeCanvas.addEventListener('pointerdown', e => {
+      isDragging = true;
+      lastTouchX = e.clientX;
+      lastTouchY = e.clientY;
+    });
+
+    window.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      const worldPt = screenToWorld(e.clientX, e.clientY);
+      targetPos.x = THREE.MathUtils.clamp(worldPt.x, -2.4, 2.4);
+      targetPos.y = THREE.MathUtils.clamp(worldPt.y, -1.2, 2.0);
+      lastTouchX = e.clientX;
+      lastTouchY = e.clientY;
+    });
+
+    window.addEventListener('pointerup', () => { isDragging = false; });
+
+    threeCanvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 2) {
+        isDragging = false;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        initialPinchDist = Math.hypot(dx, dy);
+        initialPinchScale = userScale;
+      }
+    }, { passive: true });
+
+    threeCanvas.addEventListener('touchmove', e => {
+      if (e.touches.length === 2 && initialPinchDist > 0) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const ratio = Math.hypot(dx, dy) / initialPinchDist;
+        userScale = THREE.MathUtils.clamp(initialPinchScale * ratio, 0.55, 1.85);
+      }
+    }, { passive: true });
+
+    /* ============================================================
+       7. AI HAND GRAB (MediaPipe Hands — Optional Toggle)
+       ============================================================ */
+    let handTrackingOn = false;
+    let handsModel = null;
+    let handLoopBusy = false;
+
+    async function initHandTracking() {
+      if (typeof Hands === 'undefined') {
+        showToast('Internet se Hand AI load nahi hua, touch drag use karein');
+        return false;
+      }
+      if (!handsModel) {
+        handsModel = new Hands({
+          locateFile: file => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+        handsModel.setOptions({
+          maxNumHands: 1,
+          modelComplexity: 0, // Fast lite model for mobile
+          minDetectionConfidence: 0.6,
+          minTrackingConfidence: 0.55
+        });
+        handsModel.onResults(onHandResults);
+      }
+      return true;
+    }
+
+    function onHandResults(results) {
+      if (!handTrackingOn) {
+        handCursor.style.display = 'none';
+        return;
+      }
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        const lm = results.multiHandLandmarks[0];
+        const thumb = lm[4];
+        const index = lm[8];
+        // Mirror X if front camera
+        const rawX = (thumb.x + index.x) / 2;
+        const rawY = (thumb.y + index.y) / 2;
+        const screenX = (facingMode === 'user' ? (1 - rawX) : rawX) * window.innerWidth;
+        const screenY = rawY * window.innerHeight;
+        const pinchDist = Math.hypot(thumb.x - index.x, thumb.y - index.y);
+        const isPinching = pinchDist < 0.085;
+
+        handCursor.style.display = 'block';
+        handCursor.style.left = `${screenX}px`;
+        handCursor.style.top = `${screenY}px`;
+        handCursor.classList.toggle('pinching', isPinching);
+
+        if (isPinching) {
+          const wp = screenToWorld(screenX, screenY);
+          targetPos.x = THREE.MathUtils.clamp(wp.x, -2.4, 2.4);
+          targetPos.y = THREE.MathUtils.clamp(wp.y, -1.2, 2.0);
+        }
+      } else {
+        handCursor.style.display = 'none';
+      }
+    }
+
+    let lastHandTick = 0;
+    async function processHandFrame(now) {
+      if (!handTrackingOn || !handsModel || handLoopBusy) return;
+      if (now - lastHandTick < 65) return; // ~15fps hand tracking keeps phone smooth
+      if (videoEl.readyState >= 2) {
+        lastHandTick = now;
+        handLoopBusy = true;
+        try {
+          await handsModel.send({ image: videoEl });
+        } catch (e) {}
+        handLoopBusy = false;
+      }
+    }
+
+    btnHand.addEventListener('click', async () => {
+      if (!handTrackingOn) {
+        showToast('Hand Grab shuru ho raha hai...');
+        const ok = await initHandTracking();
+        if (ok) {
+          handTrackingOn = true;
+          btnHand.classList.add('active');
+          showToast('Chutki (pinch) se 3D cheez pakad kar hilayein!');
+        }
+      } else {
+        handTrackingOn = false;
+        handCursor.style.display = 'none';
+        btnHand.classList.remove('active');
+        showToast('Hand Grab band');
+      }
+    });
+
+    /* ============================================================
+       8. VOICE RECOGNITION (Web Speech API)
+       ============================================================ */
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let micActive = false;
+
+    function checkVoiceMatch(transcript) {
+      const clean = transcript.toLowerCase().trim();
+      voiceStatus.textContent = `🎙️ Suna: "${transcript}"`;
+      const matched = currentItem.keywords.some(k => clean.includes(k.toLowerCase()));
+      if (matched && !isRevealed) {
+        revealName(true);
+      }
+    }
+
+    function toggleMic() {
+      if (!SpeechRec) {
+        showToast('Is browser me Voice support nahi hai — Naam Dikhao button use karein', 3200);
+        return;
+      }
+
+      if (micActive) {
+        micActive = false;
+        try { recognition.stop(); } catch (e) {}
+        btnMic.classList.remove('mic-on');
+        btnMic.textContent = '🎙️ Bolo (Voice)';
+        voiceStatus.classList.remove('show');
+        return;
+      }
+
+      recognition = new SpeechRec();
+      recognition.lang = 'hi-IN'; // Understands Hindi, Urdu words & English on Android Chrome
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        micActive = true;
+        btnMic.classList.add('mic-on');
+        btnMic.textContent = '🛑 Mic Band';
+        voiceStatus.textContent = '🎙️ Sun raha hoon... Boliye "Ye seb hai"';
+        voiceStatus.classList.add('show');
+      };
+
+      recognition.onresult = (event) => {
+        let text = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          text += event.results[i][0].transcript + ' ';
+        }
+        if (text.trim()) checkVoiceMatch(text.trim());
+      };
+
+      recognition.onerror = (e) => {
+        if (e.error === 'not-allowed') {
+          showToast('Mic permission allow karein');
+          micActive = false;
+          btnMic.classList.remove('mic-on');
+          btnMic.textContent = '🎙️ Bolo (Voice)';
+          voiceStatus.classList.remove('show');
+        }
+      };
+
+      recognition.onend = () => {
+        // Auto-restart if user kept mic ON
+        if (micActive) {
+          try { recognition.start(); } catch (e) {}
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (e) {
+        showToast('Mic start nahi hua, dubara tap karein');
+      }
+    }
+
+    btnMic.addEventListener('click', toggleMic);
+
+    /* ============================================================
+       9. VIDEO + AUDIO RECORDING (Composite Camera + 3D + HUD)
+       ============================================================ */
+    const recCanvas = document.getElementById('recordCanvas');
+    const recCtx = recCanvas.getContext('2d');
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let audioStreamForRec = null;
+    let recStartTime = 0;
+
+    function drawCompositeFrame() {
+      if (!isRecording) return;
+      const w = recCanvas.width;
+      const h = recCanvas.height;
+
+      // 1. Draw Camera Video (cover crop)
+      recCtx.fillStyle = '#090d16';
+      recCtx.fillRect(0, 0, w, h);
+      if (videoEl.readyState >= 2) {
+        const vw = videoEl.videoWidth || w;
+        const vh = videoEl.videoHeight || h;
+        const scale = Math.max(w / vw, h / vh);
+        const dw = vw * scale;
+        const dh = vh * scale;
+        const dx = (w - dw) / 2;
+        const dy = (h - dh) / 2;
+
+        recCtx.save();
+        if (facingMode === 'user') {
+          recCtx.translate(w, 0);
+          recCtx.scale(-1, 1);
+        }
+        recCtx.drawImage(videoEl, dx, dy, dw, dh);
+        recCtx.restore();
+      }
+
+      // 2. Draw Three.js 3D Canvas on top
+      recCtx.drawImage(threeCanvas, 0, 0, w, h);
+
+      // 3. Burn-in 'Created by Ujju Sir' Watermark
+      recCtx.save();
+      recCtx.fillStyle = 'rgba(15, 23, 42, 0.65)';
+      recCtx.beginPath();
+      recCtx.roundRect(18, 18, 210, 38, 19);
+      recCtx.fill();
+      recCtx.fillStyle = '#ffffff';
+      recCtx.font = '700 16px "Plus Jakarta Sans", sans-serif';
+      recCtx.fillText('✨ Created by Ujju Sir', 34, 43);
+
+      // 4. Burn-in Question or Trilingual Name Card at bottom
+      const cardW = Math.min(w - 40, 440);
+      const cardH = isRevealed ? 112 : 70;
+      const cardX = (w - cardW) / 2;
+      const cardY = h - cardH - 28;
+      recCtx.fillStyle = isRevealed ? 'rgba(10, 28, 22, 0.85)' : 'rgba(15, 23, 42, 0.78)';
+      recCtx.beginPath();
+      recCtx.roundRect(cardX, cardY, cardW, cardH, 20);
+      recCtx.fill();
+
+      recCtx.textAlign = 'center';
+      if (!isRevealed) {
+        recCtx.fillStyle = '#fde047';
+        recCtx.font = '700 28px "Noto Nastaliq Urdu", serif';
+        recCtx.fillText('یہ کیا ہے؟', w / 2, cardY + 46);
+      } else {
+        recCtx.fillStyle = '#ffffff';
+        recCtx.font = '700 32px "Noto Nastaliq Urdu", serif';
+        recCtx.fillText(currentItem.urdu, w / 2, cardY + 48);
+        recCtx.fillStyle = '#fde047';
+        recCtx.font = '700 21px "Noto Sans Gujarati", sans-serif';
+        recCtx.fillText(`${currentItem.guj}  •  ${currentItem.eng}`, w / 2, cardY + 90);
+      }
+      recCtx.restore();
+
+      // Update Rec Timer on button
+      const secs = Math.floor((Date.now() - recStartTime) / 1000);
+      const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+      const ss = String(secs % 60).padStart(2, '0');
+      btnRecord.textContent = `⏹️ ${mm}:${ss}`;
+    }
+
+    async function toggleRecording() {
+      if (isRecording) {
+        isRecording = false;
+        btnRecord.classList.remove('recording');
+        btnRecord.textContent = '⏺️ Rec';
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+        return;
+      }
+
+      // If voice recognition is holding the mic on Android, pause it cleanly for clean audio recording
+      if (micActive) {
+        toggleMic();
+      }
+
+      try {
+        recCanvas.width = Math.min(window.innerWidth * 1.2, 720);
+        recCanvas.height = Math.min(window.innerHeight * 1.2, 1280);
+
+        const canvasStream = recCanvas.captureStream(30);
+        try {
+          audioStreamForRec = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioStreamForRec.getAudioTracks().forEach(t => canvasStream.addTrack(t));
+        } catch (audioErr) {
+          showToast('Awaaz ke bina video record ho raha hai');
+        }
+
+        const mimeOptions = [
+          'video/webm;codecs=vp9,opus',
+          'video/webm;codecs=vp8,opus',
+          'video/mp4',
+          'video/webm'
+        ];
+        const mimeType = mimeOptions.find(m => MediaRecorder.isTypeSupported(m)) || '';
+
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(canvasStream, mimeType ? { mimeType } : undefined);
+        mediaRecorder.ondataavailable = e => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+        mediaRecorder.onstop = () => {
+          if (audioStreamForRec) {
+            audioStreamForRec.getTracks().forEach(t => t.stop());
+            audioStreamForRec = null;
+          }
+          const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+          const blob = new Blob(recordedChunks, { type: mimeType || 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `AirLearning-UjjuSir-${Date.now()}.${ext}`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          showToast('Video save ho gaya! 🎬', 3000);
+        };
+
+        isRecording = true;
+        recStartTime = Date.now();
+        btnRecord.classList.add('recording');
+        mediaRecorder.start(200);
+        showToast('Recording shuru! (Video + Awaaz)');
+      } catch (err) {
+        showToast('Recording start nahi ho saki');
+      }
+    }
+
+    btnRecord.addEventListener('click', toggleRecording);
+
+    /* ============================================================
+       10. MAIN ANIMATION LOOP & RESIZE
+       ============================================================ */
+    const clock = new THREE.Clock();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Smooth spring pop-in ("hawa me badi ho kar aaye")
+      popScale += (1.0 - popScale) * 0.12;
+      const finalScale = popScale * userScale;
+
+      // Smooth follow position
+      currentPos.lerp(targetPos, 0.18);
+      objectHolder.position.copy(currentPos);
+      objectHolder.scale.setScalar(finalScale);
+
+      if (activeModelGroup) {
+        // Continuous 3D spin + gentle air bobbing
+        activeModelGroup.rotation.y = t * 0.95 + manualRotY;
+        activeModelGroup.rotation.x = Math.sin(t * 1.4) * 0.08 + manualRotX;
+        activeModelGroup.position.y = Math.sin(t * 2.2) * 0.09;
+
+        // Subtle shadow breathing with bobbing
+        const shadowScale = 1.0 - Math.sin(t * 2.2) * 0.06;
+        shadowPlane.scale.setScalar(shadowScale);
+      }
+
+      renderer.render(scene, camera);
+
+      if (isRecording) drawCompositeFrame();
+      if (handTrackingOn) processHandFrame(now);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Boot App
+    startCamera();
+    selectItem(ITEMS[0]);
+    animate(0);
+  </script>
+</body>
+</html>
