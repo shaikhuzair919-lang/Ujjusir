@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Air Learning — Created by Ujju Sir</title>
+
+  <!-- Fonts: Urdu Nastaliq, Gujarati, Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@500;700&family=Noto+Sans+Gujarati:wght@600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Three.js & MediaPipe Hands -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0b1020; font-family: 'Poppins', sans-serif; color: #fff;
+    }
+
+    /* Fullscreen mirrored camera & 3D canvas */
+    #video {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; transform: scaleX(-1); z-index: 1;
+    }
+    #three-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 2; pointer-events: none;
+    }
+
+    /* Top Tray (Categories + Items) */
+    #top-ui {
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 10; width: min(96vw, 940px);
+      display: flex; flex-direction: column; gap: 8px; align-items: center;
+    }
+
+    .cat-bar {
+      display: flex; gap: 10px; padding: 6px 10px;
+      background: rgba(15, 23, 42, 0.58); backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+    .cat-btn {
+      padding: 6px 18px; border-radius: 999px; border: none; cursor: pointer;
+      background: transparent; color: #e2e8f0; font-weight: 600; font-size: 14px;
+      transition: all 0.2s ease;
+    }
+    .cat-btn.active {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #0b1020; box-shadow: 0 0 16px rgba(56, 189, 248, 0.55);
+    }
+    .cat-btn.hover-target {
+      transform: scale(1.08);
+      box-shadow: 0 0 0 2px #fde047;
+    }
+
+    .item-tray {
+      display: flex; gap: 10px; justify-content: center; flex-wrap: nowrap;
+      width: 100%; padding: 8px 10px;
+      background: rgba(15, 23, 42, 0.52); backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .tray-item {
+      flex: 1; min-width: 0; max-width: 165px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; padding: 10px 6px; border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.15);
+      cursor: pointer; transition: transform 0.2s, background 0.2s, border-color 0.2s;
+    }
+    .tray-item .emoji { font-size: 28px; line-height: 1; }
+    .tray-item .label {
+      font-size: 13px; font-weight: 600; color: #f8fafc;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    }
+    .tray-item .urdu-mini {
+      font-family: 'Noto Nastaliq Urdu', serif; font-size: 13px; color: #cbd5e1;
+      line-height: 1.6;
+    }
+    .tray-item.hover-target {
+      transform: scale(1.07);
+      background: rgba(56, 189, 248, 0.28);
+      border-color: #fde047;
+      box-shadow: 0 0 22px rgba(253, 224, 71, 0.4);
+    }
+    .tray-item.selected {
+      background: rgba(34, 197, 94, 0.28);
+      border-color: #4ade80;
+    }
+
+    /* Right side controls (Record, Mic, Reveal) */
+    #controls {
+      position: fixed; right: 16px; bottom: 20px; z-index: 15;
+      display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
+    }
+    .ctrl-btn {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(12px);
+      color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35); transition: all 0.2s;
+    }
+    .ctrl-btn:hover { transform: translateY(-1px); background: rgba(30, 41, 59, 0.88); }
+    .ctrl-btn.recording {
+      background: rgba(220, 38, 38, 0.9); border-color: #fca5a5;
+      animation: pulseRec 1.2s infinite;
+    }
+    .ctrl-btn.mic-on { border-color: #4ade80; }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%; background: #ef4444;
+    }
+    @keyframes pulseRec {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+
+    /* Watermark */
+    #watermark {
+      position: fixed; left: 16px; bottom: 20px; z-index: 12;
+      padding: 8px 14px; border-radius: 12px;
+      background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.4px;
+      color: #f8fafc; box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+    }
+    #watermark span { color: #38bdf8; }
+
+    /* Bottom Reveal Card */
+    #reveal-card {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(24px);
+      z-index: 14; min-width: min(88vw, 420px); max-width: 92vw;
+      padding: 14px 26px; border-radius: 22px; text-align: center;
+      background: rgba(15, 23, 42, 0.76); backdrop-filter: blur(16px);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+      opacity: 0; pointer-events: none; transition: all 0.3s ease;
+    }
+    #reveal-card.visible {
+      opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto;
+    }
+    .mystery-text {
+      font-family: 'Noto Nastaliq Urdu', serif; font-size: 32px; font-weight: 700;
+      color: #fde047; line-height: 1.8; direction: rtl;
+    }
+    .voice-hint {
+      font-size: 12px; color: #cbd5e1; margin-top: 2px;
+    }
+    .trilingual-wrap {
+      display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap;
+    }
+    .lang-box { display: flex; flex-direction: column; align-items: center; }
+    .lang-ur {
+      font-family: 'Noto Nastaliq Urdu', serif; font-size: 34px; font-weight: 700;
+      color: #fde047; line-height: 1.7; direction: rtl;
+    }
+    .lang-gu {
+      font-family: 'Noto Sans Gujarati', sans-serif; font-size: 26px; font-weight: 700;
+      color: #38bdf8;
+    }
+    .lang-en {
+      font-size: 24px; font-weight: 700; color: #4ade80;
+    }
+    .divider { width: 1.5px; height: 34px; background: rgba(255,255,255,0.22); }
+
+    /* Finger Air Cursor + Progress Ring */
+    #air-cursor {
+      position: fixed; left: 0; top: 0; width: 72px; height: 72px;
+      margin-left: -36px; margin-top: -36px; z-index: 30;
+      pointer-events: none; opacity: 0; transition: opacity 0.15s ease;
+    }
+    #air-cursor.active { opacity: 1; }
+    #cursor-dot {
+      position: absolute; left: 50%; top: 50%; width: 14px; height: 14px;
+      margin-left: -7px; margin-top: -7px; border-radius: 50%;
+      background: #ffffff; box-shadow: 0 0 14px #38bdf8, 0 0 24px #38bdf8;
+    }
+    #progress-svg { width: 72px; height: 72px; transform: rotate(-90deg); }
+    #progress-bg {
+      fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 5;
+    }
+    #progress-ring {
+      fill: none; stroke: #fde047; stroke-width: 5.5; stroke-linecap: round;
+      stroke-dasharray: 188.5; stroke-dashoffset: 188.5;
+      filter: drop-shadow(0 0 6px #fde047);
+    }
+
+    /* Start Overlay */
+    #start-overlay {
+      position: fixed; inset: 0; z-index: 50;
+      background: radial-gradient(circle at top, #1e293b, #090d1a);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; text-align: center; padding: 24px;
+    }
+    #start-overlay h1 {
+      font-size: clamp(26px, 5vw, 40px); font-weight: 700;
+      background: linear-gradient(135deg, #38bdf8, #fde047, #4ade80);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    #start-overlay p { max-width: 520px; color: #cbd5e1; font-size: 15px; line-height: 1.6; }
+    #start-btn {
+      margin-top: 8px; padding: 14px 34px; border-radius: 999px; border: none;
+      background: linear-gradient(135deg, #38bdf8, #6366f1); color: #fff;
+      font-size: 17px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 12px 30px rgba(56, 189, 248, 0.4);
+    }
+    #status-pill {
+      position: fixed; left: 16px; bottom: 62px; z-index: 12;
+      font-size: 12px; color: #e2e8f0; background: rgba(15, 23, 42, 0.55);
+      padding: 5px 10px; border-radius: 8px; backdrop-filter: blur(8px);
+    }
+
+    @media (max-width: 640px) {
+      .tray-item { padding: 7px 4px; }
+      .tray-item .emoji { font-size: 22px; }
+      .tray-item .label { font-size: 11px; }
+      .tray-item .urdu-mini { font-size: 11px; }
+      .mystery-text { font-size: 26px; }
+      .lang-ur { font-size: 26px; }
+      .lang-gu, .lang-en { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div id="start-overlay">
+    <h1>Air Learning 3D Studio</h1>
+    <p>
+      Hawa me ungli tray ki cheez par thodi der sthir rakhein — 3D object aapki hathili me aa jayega.
+      Haath screen se bahar le jane par khud hat jayega, aur bolne par Urdu + Gujarati + English naam reveal hoga.
+    </p>
+    <button id="start-btn">Start Camera & Mic</button>
+    <div style="font-size:13px; color:#94a3b8; margin-top:6px;">Created by Ujju Sir</div>
+  </div>
+
+  <!-- Camera + 3D Layer -->
+  <video id="video" playsinline autoplay muted></video>
+  <canvas id="three-canvas"></canvas>
+
+  <!-- Hidden Compositor Canvas for Recording -->
+  <canvas id="record-canvas" style="display:none;"></canvas>
+
+  <!-- Top Category & Item Tray -->
+  <div id="top-ui">
+    <div class="cat-bar" id="cat-bar">
+      <button class="cat-btn active" data-cat="fruits">🍎 Phal</button>
+      <button class="cat-btn" data-cat="vegetables">🥕 Sabzi</button>
+      <button class="cat-btn" data-cat="animals">🦁 Janwar</button>
+    </div>
+    <div class="item-tray" id="item-tray"></div>
+  </div>
+
+  <!-- Air Cursor with Progress Ring -->
+  <div id="air-cursor">
+    <svg id="progress-svg" viewBox="0 0 72 72">
+      <circle id="progress-bg" cx="36" cy="36" r="30"></circle>
+      <circle id="progress-ring" cx="36" cy="36" r="30"></circle>
+    </svg>
+    <div id="cursor-dot"></div>
+  </div>
+
+  <!-- Bottom Name Card -->
+  <div id="reveal-card"></div>
+
+  <!-- Status & Watermark -->
+  <div id="status-pill">Ready</div>
+  <div id="watermark">Created by <span>Ujju Sir</span></div>
+
+  <!-- Controls -->
+  <div id="controls">
+    <button class="ctrl-btn" id="reveal-btn" style="display:none;">👁️ Reveal Name</button>
+    <button class="ctrl-btn" id="mic-btn">🎤 Mic: Off</button>
+    <button class="ctrl-btn" id="rec-btn"><span class="dot"></span> Record</button>
+  </div>
+
+  <script>
+    /*****************************************************************
+     * 1. ITEMS DATA (Phal, Sabzi, Janwar — Urdu + Gujarati + English)
+     *****************************************************************/
+    const DATA = {
+      fruits: [
+        { id: 'apple',  emoji: '🍎', en: 'Apple',  gu: 'સફરજન', ur: 'سیب',   trayName: 'Seb',    keys: ['seb', 'saib', 'apple', 'safarjan', 'सेब', 'سیب', 'સફરજન'] },
+        { id: 'mango',  emoji: '🥭', en: 'Mango',  gu: 'કેરી',   ur: 'آم',    trayName: 'Aam',    keys: ['aam', 'mango', 'keri', 'आम', 'آم', 'કેરી'] },
+        { id: 'banana', emoji: '🍌', en: 'Banana', gu: 'કેળું',   ur: 'کیلا',  trayName: 'Kela',   keys: ['kela', 'banana', 'kelu', 'केला', 'کیلا', 'કેળું'] },
+        { id: 'orange', emoji: '🍊', en: 'Orange', gu: 'સંતરું',  ur: 'سنترا', trayName: 'Santra', keys: ['santra', 'narangi', 'orange', 'संतरा', 'سنترا', 'સંતરું'] },
+        { id: 'grapes', emoji: '🍇', en: 'Grapes', gu: 'દ્રાક્ષ', ur: 'انگور', trayName: 'Angoor', keys: ['angoor', 'angur', 'grapes', 'draksh', 'अंगूर', 'انگور', 'દ્રાક્ષ'] }
+      ],
+      vegetables: [
+        { id: 'tomato',  emoji: '🍅', en: 'Tomato',  gu: 'ટામેટું', ur: 'ٹماٹر', trayName: 'Tamatar', keys: ['tamatar', 'tomato', 'tametu', 'टमाटर', 'ٹماٹر', 'ટામેટું'] },
+        { id: 'carrot',  emoji: '🥕', en: 'Carrot',  gu: 'ગાજર',   ur: 'گاجر',  trayName: 'Gajar',   keys: ['gajar', 'carrot', 'गाजर', 'گاجر', 'ગાજર'] },
+        { id: 'brinjal', emoji: '🍆', en: 'Brinjal', gu: 'રીંગણ',  ur: 'بینگن', trayName: 'Baingan', keys: ['baingan', 'baigan', 'brinjal', 'eggplant', 'ringan', 'बैंगन', 'بینگن', 'રીંગણ'] },
+        { id: 'potato',  emoji: '🥔', en: 'Potato',  gu: 'બટાકા',  ur: 'آلو',   trayName: 'Aloo',    keys: ['aloo', 'alu', 'potato', 'bataka', 'आलू', 'آلو', 'બટાકા'] },
+        { id: 'chilli',  emoji: '🌶️', en: 'Chilli',  gu: 'મરચું',  ur: 'مرچ',   trayName: 'Mirch',   keys: ['mirch', 'mirchi', 'chilli', 'chili', 'marchu', 'मिर्च', 'مرچ', 'મરચું'] }
+      ],
+      animals: [
+        { id: 'lion',     emoji: '🦁', en: 'Lion',     gu: 'સિંહ',   ur: 'شیر',    trayName: 'Sher',     keys: ['sher', 'lion', 'sinh', 'शेर', 'شیر', 'સિંહ'] },
+        { id: 'elephant', emoji: '🐘', en: 'Elephant', gu: 'હાથી',   ur: 'ہاتھی',  trayName: 'Hathi',    keys: ['hathi', 'haathi', 'elephant', 'हाथी', 'ہاتھی', 'હાથી'] },
+        { id: 'cat',      emoji: '🐱', en: 'Cat',      gu: 'બિલાડી', ur: 'بلی',    trayName: 'Billi',    keys: ['billi', 'cat', 'biladi', 'बिल्ली', 'بلی', 'બિલાડી'] },
+        { id: 'rabbit',   emoji: '🐰', en: 'Rabbit',   gu: 'સસલું',  ur: 'خرگوش',  trayName: 'Khargosh', keys: ['khargosh', 'rabbit', 'bunny', 'saslu', 'खरगोश', 'خرگوش', 'સસલું'] },
+        { id: 'fish',     emoji: '🐟', en: 'Fish',     gu: 'માછલી',  ur: 'مچھلی',  trayName: 'Machli',   keys: ['machli', 'machhli', 'fish', 'machhali', 'मछली', 'مچھلی', 'માછલી'] }
+      ]
+    };
+
+    let currentCategory = 'fruits';
+    let activeItem = null;
+    let isRevealed = false;
+    let audioCtx = null;
+
+    const videoEl = document.getElementById('video');
+    const threeCanvas = document.getElementById('three-canvas');
+    const recordCanvas = document.getElementById('record-canvas');
+    const recordCtx = recordCanvas.getContext('2d');
+    const trayEl = document.getElementById('item-tray');
+    const revealCard = document.getElementById('reveal-card');
+    const revealBtn = document.getElementById('reveal-btn');
+    const micBtn = document.getElementById('mic-btn');
+    const recBtn = document.getElementById('rec-btn');
+    const statusPill = document.getElementById('status-pill');
+    const airCursor = document.getElementById('air-cursor');
+    const progressRing = document.getElementById('progress-ring');
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 30; // 188.5
+
+    /*****************************************************************
+     * 2. SOUND EFFECTS (Web Audio Synth)
+     *****************************************************************/
+    function playTone(freq = 660, duration = 0.14, type = 'sine', vol = 0.12) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playSelectSound() {
+      playTone(523.25, 0.12, 'triangle', 0.14);
+      setTimeout(() => playTone(783.99, 0.18, 'triangle', 0.14), 90);
+    }
+
+    function playRevealSound() {
+      playTone(587.33, 0.12, 'sine', 0.14);
+      setTimeout(() => playTone(880, 0.16, 'sine', 0.14), 90);
+      setTimeout(() => playTone(1174.66, 0.24, 'sine', 0.14), 180);
+    }
+
+    /*****************************************************************
+     * 3. RENDER TRAY & CATEGORY SWITCHING
+     *****************************************************************/
+    function renderTray() {
+      trayEl.innerHTML = '';
+      DATA[currentCategory].forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'tray-item' + (activeItem && activeItem.id === item.id ? ' selected' : '');
+        div.dataset.id = item.id;
+        div.innerHTML = `
+          <div class="emoji">${item.emoji}</div>
+          <div class="label">${item.trayName}</div>
+          <div class="urdu-mini">${item.ur}</div>
+        `;
+        div.addEventListener('click', () => selectItem(item));
+        trayEl.appendChild(div);
+      });
+    }
+
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchCategory(btn.dataset.cat));
+    });
+
+    function switchCategory(cat) {
+      if (currentCategory === cat) return;
+      currentCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === cat));
+      renderTray();
+      playTone(440, 0.08, 'sine', 0.08);
+    }
+
+    function updateRevealCard() {
+      if (!activeItem) {
+        revealCard.classList.remove('visible');
+        revealBtn.style.display = 'none';
+        return;
+      }
+      revealCard.classList.add('visible');
+      revealBtn.style.display = isRevealed ? 'none' : 'flex';
+
+      if (!isRevealed) {
+        revealCard.innerHTML = `
+          <div class="mystery-text">یہ کیا ہے؟</div>
+          <div class="voice-hint">Bolein: "Ye ${activeItem.trayName} hai" ya Reveal dabayein</div>
+        `;
+      } else {
+        revealCard.innerHTML = `
+          <div class="trilingual-wrap">
+            <div class="lang-box"><div class="lang-ur">${activeItem.ur}</div></div>
+            <div class="divider"></div>
+            <div class="lang-box"><div class="lang-gu">${activeItem.gu}</div></div>
+            <div class="divider"></div>
+            <div class="lang-box"><div class="lang-en">${activeItem.en}</div></div>
+          </div>
+        `;
+      }
+    }
+
+    revealBtn.addEventListener('click', () => {
+      if (activeItem && !isRevealed) {
+        isRevealed = true;
+        updateRevealCard();
+        playRevealSound();
+      }
+    });
+
+    /*****************************************************************
+     * 4. THREE.JS STUDIO & REALISTIC 3D MODELS (Upgraded High-Detail)
+     *****************************************************************/
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0, 6);
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas: threeCanvas, alpha: true, antialias: true, preserveDrawingBuffer: true
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    // Bright studio 4-point lighting so every 3D figure pops clearly over webcam
+    scene.add(new THREE.HemisphereLight(0xfffbeb, 0x334155, 1.35));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.9);
+    keyLight.position.set(4, 6, 7);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xfff7ed, 0.95);
+    fillLight.position.set(-5, 2, 5);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 1.0);
+    rimLight.position.set(-4, 4, -5);
+    scene.add(rimLight);
+
+    const bottomBounce = new THREE.PointLight(0xffedd5, 0.65, 18);
+    bottomBounce.position.set(0, -4, 4);
+    scene.add(bottomBounce);
+
+    // --- Procedural Canvas Textures (cached for instant switching) ---
+    const TEX_CACHE = {};
+    function getTex(key, size, drawFn, isColor = true) {
+      if (TEX_CACHE[key]) return TEX_CACHE[key];
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const ctx = c.getContext('2d');
+      drawFn(ctx, size);
+      const tex = new THREE.CanvasTexture(c);
+      if (isColor && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.needsUpdate = true;
+      TEX_CACHE[key] = tex;
+      return tex;
+    }
+
+    function appleTexture() {
+      return getTex('apple', 512, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, 0, 0, s);
+        g.addColorStop(0.0, '#b91c1c');
+        g.addColorStop(0.18, '#dc2626');
+        g.addColorStop(0.55, '#ef4444');
+        g.addColorStop(0.85, '#dc2626');
+        g.addColorStop(1.0, '#991b1b');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        // Natural vertical red/golden apple streaks
+        for (let i = 0; i < 90; i++) {
+          const x = (i / 90) * s;
+          ctx.fillStyle = i % 3 === 0 ? 'rgba(254, 215, 102, 0.16)' : 'rgba(127, 29, 29, 0.18)';
+          ctx.fillRect(x, 0, 3 + (i % 5), s);
+        }
+        // Soft sunny golden cheek blush
+        const blush = ctx.createRadialGradient(s * 0.35, s * 0.55, 10, s * 0.35, s * 0.55, s * 0.28);
+        blush.addColorStop(0, 'rgba(253, 224, 71, 0.42)');
+        blush.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = blush;
+        ctx.fillRect(0, 0, s, s);
+        // Tiny pale lenticel speckles
+        ctx.fillStyle = 'rgba(254, 249, 195, 0.45)';
+        for (let i = 0; i < 220; i++) {
+          const px = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * s;
+          const py = (Math.sin(i * 78.233) * 43758.5453 % 1 + 1) % 1 * s;
+          ctx.beginPath();
+          ctx.arc(px, py, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    function mangoTexture() {
+      return getTex('mango', 512, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, 0, 0, s);
+        g.addColorStop(0.0, '#dc2626');
+        g.addColorStop(0.24, '#f97316');
+        g.addColorStop(0.55, '#f59e0b');
+        g.addColorStop(0.85, '#facc15');
+        g.addColorStop(1.0, '#eab308');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        // Rosy blush patch on shoulder
+        const r = ctx.createRadialGradient(s * 0.65, s * 0.25, 10, s * 0.65, s * 0.25, s * 0.36);
+        r.addColorStop(0, 'rgba(225, 29, 72, 0.55)');
+        r.addColorStop(1, 'rgba(225, 29, 72, 0)');
+        ctx.fillStyle = r;
+        ctx.fillRect(0, 0, s, s);
+        // Tiny golden-brown mango pores
+        ctx.fillStyle = 'rgba(180, 83, 9, 0.25)';
+        for (let i = 0; i < 200; i++) {
+          const px = (Math.sin(i * 19.19) * 19381.2 % 1 + 1) % 1 * s;
+          const py = (Math.sin(i * 41.73) * 28411.7 % 1 + 1) % 1 * s;
+          ctx.beginPath();
+          ctx.arc(px, py, 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    function bananaTexture() {
+      return getTex('banana', 512, (ctx, s) => {
+        // u = along length (0 = stem, 1 = tip), v = around circumference
+        const g = ctx.createLinearGradient(0, 0, s, 0);
+        g.addColorStop(0.0, '#84cc16');
+        g.addColorStop(0.08, '#eab308');
+        g.addColorStop(0.25, '#fde047');
+        g.addColorStop(0.75, '#facc15');
+        g.addColorStop(0.93, '#ca8a04');
+        g.addColorStop(1.0, '#5c3a1a');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        // Subtle longitudinal ridge highlights
+        for (let i = 0; i < 5; i++) {
+          const y = (i / 5) * s;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+          ctx.fillRect(0, y, s, 8);
+          ctx.fillStyle = 'rgba(161, 98, 7, 0.14)';
+          ctx.fillRect(0, y + 10, s, 6);
+        }
+        // A few natural tiny sugar spots
+        ctx.fillStyle = 'rgba(113, 63, 18, 0.32)';
+        for (let i = 0; i < 45; i++) {
+          const px = s * (0.15 + ((Math.sin(i * 15.7) * 9123 % 1 + 1) % 1) * 0.7);
+          const py = ((Math.sin(i * 63.1) * 5137 % 1 + 1) % 1) * s;
+          ctx.beginPath();
+          ctx.arc(px, py, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    function orangeBumpTexture() {
+      return getTex('orangeBump', 512, (ctx, s) => {
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 1600; i++) {
+          const px = ((Math.sin(i * 12.9898) * 43758.5453 % 1) + 1) % 1 * s;
+          const py = ((Math.sin(i * 78.233) * 43758.5453 % 1) + 1) % 1 * s;
+          const rad = 1.6 + (i % 3) * 0.7;
+          ctx.fillStyle = '#404040';
+          ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#a8a8a8';
+          ctx.beginPath(); ctx.arc(px - 0.8, py - 0.8, rad * 0.55, 0, Math.PI * 2); ctx.fill();
+        }
+      }, false);
+    }
+
+    function carrotTexture() {
+      return getTex('carrot', 512, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, 0, 0, s);
+        g.addColorStop(0.0, '#ea580c');
+        g.addColorStop(0.5, '#f97316');
+        g.addColorStop(1.0, '#fb923c');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        // Characteristic horizontal carrot rings/grooves
+        for (let y = 18; y < s - 18; y += 16) {
+          ctx.strokeStyle = 'rgba(154, 52, 18, 0.36)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          const startX = ((Math.sin(y * 3.1) * 100 % 1 + 1) % 1) * s * 0.4;
+          const len = s * (0.28 + ((Math.sin(y * 7.7) * 100 % 1 + 1) % 1) * 0.45);
+          ctx.moveTo(startX, y);
+          ctx.lineTo(startX + len, y + Math.sin(y) * 2);
+          ctx.stroke();
+        }
+      });
+    }
+
+    function potatoTexture() {
+      return getTex('potato', 512, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, 0, 0, s);
+        g.addColorStop(0, '#c89d6c');
+        g.addColorStop(0.5, '#d4aa78');
+        g.addColorStop(1, '#b88958');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        // Earthy mottling
+        for (let i = 0; i < 40; i++) {
+          const px = ((Math.sin(i * 11.3) * 4321 % 1) + 1) % 1 * s;
+          const py = ((Math.sin(i * 29.7) * 8765 % 1) + 1) % 1 * s;
+          const r = 18 + (i % 5) * 10;
+          const rg = ctx.createRadialGradient(px, py, 2, px, py, r);
+          rg.addColorStop(0, i % 2 === 0 ? 'rgba(138, 96, 54, 0.28)' : 'rgba(232, 204, 165, 0.26)');
+          rg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = rg;
+          ctx.fillRect(px - r, py - r, r * 2, r * 2);
+        }
+        // Subtle brown speckles
+        ctx.fillStyle = 'rgba(101, 67, 33, 0.42)';
+        for (let i = 0; i < 280; i++) {
+          const px = ((Math.sin(i * 17.3) * 19381 % 1) + 1) % 1 * s;
+          const py = ((Math.sin(i * 53.9) * 28411 % 1) + 1) % 1 * s;
+          ctx.beginPath(); ctx.arc(px, py, 1.4, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+    }
+
+    function leafTexture() {
+      return getTex('leaf', 256, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, 0, 0, s);
+        g.addColorStop(0, '#15803d');
+        g.addColorStop(0.5, '#22c55e');
+        g.addColorStop(1, '#16a34a');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        ctx.strokeStyle = 'rgba(187, 247, 208, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(s / 2, 0); ctx.lineTo(s / 2, s); ctx.stroke();
+        ctx.lineWidth = 2;
+        for (let y = 30; y < s - 20; y += 34) {
+          ctx.beginPath(); ctx.moveTo(s / 2, y); ctx.lineTo(s * 0.12, y - 24); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(s / 2, y); ctx.lineTo(s * 0.88, y - 24); ctx.stroke();
+        }
+      });
+    }
+
+    function tabbyTexture() {
+      return getTex('tabby', 512, (ctx, s) => {
+        ctx.fillStyle = '#fb923c';
+        ctx.fillRect(0, 0, s, s);
+        // Warm ginger tabby stripes
+        ctx.strokeStyle = '#c2410c';
+        ctx.lineWidth = 18;
+        ctx.lineCap = 'round';
+        for (let y = 40; y < s; y += 64) {
+          ctx.beginPath();
+          for (let x = 0; x <= s; x += 32) {
+            const wy = y + Math.sin((x / s) * Math.PI * 4) * 14;
+            if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+          }
+          ctx.stroke();
+        }
+        // Soft creamy fur flecks
+        ctx.fillStyle = 'rgba(255, 237, 213, 0.2)';
+        for (let i = 0; i < 400; i++) {
+          const px = ((Math.sin(i * 13.7) * 9182 % 1) + 1) % 1 * s;
+          const py = ((Math.sin(i * 47.3) * 7361 % 1) + 1) % 1 * s;
+          ctx.fillRect(px, py, 3, 9);
+        }
+      });
+    }
+
+    function fishTexture() {
+      return getTex('fish', 512, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, 0, 0, s);
+        g.addColorStop(0.0, '#0284c7');
+        g.addColorStop(0.45, '#0ea5e9');
+        g.addColorStop(0.75, '#38bdf8');
+        g.addColorStop(1.0, '#e0f2fe');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        // Shimmering fish scales
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
+        ctx.lineWidth = 2;
+        const step = 28;
+        for (let row = 0; row < s / step + 1; row++) {
+          for (let col = 0; col < s / step + 1; col++) {
+            const cx = col * step + (row % 2 ? step / 2 : 0);
+            const cy = row * step;
+            ctx.beginPath();
+            ctx.arc(cx, cy, step * 0.55, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+          }
+        }
+        // Bright tropical golden-orange vertical stripes
+        [0.36, 0.56, 0.74].forEach((pos, idx) => {
+          const x = pos * s;
+          const w = idx === 1 ? 34 : 26;
+          ctx.fillStyle = idx === 1 ? 'rgba(250, 204, 21, 0.85)' : 'rgba(249, 115, 22, 0.82)';
+          ctx.fillRect(x, 0, w, s);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+          ctx.fillRect(x - 4, 0, 4, s);
+          ctx.fillRect(x + w, 0, 4, s);
+        });
+      });
+    }
+
+    // --- Material & Geometry Helpers ---
+    function glossyMat(color, roughness = 0.22, clearcoat = 0.85, metalness = 0.04, extra = {}) {
+      return new THREE.MeshPhysicalMaterial({
+        color, roughness, metalness, clearcoat, clearcoatRoughness: 0.14, ...extra
+      });
+    }
+
+    function softMat(color, roughness = 0.55, extra = {}) {
+      return new THREE.MeshStandardMaterial({
+        color, roughness, metalness: 0.02, ...extra
+      });
+    }
+
+    // Smooth variable-radius swept tube along any 3D curve (for banana, chilli, trunk, tails)
+    function createTaperedTube(curve, tubularSegs, radialSegs, radiusFn, ridgeCount = 0, ridgeAmp = 0) {
+      const frames = curve.computeFrenetFrames(tubularSegs, false);
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let i = 0; i <= tubularSegs; i++) {
+        const u = i / tubularSegs;
+        const P = curve.getPointAt(u);
+        const N = frames.normals[i];
+        const B = frames.binormals[i];
+        const baseR = Math.max(0.002, radiusFn(u));
+
+        for (let j = 0; j <= radialSegs; j++) {
+          const v = j / radialSegs;
+          const theta = v * Math.PI * 2;
+          const ridge = ridgeCount > 0 ? (1 + ridgeAmp * Math.cos(theta * ridgeCount)) : 1;
+          const r = baseR * ridge;
+          const sin = Math.sin(theta);
+          const cos = Math.cos(theta);
+
+          const vx = P.x + r * (cos * N.x + sin * B.x);
+          const vy = P.y + r * (cos * N.y + sin * B.y);
+          const vz = P.z + r * (cos * N.z + sin * B.z);
+          positions.push(vx, vy, vz);
+          uvs.push(u, v);
+        }
+      }
+
+      const stride = radialSegs + 1;
+      for (let i = 0; i < tubularSegs; i++) {
+        for (let j = 0; j < radialSegs; j++) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // Sculpted botanical leaf with gentle natural arch
+    function createLeaf(length = 0.65, width = 0.34, color = 0x22c55e) {
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+      shape.bezierCurveTo(width * 0.65, length * 0.25, width * 0.55, length * 0.72, 0, length);
+      shape.bezierCurveTo(-width * 0.55, length * 0.72, -width * 0.65, length * 0.25, 0, 0);
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.028, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.012, bevelSegments: 3, curveSegments: 16
+      });
+      // Slight natural arch along the leaf length
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        const t = y / length;
+        pos.setZ(i, pos.getZ(i) - Math.sin(t * Math.PI) * 0.07);
+      }
+      geo.computeVertexNormals();
+      const mat = glossyMat(color, 0.32, 0.55, 0.02, { map: leafTexture() });
+      return new THREE.Mesh(geo, mat);
+    }
+
+    // Expressive big glossy Pixar-style eyes with catchlights
+    function addCuteEyes(group, y, z, sep = 0.24, r = 0.11, irisColor = 0x1e293b) {
+      const whiteMat = glossyMat(0xffffff, 0.08, 1.0);
+      const irisMat = glossyMat(irisColor, 0.12, 1.0);
+      const pupilMat = glossyMat(0x090d16, 0.04, 1.0);
+      const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+      [-sep, sep].forEach(x => {
+        const eyeG = new THREE.Group();
+        eyeG.position.set(x, y, z);
+
+        const sclera = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 24), whiteMat);
+        sclera.scale.set(1, 1.08, 0.85);
+        eyeG.add(sclera);
+
+        const iris = new THREE.Mesh(new THREE.SphereGeometry(r * 0.68, 20, 20), irisMat);
+        iris.position.set(0, 0, r * 0.44);
+        iris.scale.set(1, 1.05, 0.65);
+        eyeG.add(iris);
+
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(r * 0.44, 18, 18), pupilMat);
+        pupil.position.set(0, 0, r * 0.68);
+        pupil.scale.set(1, 1.05, 0.5);
+        eyeG.add(pupil);
+
+        // Two bright specular catchlights for lively expression
+        const glint1 = new THREE.Mesh(new THREE.SphereGeometry(r * 0.2, 12, 12), glintMat);
+        glint1.position.set(-r * 0.22, r * 0.26, r * 0.84);
+        eyeG.add(glint1);
+
+        const glint2 = new THREE.Mesh(new THREE.SphereGeometry(r * 0.09, 10, 10), glintMat);
+        glint2.position.set(r * 0.2, -r * 0.18, r * 0.82);
+        eyeG.add(glint2);
+
+        group.add(eyeG);
+      });
+    }
+
+    // Center & scale every figure so it is big, clear, and fills the palm nicely
+    function normalizeFigure(group, targetSpan = 2.35) {
+      const box = new THREE.Box3().setFromObject(group);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const scale = targetSpan / maxDim;
+
+      const wrapper = new THREE.Group();
+      group.position.sub(center);
+      group.scale.setScalar(scale);
+      wrapper.add(group);
+      return wrapper;
+    }
+
+    function buildModel(id) {
+      const g = new THREE.Group();
+
+      /* ================= FRUITS (PHAL) ================= */
+      if (id === 'apple') {
+        // Sculpted Red Apple with authentic top & bottom dimples + 5 subtle lobes
+        const pts = [];
+        for (let i = 0; i <= 36; i++) {
+          const t = (i / 36) * Math.PI; // 0 = bottom, PI = top
+          let r = Math.sin(t) * (0.92 + 0.16 * Math.sin(t * 1.4));
+          let y = -Math.cos(t) * 0.88;
+          // Top stem cavity dimple
+          if (t > Math.PI * 0.82) {
+            const k = (t - Math.PI * 0.82) / (Math.PI * 0.18);
+            y -= k * k * 0.26;
+          }
+          // Bottom calyx dimple
+          if (t < Math.PI * 0.16) {
+            const k = (Math.PI * 0.16 - t) / (Math.PI * 0.16);
+            y += k * k * 0.18;
+          }
+          pts.push(new THREE.Vector2(Math.max(0.008, r), y));
+        }
+        const geo = new THREE.LatheGeometry(pts, 48);
+        // Subtle 5-lobe apple organic fullness
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const ang = Math.atan2(z, x);
+          const lobe = 1 + 0.032 * Math.cos(ang * 5) * (1 - Math.abs(y) * 0.65);
+          pos.setXYZ(i, x * lobe, y, z * lobe);
+        }
+        geo.computeVertexNormals();
+        const body = new THREE.Mesh(geo, glossyMat(0xffffff, 0.16, 0.95, 0.02, { map: appleTexture() }));
+        g.add(body);
+
+        // Curved woody brown stem
+        const stemCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0.66, 0),
+          new THREE.Vector3(0.03, 0.92, 0.02),
+          new THREE.Vector3(0.14, 1.16, 0.05)
+        ]);
+        const stem = new THREE.Mesh(
+          createTaperedTube(stemCurve, 18, 12, u => 0.055 - u * 0.015),
+          softMat(0x6b3e1e, 0.75)
+        );
+        g.add(stem);
+
+        // Veined green apple leaf
+        const leaf = createLeaf(0.66, 0.38, 0x22c55e);
+        leaf.position.set(0.06, 0.95, 0.02);
+        leaf.rotation.set(0.45, 0.35, -0.95);
+        g.add(leaf);
+
+        // Little dried bottom calyx
+        const calyx = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.1, 5), softMat(0x451a03, 0.9));
+        calyx.position.set(0, -0.74, 0);
+        g.add(calyx);
+        return normalizeFigure(g, 2.3);
+      }
+
+      else if (id === 'mango') {
+        // Authentic Indian Alphonso/Kesar Mango with iconic curved beak (nakka)
+        const geo = new THREE.SphereGeometry(0.95, 48, 48);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const yn = y / 0.95; // -1 (bottom tip) to +1 (top shoulder)
+          // Elongate vertically, slightly flatten front-to-back
+          y *= 1.32;
+          z *= 0.82;
+          // Fuller upper shoulder, tapering gracefully to bottom
+          const widthProfile = yn > 0 ? (0.94 + 0.08 * Math.sin(yn * Math.PI)) : (0.94 + yn * 0.28);
+          x *= widthProfile;
+          z *= widthProfile;
+          // Iconic gentle kidney/beak curve toward bottom-right
+          if (yn < 0.2) {
+            const k = (0.2 - yn) / 1.2;
+            x += k * k * 0.38;
+          }
+          pos.setXYZ(i, x, y, z);
+        }
+        geo.computeVertexNormals();
+        const body = new THREE.Mesh(geo, glossyMat(0xffffff, 0.2, 0.85, 0.02, { map: mangoTexture() }));
+        body.rotation.z = 0.12;
+        g.add(body);
+
+        // Short woody-green stem at top shoulder
+        const stemCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.1, 1.2, 0),
+          new THREE.Vector3(-0.14, 1.4, 0.02),
+          new THREE.Vector3(-0.08, 1.54, 0.03)
+        ]);
+        const stem = new THREE.Mesh(
+          createTaperedTube(stemCurve, 14, 10, u => 0.065 - u * 0.02),
+          softMat(0x4d7c0f, 0.65)
+        );
+        g.add(stem);
+
+        // Two iconic long slender pointed mango leaves
+        const leaf1 = createLeaf(0.88, 0.28, 0x16a34a);
+        leaf1.position.set(-0.1, 1.36, 0.02);
+        leaf1.rotation.set(0.35, 0.2, -1.05);
+        g.add(leaf1);
+
+        const leaf2 = createLeaf(0.68, 0.22, 0x15803d);
+        leaf2.position.set(-0.12, 1.34, -0.02);
+        leaf2.rotation.set(-0.3, -0.35, 1.15);
+        g.add(leaf2);
+
+        return normalizeFigure(g, 2.45);
+      }
+
+      else if (id === 'banana') {
+        // Iconic curved ripe yellow banana with 5 realistic ridges & smooth tapered ends
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.78, 0.88, 0.0),   // stem top
+          new THREE.Vector3(-0.62, 0.42, 0.04),
+          new THREE.Vector3(-0.22, -0.22, 0.06),
+          new THREE.Vector3(0.45, -0.58, 0.03),
+          new THREE.Vector3(1.02, -0.45, 0.0)    // curved bottom tip
+        ]);
+        const geo = createTaperedTube(
+          curve, 48, 24,
+          u => {
+            if (u < 0.08) return 0.085 + (u / 0.08) * 0.05; // woody stem neck
+            if (u < 0.2) return 0.135 + ((u - 0.08) / 0.12) * 0.21;
+            if (u > 0.88) return Math.max(0.03, 0.31 * (1 - (u - 0.88) / 0.12));
+            return 0.345 * (0.92 + 0.08 * Math.sin(((u - 0.2) / 0.68) * Math.PI));
+          },
+          5, 0.055 // 5 subtle banana peel ridges
+        );
+        const body = new THREE.Mesh(geo, glossyMat(0xffffff, 0.28, 0.65, 0.02, { map: bananaTexture() }));
+        g.add(body);
+
+        // Dark brown stem cap at top
+        const stemCap = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.095, 0.14, 10), softMat(0x5c3a1a, 0.85));
+        stemCap.position.set(-0.81, 0.94, 0);
+        stemCap.rotation.z = 0.38;
+        g.add(stemCap);
+
+        // Small dark brown blossom tip at end
+        const endTip = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), softMat(0x3f230b, 0.9));
+        endTip.position.set(1.04, -0.44, 0);
+        g.add(endTip);
+
+        return normalizeFigure(g, 2.45);
+      }
+
+      else if (id === 'orange') {
+        // Real dimpled-peel Orange (Santra) with bumpMap, star calyx & citrus leaves
+        const geo = new THREE.SphereGeometry(0.95, 48, 48);
+        const body = new THREE.Mesh(geo, glossyMat(0xf97316, 0.36, 0.55, 0.02, {
+          bumpMap: orangeBumpTexture(),
+          bumpScale: 0.032
+        }));
+        body.scale.set(1.03, 0.93, 1.03);
+        g.add(body);
+
+        // 5-point green citrus calyx button
+        const calyxMat = softMat(0x15803d, 0.5);
+        const button = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.09, 10), calyxMat);
+        button.position.set(0, 0.88, 0);
+        g.add(button);
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          const petal = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.22, 6), calyxMat);
+          petal.position.set(Math.cos(a) * 0.14, 0.89, Math.sin(a) * 0.14);
+          petal.rotation.z = -Math.cos(a) * 1.35;
+          petal.rotation.x = Math.sin(a) * 1.35;
+          g.add(petal);
+        }
+
+        // Short twig + pair of glossy citrus leaves
+        const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.28, 10), softMat(0x5c3a1a, 0.8));
+        twig.position.set(0, 1.02, 0);
+        twig.rotation.z = -0.15;
+        g.add(twig);
+
+        const leaf1 = createLeaf(0.68, 0.34, 0x22c55e);
+        leaf1.position.set(0.04, 1.04, 0);
+        leaf1.rotation.set(0.35, 0.25, -1.05);
+        g.add(leaf1);
+
+        const leaf2 = createLeaf(0.46, 0.24, 0x16a34a);
+        leaf2.position.set(-0.02, 1.0, -0.02);
+        leaf2.rotation.set(-0.25, -0.4, 1.15);
+        g.add(leaf2);
+
+        return normalizeFigure(g, 2.25);
+      }
+
+      else if (id === 'grapes') {
+        // Lush, full, dense pyramidal bunch of 42 glossy purple-violet grapes + vine & leaf
+        const grapeMats = [
+          glossyMat(0x6b21a8, 0.16, 0.95),
+          glossyMat(0x7e22ce, 0.18, 0.92),
+          glossyMat(0x581c87, 0.15, 0.98)
+        ];
+        const grapeGeo = new THREE.SphereGeometry(0.24, 22, 22);
+        const layers = [
+          { y: 0.62, r: 0.44, n: 8, core: true },
+          { y: 0.34, r: 0.46, n: 9, core: true },
+          { y: 0.04, r: 0.38, n: 8, core: true },
+          { y: -0.26, r: 0.29, n: 6, core: true },
+          { y: -0.54, r: 0.20, n: 5, core: false },
+          { y: -0.78, r: 0.11, n: 3, core: false },
+          { y: -0.96, r: 0.0,  n: 1, core: false }
+        ];
+        let idx = 0;
+        layers.forEach((L, li) => {
+          if (L.core) {
+            const core = new THREE.Mesh(grapeGeo, grapeMats[idx++ % 3]);
+            core.position.set(0, L.y, 0);
+            core.scale.set(1.05, 1.12, 1.05);
+            g.add(core);
+          }
+          for (let i = 0; i < L.n; i++) {
+            const a = (i / L.n) * Math.PI * 2 + li * 0.42;
+            const b = new THREE.Mesh(grapeGeo, grapeMats[idx++ % 3]);
+            const jitter = ((idx % 3) - 1) * 0.025;
+            b.position.set(Math.cos(a) * L.r, L.y + jitter, Math.sin(a) * L.r);
+            b.scale.set(1.0, 1.12, 1.0);
+            g.add(b);
+          }
+        });
+
+        // Woody vine stem
+        const vineCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0.72, 0),
+          new THREE.Vector3(-0.05, 1.04, 0.02),
+          new THREE.Vector3(0.18, 1.24, 0)
+        ]);
+        const vine = new THREE.Mesh(
+          createTaperedTube(vineCurve, 18, 10, u => 0.065 - u * 0.018),
+          softMat(0x5c3a1a, 0.8)
+        );
+        g.add(vine);
+
+        // Curly green grape tendril spiral
+        const tendrilPts = [];
+        for (let i = 0; i <= 24; i++) {
+          const t = i / 24;
+          const ang = t * Math.PI * 4.5;
+          const rad = 0.09 + t * 0.05;
+          tendrilPts.push(new THREE.Vector3(-0.18 - t * 0.35 + Math.cos(ang) * rad, 1.08 + t * 0.18, Math.sin(ang) * rad));
+        }
+        const tendril = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tendrilPts), 32, 0.022, 8, false),
+          softMat(0x4d7c0f, 0.5)
+        );
+        g.add(tendril);
+
+        // Broad grape leaf
+        const leaf = createLeaf(0.75, 0.52, 0x22c55e);
+        leaf.position.set(0.06, 1.04, 0.05);
+        leaf.rotation.set(0.55, 0.2, -1.1);
+        g.add(leaf);
+
+        return normalizeFigure(g, 2.4);
+      }
+
+      /* ================= VEGETABLES (SABZI) ================= */
+      else if (id === 'tomato') {
+        // Plump, glossy ribbed red tomato with hugging 6-point green star calyx
+        const geo = new THREE.SphereGeometry(0.95, 48, 48);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const ang = Math.atan2(z, x);
+          const rHoriz = Math.hypot(x, z);
+          // Subtle 6-rib heirloom tomato fullness
+          const rib = 1 + 0.028 * Math.cos(ang * 6) * (rHoriz / 0.95);
+          y *= 0.84;
+          // Gentle top dimple around stem
+          if (y > 0.5 && rHoriz < 0.45) {
+            y -= (1 - rHoriz / 0.45) * 0.14;
+          }
+          pos.setXYZ(i, x * 1.06 * rib, y, z * 1.06 * rib);
+        }
+        geo.computeVertexNormals();
+        const body = new THREE.Mesh(geo, glossyMat(0xef4444, 0.12, 1.0));
+        g.add(body);
+
+        // 6 curved green star sepals hugging the tomato top
+        const sepalMat = glossyMat(0x16a34a, 0.35, 0.45);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const sc = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.72, 0),
+            new THREE.Vector3(Math.cos(a) * 0.24, 0.78, Math.sin(a) * 0.24),
+            new THREE.Vector3(Math.cos(a) * 0.48, 0.68, Math.sin(a) * 0.48)
+          ]);
+          const sep = new THREE.Mesh(createTaperedTube(sc, 14, 8, u => 0.075 * (1 - u * 0.85)), sepalMat);
+          g.add(sep);
+        }
+        // Curved green stem
+        const stemCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0.72, 0),
+          new THREE.Vector3(0.04, 0.94, 0),
+          new THREE.Vector3(0.12, 1.08, 0.02)
+        ]);
+        g.add(new THREE.Mesh(createTaperedTube(stemCurve, 12, 10, u => 0.055 - u * 0.015), sepalMat));
+
+        return normalizeFigure(g, 2.25);
+      }
+
+      else if (id === 'carrot') {
+        // Organic tapered orange carrot with horizontal rings + lush leafy green fronds
+        const pts = [];
+        for (let i = 0; i <= 32; i++) {
+          const t = i / 32; // 0 = bottom tip, 1 = top shoulder
+          let r;
+          if (t < 0.06) {
+            r = 0.02 + (t / 0.06) * 0.065; // smooth rounded root tip
+          } else if (t < 0.88) {
+            const k = (t - 0.06) / 0.82;
+            r = 0.085 + Math.pow(k, 0.82) * 0.38;
+          } else {
+            const k = (t - 0.88) / 0.12;
+            r = 0.465 * Math.cos(k * Math.PI * 0.48); // rounded carrot crown
+          }
+          const y = -1.15 + t * 2.05;
+          pts.push(new THREE.Vector2(Math.max(0.008, r), y));
+        }
+        const body = new THREE.Mesh(
+          new THREE.LatheGeometry(pts, 40),
+          glossyMat(0xffffff, 0.38, 0.42, 0.02, { map: carrotTexture() })
+        );
+        g.add(body);
+
+        // Lush bouquet of 7 arched leafy green carrot fronds
+        const frondMat = softMat(0x22c55e, 0.45);
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * Math.PI * 2;
+          const spread = i === 0 ? 0.05 : 0.42;
+          const h = i % 2 === 0 ? 0.78 : 0.62;
+          const fc = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.84, 0),
+            new THREE.Vector3(Math.cos(a) * spread * 0.5, 0.84 + h * 0.6, Math.sin(a) * spread * 0.5),
+            new THREE.Vector3(Math.cos(a) * spread, 0.84 + h, Math.sin(a) * spread)
+          ]);
+          g.add(new THREE.Mesh(createTaperedTube(fc, 14, 8, u => 0.045 * (1 - u * 0.55)), frondMat));
+
+          const frondLeaf = createLeaf(0.46, 0.2, i % 2 === 0 ? 0x22c55e : 0x16a34a);
+          frondLeaf.position.set(Math.cos(a) * spread * 0.65, 0.84 + h * 0.62, Math.sin(a) * spread * 0.65);
+          frondLeaf.rotation.set(Math.sin(a) * 0.55, a, -Math.cos(a) * 0.55);
+          g.add(frondLeaf);
+        }
+
+        return normalizeFigure(g, 2.5);
+      }
+
+      else if (id === 'brinjal') {
+        // Glossy deep-purple pear-shaped Indian brinjal (eggplant) with hugging 5-petal green calyx
+        const pts = [];
+        for (let i = 0; i <= 36; i++) {
+          const t = i / 36; // 0 = bottom plump base, 1 = top neck
+          const y = -1.05 + t * 2.0;
+          let r;
+          if (t < 0.14) {
+            r = Math.sin((t / 0.14) * Math.PI * 0.5) * 0.72;
+          } else if (t < 0.5) {
+            const k = (t - 0.14) / 0.36;
+            r = 0.72 + Math.sin(k * Math.PI) * 0.12 - k * 0.1;
+          } else {
+            const k = (t - 0.5) / 0.5;
+            r = 0.62 * (1 - k * 0.62);
+          }
+          pts.push(new THREE.Vector2(Math.max(0.01, r), y));
+        }
+        const geo = new THREE.LatheGeometry(pts, 44);
+        // Slight graceful organic curve
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const bend = (y + 1.05) * (y + 1.05) * 0.045;
+          pos.setXYZ(i, x + bend, y, z);
+        }
+        geo.computeVertexNormals();
+        const body = new THREE.Mesh(geo, glossyMat(0x4c1d95, 0.1, 1.0, 0.05));
+        g.add(body);
+
+        // Hugging green calyx crown + 5 draped sepals
+        const calyxMat = glossyMat(0x16a34a, 0.35, 0.45);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 16), calyxMat);
+        cap.scale.set(1.1, 0.75, 1.1);
+        cap.position.set(0.17, 0.88, 0);
+        g.add(cap);
+
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2;
+          const sc = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0.17, 0.92, 0),
+            new THREE.Vector3(0.17 + Math.cos(a) * 0.34, 0.72, Math.sin(a) * 0.34),
+            new THREE.Vector3(0.15 + Math.cos(a) * 0.46, 0.44, Math.sin(a) * 0.46)
+          ]);
+          g.add(new THREE.Mesh(createTaperedTube(sc, 14, 8, u => 0.11 * (1 - u * 0.82)), calyxMat));
+        }
+
+        // Thick curved green stem
+        const stemCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0.17, 0.95, 0),
+          new THREE.Vector3(0.24, 1.24, 0),
+          new THREE.Vector3(0.38, 1.44, 0.04)
+        ]);
+        g.add(new THREE.Mesh(createTaperedTube(stemCurve, 14, 10, u => 0.09 - u * 0.025), calyxMat));
+
+        return normalizeFigure(g, 2.45);
+      }
+
+      else if (id === 'potato') {
+        // Real organic lumpy potato with natural skin texture and sunken eyes
+        const geo = new THREE.SphereGeometry(0.92, 48, 48);
+        const pos = geo.attributes.position;
+        const eyeDirs = [
+          new THREE.Vector3(0.55, 0.25, 0.78).normalize(),
+          new THREE.Vector3(-0.62, -0.18, 0.74).normalize(),
+          new THREE.Vector3(0.15, -0.42, 0.86).normalize(),
+          new THREE.Vector3(-0.35, 0.52, -0.76).normalize(),
+          new THREE.Vector3(0.68, -0.15, -0.68).normalize(),
+          new THREE.Vector3(-0.18, -0.58, -0.78).normalize()
+        ];
+        const v = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) {
+          v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+          const dir = v.clone().normalize();
+          // Organic potato lumps
+          const lump = 1 + 0.075 * Math.sin(dir.x * 3.2 + 0.6) * Math.cos(dir.y * 2.8)
+                         + 0.045 * Math.sin(dir.z * 4.1 - 0.5);
+          // Subtle recessed dimples at each potato eye
+          let eyeDip = 0;
+          for (const ed of eyeDirs) {
+            const d = dir.dot(ed);
+            if (d > 0.94) {
+              const k = (d - 0.94) / 0.06;
+              eyeDip = Math.max(eyeDip, k * k * 0.085);
+            }
+          }
+          const mult = lump - eyeDip;
+          pos.setXYZ(i, v.x * 1.24 * mult, v.y * 0.86 * mult, v.z * 0.94 * mult);
+        }
+        geo.computeVertexNormals();
+        const body = new THREE.Mesh(geo, softMat(0xffffff, 0.78, { map: potatoTexture() }));
+        body.rotation.z = 0.14;
+        g.add(body);
+
+        // Dark eye speckles tucked inside the dimples
+        const eyeMat = softMat(0x6b4423, 0.9);
+        eyeDirs.forEach(ed => {
+          const sp = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), eyeMat);
+          sp.scale.set(1.2, 0.55, 0.55);
+          sp.position.set(ed.x * 1.07, ed.y * 0.74, ed.z * 0.81);
+          sp.lookAt(0, 0, 0);
+          body.add(sp);
+        });
+
+        return normalizeFigure(g, 2.25);
+      }
+
+      else if (id === 'chilli') {
+        // Sleek glossy curved red chilli pepper tapering smoothly to a sharp point
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.22, 0.95, 0.0),
+          new THREE.Vector3(-0.26, 0.35, 0.05),
+          new THREE.Vector3(-0.04, -0.35, 0.08),
+          new THREE.Vector3(0.42, -0.95, 0.02),
+          new THREE.Vector3(0.76, -1.16, 0.0)
+        ]);
+        const geo = createTaperedTube(
+          curve, 48, 24,
+          u => {
+            if (u < 0.06) return 0.16 + (u / 0.06) * 0.12;
+            return Math.max(0.008, 0.28 * Math.pow(1 - (u - 0.06) / 0.94, 0.88));
+          }
+        );
+        const body = new THREE.Mesh(geo, glossyMat(0xdc2626, 0.1, 1.0));
+        g.add(body);
+
+        // Green calyx crown & slender curved stem
+        const greenMat = glossyMat(0x16a34a, 0.35, 0.5);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.23, 0.22, 12), greenMat);
+        cap.position.set(-0.22, 1.02, 0);
+        cap.rotation.z = 0.08;
+        g.add(cap);
+
+        const stemCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.22, 1.1, 0),
+          new THREE.Vector3(-0.28, 1.36, 0),
+          new THREE.Vector3(-0.46, 1.52, 0.04)
+        ]);
+        g.add(new THREE.Mesh(createTaperedTube(stemCurve, 14, 10, u => 0.05 - u * 0.015), greenMat));
+
+        return normalizeFigure(g, 2.5);
+      }
+
+      /* ================= ANIMALS (JANWAR) ================= */
+      else if (id === 'lion') {
+        // Full-body majestic cute 3D Lion (Sher) with lush layered mane, body, legs, paws & tufted tail
+        const furMat = softMat(0xf59e0b, 0.52);
+        const bellyMat = softMat(0xfde68a, 0.58);
+        const maneMat1 = softMat(0x9a3412, 0.62);
+        const maneMat2 = softMat(0xb45309, 0.58);
+        const noseMat = glossyMat(0x3b1706, 0.2, 0.8);
+
+        // Seated/standing plump body
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.56, 32, 32), furMat);
+        body.scale.set(0.92, 1.05, 1.15);
+        body.position.set(0, -0.45, -0.18);
+        g.add(body);
+
+        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 24), bellyMat);
+        belly.scale.set(0.85, 0.96, 0.65);
+        belly.position.set(0, -0.48, 0.14);
+        g.add(belly);
+
+        // 4 sturdy legs + rounded paws
+        [[-0.24, -0.92, 0.22], [0.24, -0.92, 0.22], [-0.36, -0.92, -0.34], [0.36, -0.92, -0.34]].forEach(([x, y, z], idx) => {
+          const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.34, 10, 14), furMat);
+          leg.position.set(x, y + 0.16, z);
+          g.add(leg);
+          const paw = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), bellyMat);
+          paw.scale.set(1.05, 0.68, 1.25);
+          paw.position.set(x, y - 0.08, z + 0.07);
+          g.add(paw);
+        });
+
+        // Curved tail with fluffy brown tuft
+        const tailCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, -0.62, -0.76),
+          new THREE.Vector3(0.32, -0.68, -0.96),
+          new THREE.Vector3(0.58, -0.32, -0.82),
+          new THREE.Vector3(0.62, 0.08, -0.64)
+        ]);
+        g.add(new THREE.Mesh(createTaperedTube(tailCurve, 22, 10, u => 0.065 - u * 0.015), furMat));
+        const tailTuft = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 16), maneMat1);
+        tailTuft.scale.set(0.85, 1.25, 0.85);
+        tailTuft.position.set(0.62, 0.16, -0.62);
+        g.add(tailTuft);
+
+        // Head group
+        const headG = new THREE.Group();
+        headG.position.set(0, 0.42, 0.12);
+        g.add(headG);
+
+        // Lush 2-layer 360-degree mane
+        const maneCore = new THREE.Mesh(new THREE.SphereGeometry(0.76, 24, 24), maneMat1);
+        maneCore.scale.set(1.04, 1.04, 0.78);
+        maneCore.position.set(0, 0.0, -0.1);
+        headG.add(maneCore);
+
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 14), i % 2 === 0 ? maneMat1 : maneMat2);
+          tuft.scale.set(1.0, 1.0, 0.85);
+          tuft.position.set(Math.cos(a) * 0.68, Math.sin(a) * 0.68, -0.02);
+          headG.add(tuft);
+        }
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2 + 0.25;
+          const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), maneMat2);
+          tuft.position.set(Math.cos(a) * 0.56, Math.sin(a) * 0.56, 0.14);
+          headG.add(tuft);
+        }
+
+        // Golden face
+        const face = new THREE.Mesh(new THREE.SphereGeometry(0.56, 32, 32), furMat);
+        face.position.set(0, 0, 0.14);
+        headG.add(face);
+
+        // Rounded ears poking above mane
+        [-0.44, 0.44].forEach(x => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), furMat);
+          ear.position.set(x, 0.48, 0.12);
+          headG.add(ear);
+          const inner = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), maneMat2);
+          inner.position.set(x, 0.48, 0.21);
+          headG.add(inner);
+        });
+
+        // Cute plump muzzle cheeks + chin
+        [-0.14, 0.14].forEach(x => {
+          const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.18, 18, 18), bellyMat);
+          cheek.position.set(x, -0.14, 0.62);
+          headG.add(cheek);
+        });
+        const chin = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), bellyMat);
+        chin.position.set(0, -0.26, 0.58);
+        headG.add(chin);
+
+        // Triangular lion nose
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), noseMat);
+        nose.scale.set(1.25, 0.85, 0.8);
+        nose.position.set(0, -0.02, 0.72);
+        headG.add(nose);
+
+        // Expressive amber eyes
+        addCuteEyes(headG, 0.14, 0.6, 0.21, 0.105, 0xb45309);
+
+        return normalizeFigure(g, 2.45);
+      }
+
+      else if (id === 'elephant') {
+        // Full-body adorable 3D Elephant (Hathi) with big fan ears, curved tapering trunk, ivory tusks & 4 pillar legs
+        const skinMat = softMat(0x94a3b8, 0.55);
+        const darkGrayMat = softMat(0x64748b, 0.6);
+        const innerEarMat = softMat(0xf9a8d4, 0.6);
+        const tuskMat = glossyMat(0xfefce8, 0.16, 0.85);
+        const nailMat = softMat(0xe2e8f0, 0.5);
+
+        // Big round elephant body
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.76, 36, 36), skinMat);
+        body.scale.set(0.95, 0.94, 1.24);
+        body.position.set(0, -0.12, -0.26);
+        g.add(body);
+
+        // 4 sturdy pillar legs + cute toenails
+        [[-0.36, -0.82, 0.22], [0.36, -0.82, 0.22], [-0.38, -0.82, -0.66], [0.38, -0.82, -0.66]].forEach(([x, y, z]) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.23, 0.74, 20), skinMat);
+          leg.position.set(x, y + 0.18, z);
+          g.add(leg);
+          const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.24, 0.14, 20), skinMat);
+          foot.position.set(x, y - 0.18, z);
+          g.add(foot);
+          [-0.1, 0, 0.1].forEach(nx => {
+            const nail = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), nailMat);
+            nail.scale.set(1, 0.75, 0.6);
+            nail.position.set(x + nx, y - 0.2, z + 0.21);
+            g.add(nail);
+          });
+        });
+
+        // Thin tail with dark tuft
+        const tailCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, -0.14, -1.16),
+          new THREE.Vector3(0, -0.52, -1.28),
+          new THREE.Vector3(0.06, -0.84, -1.22)
+        ]);
+        g.add(new THREE.Mesh(createTaperedTube(tailCurve, 14, 8, u => 0.045 - u * 0.015), skinMat));
+        const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), darkGrayMat);
+        tailTip.scale.set(0.7, 1.35, 0.7);
+        tailTip.position.set(0.06, -0.88, -1.22);
+        g.add(tailTip);
+
+        // Big domed elephant head
+        const headG = new THREE.Group();
+        headG.position.set(0, 0.34, 0.48);
+        g.add(headG);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 32), skinMat);
+        head.scale.set(1.0, 1.05, 0.96);
+        headG.add(head);
+
+        // Big iconic fan-shaped elephant ears (left & right)
+        const earShape = new THREE.Shape();
+        earShape.moveTo(0, 0.36);
+        earShape.bezierCurveTo(0.55, 0.56, 0.84, 0.16, 0.72, -0.28);
+        earShape.bezierCurveTo(0.62, -0.62, 0.18, -0.66, 0, -0.34);
+        earShape.closePath();
+        const earGeo = new THREE.ExtrudeGeometry(earShape, {
+          depth: 0.07, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.035, bevelSegments: 4
+        });
+
+        [-1, 1].forEach(side => {
+          const earHolder = new THREE.Group();
+          earHolder.position.set(side * 0.48, 0.05, -0.14);
+          earHolder.rotation.y = side > 0 ? -0.32 : Math.PI + 0.32;
+          const earMesh = new THREE.Mesh(earGeo, skinMat);
+          earHolder.add(earMesh);
+
+          const innerMesh = new THREE.Mesh(earGeo, innerEarMat);
+          innerMesh.scale.set(0.72, 0.72, 0.5);
+          innerMesh.position.set(0.1, -0.02, 0.06);
+          earHolder.add(innerMesh);
+          headG.add(earHolder);
+        });
+
+        // Smoothly tapering playful curled trunk
+        const trunkCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, -0.04, 0.52),
+          new THREE.Vector3(0, -0.34, 0.78),
+          new THREE.Vector3(0, -0.74, 0.86),
+          new THREE.Vector3(0, -0.92, 1.06),
+          new THREE.Vector3(0, -0.74, 1.18)
+        ]);
+        const trunk = new THREE.Mesh(
+          createTaperedTube(trunkCurve, 36, 18, u => 0.21 * (1 - u * 0.56)),
+          skinMat
+        );
+        headG.add(trunk);
+
+        // Two curved ivory tusks
+        [-1, 1].forEach(side => {
+          const tc = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(side * 0.24, -0.22, 0.46),
+            new THREE.Vector3(side * 0.34, -0.34, 0.74),
+            new THREE.Vector3(side * 0.36, -0.18, 0.98)
+          ]);
+          const tusk = new THREE.Mesh(createTaperedTube(tc, 18, 12, u => 0.078 * (1 - u * 0.88)), tuskMat);
+          headG.add(tusk);
+        });
+
+        // Friendly big eyes
+        addCuteEyes(headG, 0.16, 0.52, 0.26, 0.1, 0x1e293b);
+
+        return normalizeFigure(g, 2.5);
+      }
+
+      else if (id === 'cat') {
+        // Full-body cute sitting ginger tabby Cat (Billi) with pointed ears, whiskers & upright S-tail
+        const furMat = softMat(0xffffff, 0.55, { map: tabbyTexture() });
+        const orangeMat = softMat(0xfb923c, 0.52);
+        const whiteMat = softMat(0xf8fafc, 0.55);
+        const pinkMat = glossyMat(0xf472b6, 0.25, 0.7);
+        const whiskerMat = softMat(0xf8fafc, 0.4);
+
+        // Seated pear-shaped body
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.54, 32, 32), furMat);
+        body.scale.set(0.95, 1.2, 0.98);
+        body.position.set(0, -0.44, -0.06);
+        g.add(body);
+
+        // Fluffy white chest bib
+        const bib = new THREE.Mesh(new THREE.SphereGeometry(0.36, 22, 22), whiteMat);
+        bib.scale.set(0.88, 1.08, 0.6);
+        bib.position.set(0, -0.36, 0.3);
+        g.add(bib);
+
+        // Front seated legs + white paws
+        [-0.19, 0.19].forEach(x => {
+          const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.42, 10, 14), orangeMat);
+          leg.position.set(x, -0.72, 0.32);
+          g.add(leg);
+          const paw = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), whiteMat);
+          paw.scale.set(1.0, 0.65, 1.25);
+          paw.position.set(x, -0.98, 0.39);
+          g.add(paw);
+        });
+
+        // Tucked hind haunches + paws
+        [-0.44, 0.44].forEach(x => {
+          const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 18), orangeMat);
+          haunch.scale.set(0.75, 1.05, 1.15);
+          haunch.position.set(x, -0.74, -0.14);
+          g.add(haunch);
+          const hpaw = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), whiteMat);
+          hpaw.scale.set(1, 0.6, 1.3);
+          hpaw.position.set(x, -0.98, 0.08);
+          g.add(hpaw);
+        });
+
+        // Graceful upright curved S-tail
+        const tailCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, -0.82, -0.52),
+          new THREE.Vector3(0.36, -0.72, -0.72),
+          new THREE.Vector3(0.56, -0.22, -0.62),
+          new THREE.Vector3(0.42, 0.28, -0.48),
+          new THREE.Vector3(0.52, 0.56, -0.42)
+        ]);
+        g.add(new THREE.Mesh(createTaperedTube(tailCurve, 28, 12, u => 0.095 - u * 0.025), furMat));
+
+        // Cute round cat head
+        const headG = new THREE.Group();
+        headG.position.set(0, 0.44, 0.14);
+        g.add(headG);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.56, 32, 32), furMat);
+        head.scale.set(1.08, 0.94, 0.96);
+        headG.add(head);
+
+        // Sculpted pointed cat ears with pink inner triangles
+        const earShape = new THREE.Shape();
+        earShape.moveTo(-0.22, 0);
+        earShape.quadraticCurveTo(-0.18, 0.34, 0, 0.54);
+        earShape.quadraticCurveTo(0.18, 0.34, 0.22, 0);
+        earShape.closePath();
+        const earGeo = new THREE.ExtrudeGeometry(earShape, {
+          depth: 0.08, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 3
+        });
+
+        [-1, 1].forEach(side => {
+          const ear = new THREE.Mesh(earGeo, orangeMat);
+          ear.position.set(side * 0.34, 0.36, -0.02);
+          ear.rotation.z = side > 0 ? -0.32 : 0.32;
+          headG.add(ear);
+
+          const inner = new THREE.Mesh(earGeo, pinkMat);
+          inner.scale.set(0.62, 0.64, 0.5);
+          inner.position.set(side * 0.34, 0.38, 0.05);
+          inner.rotation.z = side > 0 ? -0.32 : 0.32;
+          headG.add(inner);
+        });
+
+        // White whisker pads + pink triangular nose
+        [-0.12, 0.12].forEach(x => {
+          const pad = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), whiteMat);
+          pad.scale.set(1.15, 0.85, 0.85);
+          pad.position.set(x, -0.14, 0.49);
+          headG.add(pad);
+        });
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 14), pinkMat);
+        nose.scale.set(1.2, 0.85, 0.8);
+        nose.position.set(0, -0.06, 0.56);
+        headG.add(nose);
+
+        // 3 delicate whiskers on each cheek
+        [-1, 1].forEach(side => {
+          [-0.14, 0, 0.14].forEach((ang, idx) => {
+            const w = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.006, 0.42, 6), whiskerMat);
+            w.position.set(side * 0.36, -0.14 + (idx - 1) * 0.05, 0.46);
+            w.rotation.z = Math.PI / 2 + side * ang;
+            w.rotation.y = side * -0.25;
+            headG.add(w);
+          });
+        });
+
+        // Bright emerald-green cat eyes
+        addCuteEyes(headG, 0.09, 0.48, 0.22, 0.11, 0x16a34a);
+
+        return normalizeFigure(g, 2.45);
+      }
+
+      else if (id === 'rabbit') {
+        // Full-body adorable snowy-white 3D Rabbit (Khargosh) with tall ears, pink cheeks & fluffy cotton tail
+        const whiteMat = softMat(0xf8fafc, 0.52);
+        const pinkMat = softMat(0xf9a8d4, 0.48);
+        const noseMat = glossyMat(0xf472b6, 0.2, 0.8);
+
+        // Plump seated bunny body
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.56, 32, 32), whiteMat);
+        body.scale.set(1.0, 1.12, 1.05);
+        body.position.set(0, -0.48, -0.08);
+        g.add(body);
+
+        // Big tucked bunny hind feet
+        [-0.3, 0.3].forEach(x => {
+          const foot = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 18), whiteMat);
+          foot.scale.set(0.88, 0.55, 1.55);
+          foot.position.set(x, -0.96, 0.16);
+          g.add(foot);
+          const pad = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), pinkMat);
+          pad.scale.set(0.85, 0.45, 1.1);
+          pad.position.set(x, -0.98, 0.38);
+          g.add(pad);
+        });
+
+        // Cute little front paws held neatly on tummy
+        [-0.18, 0.18].forEach(x => {
+          const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.26, 10, 12), whiteMat);
+          arm.position.set(x, -0.46, 0.42);
+          arm.rotation.x = 0.42;
+          arm.rotation.z = x > 0 ? 0.22 : -0.22;
+          g.add(arm);
+        });
+
+        // Super fluffy round cotton-ball tail in the back
+        const tail = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 20), whiteMat);
+        tail.position.set(0, -0.68, -0.66);
+        g.add(tail);
+
+        // Bunny head
+        const headG = new THREE.Group();
+        headG.position.set(0, 0.34, 0.14);
+        g.add(headG);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.54, 32, 32), whiteMat);
+        head.scale.set(1.06, 0.96, 0.98);
+        headG.add(head);
+
+        // Rosy cheeks
+        [-0.28, 0.28].forEach(x => {
+          const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), pinkMat);
+          cheek.scale.set(1.1, 0.75, 0.5);
+          cheek.position.set(x, -0.1, 0.44);
+          headG.add(cheek);
+        });
+
+        // Tall iconic rabbit ears (one slightly tilted for playful charm!)
+        [-1, 1].forEach(side => {
+          const earG = new THREE.Group();
+          earG.position.set(side * 0.22, 0.42, -0.02);
+          earG.rotation.z = side > 0 ? -0.28 : 0.14;
+          earG.rotation.x = side > 0 ? 0.12 : -0.05;
+
+          const outer = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.76, 14, 18), whiteMat);
+          outer.scale.set(1.0, 1.0, 0.58);
+          outer.position.y = 0.44;
+          earG.add(outer);
+
+          const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.58, 12, 14), pinkMat);
+          inner.scale.set(1.0, 1.0, 0.42);
+          inner.position.set(0, 0.42, 0.055);
+          earG.add(inner);
+
+          headG.add(earG);
+        });
+
+        // Cute pink nose + tiny bunny buck teeth
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 14), noseMat);
+        nose.scale.set(1.2, 0.85, 0.8);
+        nose.position.set(0, -0.06, 0.54);
+        headG.add(nose);
+
+        [-0.036, 0.036].forEach(x => {
+          const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.085, 0.03), whiteMat);
+          tooth.position.set(x, -0.18, 0.52);
+          headG.add(tooth);
+        });
+
+        // Big dark glossy bunny eyes
+        addCuteEyes(headG, 0.08, 0.46, 0.22, 0.105, 0x1e293b);
+
+        return normalizeFigure(g, 2.55);
+      }
+
+      else if (id === 'fish') {
+        // Vibrant tropical 3D Fish (Machli) with sculpted streamlined body, forked tail, fins & scales
+        const bodyGeo = new THREE.SphereGeometry(0.82, 48, 36);
+        const pos = bodyGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const xn = x / 0.82; // +1 = nose, -1 = tail peduncle
+          // Streamlined fusiform fish taper: plump front, sleek narrow tail base
+          const taper = xn < 0 ? (1 + xn * 0.58) : (1 - xn * xn * 0.22);
+          x *= 1.38;
+          y *= 0.88 * Math.max(0.24, taper);
+          z *= 0.52 * Math.max(0.22, taper);
+          pos.setXYZ(i, x, y, z);
+        }
+        bodyGeo.computeVertexNormals();
+        const body = new THREE.Mesh(bodyGeo, glossyMat(0xffffff, 0.16, 0.95, 0.08, { map: fishTexture() }));
+        g.add(body);
+
+        const finMat = glossyMat(0xf59e0b, 0.22, 0.85, 0.05);
+        const finAccentMat = glossyMat(0xfacc15, 0.24, 0.8);
+
+        // Flowing forked crescent tail fin
+        const tailShape = new THREE.Shape();
+        tailShape.moveTo(0, 0.12);
+        tailShape.bezierCurveTo(-0.35, 0.42, -0.74, 0.72, -0.82, 0.66);
+        tailShape.bezierCurveTo(-0.66, 0.3, -0.52, 0.12, -0.44, 0);
+        tailShape.bezierCurveTo(-0.52, -0.12, -0.66, -0.3, -0.82, -0.66);
+        tailShape.bezierCurveTo(-0.74, -0.72, -0.35, -0.42, 0, -0.12);
+        tailShape.closePath();
+        const tail = new THREE.Mesh(
+          new THREE.ExtrudeGeometry(tailShape, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.015, bevelSegments: 3 }),
+          finMat
+        );
+        tail.position.set(-1.02, 0, -0.02);
+        g.add(tail);
+
+        // Swept dorsal fin on top
+        const dorsalShape = new THREE.Shape();
+        dorsalShape.moveTo(0.32, 0);
+        dorsalShape.bezierCurveTo(0.18, 0.48, -0.24, 0.56, -0.56, 0.38);
+        dorsalShape.bezierCurveTo(-0.44, 0.16, -0.36, 0.06, -0.42, 0);
+        dorsalShape.closePath();
+        const dorsal = new THREE.Mesh(
+          new THREE.ExtrudeGeometry(dorsalShape, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.012, bevelSegments: 3 }),
+          finMat
+        );
+        dorsal.position.set(-0.04, 0.56, -0.018);
+        g.add(dorsal);
+
+        // Bottom ventral fin
+        const ventral = new THREE.Mesh(
+          new THREE.ExtrudeGeometry(dorsalShape, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.01, bevelSegments: 2 }),
+          finAccentMat
+        );
+        ventral.scale.set(0.55, -0.55, 1);
+        ventral.position.set(-0.14, -0.54, -0.015);
+        g.add(ventral);
+
+        // Paired side pectoral fins
+        const pecShape = new THREE.Shape();
+        pecShape.moveTo(0, 0);
+        pecShape.bezierCurveTo(-0.12, 0.24, -0.48, 0.26, -0.56, 0.02);
+        pecShape.bezierCurveTo(-0.46, -0.18, -0.14, -0.18, 0, 0);
+        const pecGeo = new THREE.ExtrudeGeometry(pecShape, {
+          depth: 0.025, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 2
+        });
+        [-1, 1].forEach(side => {
+          const pec = new THREE.Mesh(pecGeo, finAccentMat);
+          pec.position.set(0.24, -0.12, side * 0.34);
+          pec.rotation.y = side * -0.52;
+          pec.rotation.x = side * 0.24;
+          g.add(pec);
+        });
+
+        // Cute pouting fish lips
+        const lipMat = glossyMat(0xf97316, 0.2, 0.9);
+        const topLip = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.045, 12, 18, Math.PI), lipMat);
+        topLip.position.set(1.06, 0.02, 0);
+        topLip.rotation.y = Math.PI / 2;
+        g.add(topLip);
+        const botLip = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.042, 12, 18, Math.PI), lipMat);
+        botLip.position.set(1.05, -0.02, 0);
+        botLip.rotation.y = Math.PI / 2;
+        botLip.rotation.x = Math.PI;
+        g.add(botLip);
+
+        // Big glossy eyes on BOTH sides (so it looks great from 360 degrees!)
+        const eyeWhite = glossyMat(0xffffff, 0.08, 1.0);
+        const eyePupil = glossyMat(0x090d16, 0.04, 1.0);
+        const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        [-1, 1].forEach(side => {
+          const eg = new THREE.Group();
+          eg.position.set(0.62, 0.14, side * 0.3);
+          const sc = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 20), eyeWhite);
+          eg.add(sc);
+          const pu = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 16), eyePupil);
+          pu.position.set(0.04, 0, side * 0.1);
+          eg.add(pu);
+          const gl = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), glintMat);
+          gl.position.set(0.07, 0.045, side * 0.15);
+          eg.add(gl);
+          g.add(eg);
+        });
+
+        return normalizeFigure(g, 2.55);
+      }
+
+      return g;
+    }
+    let currentMesh = null;
+    const targetPos = new THREE.Vector3(0, 0, 0);
+    let targetScale = 1.0;
+    let targetRotZ = 0;
+
+    function selectItem(item) {
+      activeItem = item;
+      isRevealed = false;
+
+      if (currentMesh) {
+        scene.remove(currentMesh);
+        currentMesh = null;
+      }
+      currentMesh = buildModel(item.id);
+      currentMesh.scale.set(0.01, 0.01, 0.01);
+      scene.add(currentMesh);
+
+      renderTray();
+      updateRevealCard();
+      playSelectSound();
+      statusPill.textContent = `Selected: ${item.trayName} (Haath me rakhein)`;
+    }
+
+    function dismissActiveItem() {
+      if (!activeItem) return;
+      activeItem = null;
+      isRevealed = false;
+      if (currentMesh) {
+        scene.remove(currentMesh);
+        currentMesh = null;
+      }
+      renderTray();
+      updateRevealCard();
+      statusPill.textContent = 'Item hat gaya — Hawa me naya item choose karein';
+    }
+
+    /*****************************************************************
+     * 5. HAND TRACKING + ANTI-JITTER AIR DWELL + PALM LOCK
+     *****************************************************************/
+    let smoothFingerX = window.innerWidth / 2;
+    let smoothFingerY = window.innerHeight / 2;
+    let dwellTarget = null;       // DOM element currently dwelling on
+    let dwellProgress = 0;        // 0 to 1
+    let lastFrameTime = performance.now();
+    let dwellCooldownUntil = 0;
+
+    let handPresent = false;
+    let lastHandSeenTime = 0;
+    let offScreenStartTime = 0;
+
+    const DWELL_TIME_MS = 1050;   // ~1.05 sec hold to select
+    const HIT_PADDING = 18;       // forgiving hitbox around tray items
+    const JITTER_GRACE_PX = 42;   // stays locked if finger jitters slightly
+
+    function findHitTarget(x, y) {
+      const candidates = [
+        ...document.querySelectorAll('.tray-item'),
+        ...document.querySelectorAll('.cat-btn')
+      ];
+      for (const el of candidates) {
+        const r = el.getBoundingClientRect();
+        if (x >= r.left - HIT_PADDING && x <= r.right + HIT_PADDING &&
+            y >= r.top - HIT_PADDING && y <= r.bottom + HIT_PADDING) {
+          return el;
+        }
+      }
+      return null;
+    }
+
+    function updateAirDwell(x, y, now) {
+      const dt = Math.min(80, now - lastFrameTime);
+      airCursor.classList.add('active');
+      airCursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+
+      if (now < dwellCooldownUntil) {
+        setRingProgress(0);
+        return;
+      }
+
+      let hit = findHitTarget(x, y);
+
+      // Jitter tolerance: if we already have a target, allow small slip within grace distance
+      if (!hit && dwellTarget) {
+        const r = dwellTarget.getBoundingClientRect();
+        const cx = (r.left + r.right) / 2;
+        const cy = (r.top + r.bottom) / 2;
+        const dist = Math.hypot(x - cx, y - cy);
+        if (dist <= Math.max(r.width, r.height) * 0.65 + JITTER_GRACE_PX) {
+          hit = dwellTarget;
+        }
+      }
+
+      if (hit) {
+        if (hit !== dwellTarget) {
+          if (dwellTarget) dwellTarget.classList.remove('hover-target');
+          dwellTarget = hit;
+          dwellTarget.classList.add('hover-target');
+          dwellProgress = Math.max(0, dwellProgress * 0.25); // soft transition
+        }
+        dwellProgress = Math.min(1, dwellProgress + dt / DWELL_TIME_MS);
+        setRingProgress(dwellProgress);
+
+        if (dwellProgress >= 1) {
+          triggerDwellTarget(dwellTarget);
+          dwellTarget.classList.remove('hover-target');
+          dwellTarget = null;
+          dwellProgress = 0;
+          setRingProgress(0);
+          dwellCooldownUntil = now + 750;
+        }
+      } else {
+        // Gentle decay instead of instant reset on micro-shake
+        dwellProgress = Math.max(0, dwellProgress - dt / 450);
+        setRingProgress(dwellProgress);
+        if (dwellProgress === 0 && dwellTarget) {
+          dwellTarget.classList.remove('hover-target');
+          dwellTarget = null;
+        }
+      }
+    }
+
+    function setRingProgress(p) {
+      progressRing.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - p);
+    }
+
+    function triggerDwellTarget(el) {
+      if (el.classList.contains('cat-btn')) {
+        switchCategory(el.dataset.cat);
+      } else if (el.classList.contains('tray-item')) {
+        const id = el.dataset.id;
+        const item = DATA[currentCategory].find(i => i.id === id);
+        if (item) selectItem(item);
+      }
+    }
+
+    function screenToWorld(nx, ny) {
+      // nx, ny in [0..1] mirrored screen space
+      const ndcX = nx * 2 - 1;
+      const ndcY = -(ny * 2 - 1);
+      const vHeight = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+      const vWidth = vHeight * camera.aspect;
+      return new THREE.Vector3(ndcX * (vWidth / 2), ndcY * (vHeight / 2), 0);
+    }
+
+    function onHandResults(results) {
+      const now = performance.now();
+
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        handPresent = true;
+        lastHandSeenTime = now;
+
+        const lm = results.multiHandLandmarks[0];
+
+        // 1. Index fingertip (landmark 8) for air cursor (mirrored X)
+        const rawX = (1 - lm[8].x) * window.innerWidth;
+        const rawY = lm[8].y * window.innerHeight;
+        smoothFingerX += (rawX - smoothFingerX) * 0.36;
+        smoothFingerY += (rawY - smoothFingerY) * 0.36;
+        updateAirDwell(smoothFingerX, smoothFingerY, now);
+
+        // 2. Palm center (average of wrist + MCPs: 0, 5, 9, 13, 17)
+        const palmPts = [lm[0], lm[5], lm[9], lm[13], lm[17]];
+        const palmNormX = 1 - palmPts.reduce((s, p) => s + p.x, 0) / palmPts.length;
+        const palmNormY = palmPts.reduce((s, p) => s + p.y, 0) / palmPts.length;
+
+        // Check if palm is near/outside screen edges -> auto dismiss
+        const nearEdge = palmNormX < 0.05 || palmNormX > 0.95 || palmNormY < 0.06 || palmNormY > 0.95;
+        if (nearEdge && activeItem) {
+          if (!offScreenStartTime) offScreenStartTime = now;
+          if (now - offScreenStartTime > 420) {
+            dismissActiveItem();
+            offScreenStartTime = 0;
+          }
+        } else {
+          offScreenStartTime = 0;
+        }
+
+        // Palm-filling scale based on hand size (wrist 0 to middle MCP 9)
+        const handSpan = Math.hypot(lm[9].x - lm[0].x, lm[9].y - lm[0].y);
+        targetScale = THREE.MathUtils.clamp(handSpan * 6.8, 1.05, 2.35);
+
+        const worldPalm = screenToWorld(palmNormX, palmNormY);
+        // Slightly lift above palm center so object sits naturally inside the palm
+        targetPos.set(worldPalm.x, worldPalm.y + 0.18, 0);
+
+        // Gentle tilt matching hand angle
+        const dx = (1 - lm[9].x) - (1 - lm[0].x);
+        const dy = lm[9].y - lm[0].y;
+        targetRotZ = THREE.MathUtils.clamp(-(Math.atan2(dy, dx) + Math.PI / 2) * 0.55, -0.5, 0.5);
+      } else {
+        handPresent = false;
+        airCursor.classList.remove('active');
+        if (dwellTarget) {
+          dwellTarget.classList.remove('hover-target');
+          dwellTarget = null;
+        }
+        dwellProgress = 0;
+        setRingProgress(0);
+
+        // Auto-dismiss if hand leaves screen for > 850ms
+        if (activeItem && lastHandSeenTime > 0 && (now - lastHandSeenTime > 850)) {
+          dismissActiveItem();
+        }
+      }
+      lastFrameTime = now;
+    }
+
+    /*****************************************************************
+     * 6. VOICE RECOGNITION (Hindi/Urdu/Gujarati/English Keyword Match)
+     *****************************************************************/
+    let recognition = null;
+    let micActive = false;
+
+    function initSpeech() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        micBtn.textContent = '🎤 Mic Unsupported';
+        return;
+      }
+      recognition = new SR();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'hi-IN';
+
+      recognition.onresult = (e) => {
+        if (!activeItem || isRevealed) return;
+        let transcript = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          transcript += ' ' + e.results[i][0].transcript.toLowerCase();
+        }
+        const matched = activeItem.keys.some(k => transcript.includes(k.toLowerCase()));
+        if (matched) {
+          isRevealed = true;
+          updateRevealCard();
+          playRevealSound();
+        }
+      };
+
+      recognition.onend = () => {
+        if (micActive) {
+          try { recognition.start(); } catch (e) {}
+        }
+      };
+    }
+
+    function toggleMic(forceState) {
+      if (!recognition) initSpeech();
+      if (!recognition) return;
+      micActive = typeof forceState === 'boolean' ? forceState : !micActive;
+      if (micActive) {
+        try { recognition.start(); } catch (e) {}
+        micBtn.textContent = '🎤 Mic: Listening';
+        micBtn.classList.add('mic-on');
+      } else {
+        try { recognition.stop(); } catch (e) {}
+        micBtn.textContent = '🎤 Mic: Off';
+        micBtn.classList.remove('mic-on');
+      }
+    }
+    micBtn.addEventListener('click', () => toggleMic());
+
+    /*****************************************************************
+     * 7. COMPOSITE VIDEO RECORDING (Camera + 3D + Card + Watermark)
+     *****************************************************************/
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let micStream = null;
+
+    function drawCompositeFrame() {
+      const w = recordCanvas.width;
+      const h = recordCanvas.height;
+      recordCtx.clearRect(0, 0, w, h);
+
+      // 1. Draw mirrored webcam video (cover fit)
+      if (videoEl.readyState >= 2) {
+        const vw = videoEl.videoWidth || w;
+        const vh = videoEl.videoHeight || h;
+        const scale = Math.max(w / vw, h / vh);
+        const dw = vw * scale;
+        const dh = vh * scale;
+        const dx = (w - dw) / 2;
+        const dy = (h - dh) / 2;
+
+        recordCtx.save();
+        recordCtx.translate(w, 0);
+        recordCtx.scale(-1, 1);
+        recordCtx.drawImage(videoEl, dx, dy, dw, dh);
+        recordCtx.restore();
+      }
+
+      // 2. Draw Three.js 3D canvas
+      recordCtx.drawImage(threeCanvas, 0, 0, w, h);
+
+      // 3. Draw Bottom Reveal Card if active
+      if (activeItem) {
+        const cardW = Math.min(w * 0.78, 560);
+        const cardH = 86;
+        const cx = (w - cardW) / 2;
+        const cy = h - cardH - 28;
+
+        recordCtx.save();
+        recordCtx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        roundRect(recordCtx, cx, cy, cardW, cardH, 22);
+        recordCtx.fill();
+        recordCtx.strokeStyle = 'rgba(255,255,255,0.28)';
+        recordCtx.lineWidth = 2;
+        recordCtx.stroke();
+
+        recordCtx.textAlign = 'center';
+        recordCtx.textBaseline = 'middle';
+        if (!isRevealed) {
+          recordCtx.fillStyle = '#fde047';
+          recordCtx.font = 'bold 34px "Noto Nastaliq Urdu", serif';
+          recordCtx.fillText('یہ کیا ہے؟', w / 2, cy + cardH / 2 + 2);
+        } else {
+          recordCtx.fillStyle = '#fde047';
+          recordCtx.font = 'bold 32px "Noto Nastaliq Urdu", serif';
+          recordCtx.fillText(activeItem.ur, w / 2 - cardW * 0.28, cy + cardH / 2 + 2);
+
+          recordCtx.fillStyle = '#38bdf8';
+          recordCtx.font = 'bold 28px "Noto Sans Gujarati", sans-serif';
+          recordCtx.fillText(activeItem.gu, w / 2, cy + cardH / 2);
+
+          recordCtx.fillStyle = '#4ade80';
+          recordCtx.font = 'bold 28px Poppins, sans-serif';
+          recordCtx.fillText(activeItem.en, w / 2 + cardW * 0.28, cy + cardH / 2);
+        }
+        recordCtx.restore();
+      }
+
+      // 4. Draw Watermark: Created by Ujju Sir
+      recordCtx.save();
+      recordCtx.fillStyle = 'rgba(15, 23, 42, 0.68)';
+      roundRect(recordCtx, 20, h - 58, 210, 38, 12);
+      recordCtx.fill();
+      recordCtx.fillStyle = '#f8fafc';
+      recordCtx.font = 'bold 16px Poppins, sans-serif';
+      recordCtx.textAlign = 'left';
+      recordCtx.textBaseline = 'middle';
+      recordCtx.fillText('Created by Ujju Sir', 36, h - 39);
+      recordCtx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    recBtn.addEventListener('click', async () => {
+      if (!isRecording) {
+        recordCanvas.width = window.innerWidth;
+        recordCanvas.height = window.innerHeight;
+
+        const canvasStream = recordCanvas.captureStream(30);
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          micStream.getAudioTracks().forEach(t => canvasStream.addTrack(t));
+        } catch (e) {}
+
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+          ? 'video/webm;codecs=vp9,opus' : 'video/webm';
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(canvasStream, { mimeType: mime });
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `Air-Learning-Ujju-Sir-${Date.now()}.webm`;
+          a.click();
+          URL.revokeObjectURL(url);
+          if (micStream) micStream.getTracks().forEach(t => t.stop());
+        };
+        mediaRecorder.start();
+        isRecording = true;
+        recBtn.classList.add('recording');
+        recBtn.innerHTML = '<span class="dot"></span> Stop Rec';
+      } else {
+        isRecording = false;
+        mediaRecorder.stop();
+        recBtn.classList.remove('recording');
+        recBtn.innerHTML = '<span class="dot"></span> Record';
+      }
+    });
+
+    /*****************************************************************
+     * 8. RENDER LOOP & STARTUP
+     *****************************************************************/
+    function animate() {
+      requestAnimationFrame(animate);
+      if (currentMesh) {
+        currentMesh.position.lerp(targetPos, 0.2);
+        const s = THREE.MathUtils.lerp(currentMesh.scale.x, targetScale, 0.16);
+        currentMesh.scale.set(s, s, s);
+        currentMesh.rotation.y += 0.016;
+        currentMesh.rotation.z = THREE.MathUtils.lerp(currentMesh.rotation.z, targetRotZ, 0.15);
+      }
+      renderer.render(scene, camera);
+      if (isRecording) drawCompositeFrame();
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    document.getElementById('start-btn').addEventListener('click', async () => {
+      document.getElementById('start-overlay').style.display = 'none';
+      statusPill.textContent = 'Camera & Hand Tracking loading...';
+      renderTray();
+      animate();
+
+      try {
+        const hands = new Hands({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+        hands.setOptions({
+          maxNumHands: 1,
+          modelComplexity: 1,
+          minDetectionConfidence: 0.65,
+          minTrackingConfidence: 0.6
+        });
+        hands.onResults(onHandResults);
+
+        const cam = new Camera(videoEl, {
+          onFrame: async () => { await hands.send({ image: videoEl }); },
+          width: 1280,
+          height: 720
+        });
+        await cam.start();
+        statusPill.textContent = 'Ready — Ungli tray par hawa me rakhein';
+        toggleMic(true);
+      } catch (err) {
+        statusPill.textContent = 'Camera access nahi mila (HTTPS zaroori hai)';
+        console.error(err);
+      }
+    });
+  </script>
+</body>
+</html>
