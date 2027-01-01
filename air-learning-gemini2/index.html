@@ -1618,6 +1618,7 @@
       currentMesh.scale.setScalar(.01);
       scene.add(currentMesh);
       attached=!!palm && performance.now()-lastSeen<GRACE_MS;
+      if(attached)targetScale=filteredScale; // Never carry a previous object's pinch into a new pick.
       if(!attached){targetPos.set(0,0,0);targetScale=1.09;targetRotZ=0;}
       currentMesh.position.copy(targetPos);
       updateRevealCard();playSelectSound();
@@ -1685,6 +1686,23 @@
       targetRotZ=clampTo(-Math.atan2(dx,-dy)*.46,-.42,.42);
       targetPos.set((palm.x-W/2)*view/H,(H/2-palm.y+.12*span)*view/H,0);
       if(activeItem)attached=true;
+      // Use only the holding hand. Ignore the trip over the tray, where
+      // the index finger is pointing at buttons rather than sizing a model.
+      if(attached && currentMesh && !outside && !pointing && span>12 && lm[4]){
+        const gap=delta(pos(4),tip)/span; // Same pixel space as the palm, independent of camera crop.
+        if(Number.isFinite(gap)){
+          const state=currentMesh.userData; // Each selection gets a fresh group.
+          const opening=clampTo((gap-.055)/1.50,0,1);
+          if(state.pinch==null){
+            state.pinch=opening;
+          }else{
+            // Suppress small tracking fluctuations and smooth uneven camera samples.
+            const change=opening-state.pinch;
+            const motion=change-clampTo(change,-.016,.016);
+            state.pinch+=motion*(1-Math.exp(-(dt||33)/62));
+          }
+        }
+      }
       if(!outside && tip.x>-18 && tip.x<W+18 && tip.y>-18 && tip.y<H+18){
         updateAirDwell(pointer.x,pointer.y,now);
       }else{
@@ -2022,6 +2040,11 @@
       const height=Math.max(.41*innerHeight,stageBottom-stageTop);
       const allowance=Math.min(height*.51,innerWidth*.442);
       const maxScale=allowance/(px*radius*1.032);
+      // Apply the gesture to the size that actually fits, even on a narrow phone.
+      const pinch=currentMesh.userData.pinch;
+      if(attached && pinch!=null){
+        targetScale=Math.min(maxScale,filteredScale*1.45)*(.32+.68*pinch);
+      }
       const scale=Math.min(targetScale,maxScale);
       const margin=scale*radius*px*1.018;
       const cx=innerWidth/2,cy=innerHeight/2;
