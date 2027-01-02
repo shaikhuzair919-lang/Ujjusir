@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Air English Jodo</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Noto+Nastaliq+Urdu:wght@600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+html,body{height:100%;overflow:hidden;background:#2b1055;font-family:Fredoka,system-ui,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+video{position:fixed;width:2px;height:2px;opacity:0}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 25%,#7b2ff7,#2b1055 70%);z-index:3}
+h1{font-size:clamp(38px,11vw,72px);line-height:1.05;color:#ffd166;text-shadow:0 5px 0 #ff4d8d}
+.ur{font-family:'Noto Nastaliq Urdu',serif;direction:rtl;line-height:2.2}
+button{font:700 18px Fredoka,sans-serif;border:0;border-radius:40px;color:#2b1055;background:#fff;padding:10px 20px;cursor:pointer}
+#go{font-size:30px;padding:20px 54px;background:linear-gradient(#ffe66d,#ff9f1c);box-shadow:0 8px 0 #c9650a}
+#msg{color:#ffe66d;max-width:420px}
+#bar{position:fixed;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom));display:none;justify-content:center;gap:12px;z-index:2}
+#mark{position:fixed;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));text-align:center;font-size:14px;z-index:4;text-shadow:0 1px 4px #000}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted></video>
+<canvas id="c"></canvas>
+<div id="start">
+  <div style="font-size:64px">🖐️🔤🤚</div>
+  <h1>Air English<br>Jodo</h1>
+  <p class="ur">دونوں ہاتھوں سے حروف پکڑو، ملاؤ اور لفظ بناؤ</p>
+  <button id="go">▶ Start</button>
+  <p id="msg">Camera ki permission maange to "Allow" dabayen.</p>
+</div>
+<div id="bar"><button id="say">🔊 Suno</button><button id="reset">↺ Dobara</button><button id="skip">⏭ Agla</button></div>
+<div id="mark">Created by Ujju Sir</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+const WORDS=("GO:🚦 NO:🚫 UP:⬆️ ON:💡 IN:📥 ME:🙋 WE:👫 HI:👋 OX:🐂 TV:📺 "+
+"CAT:🐱 DOG:🐶 SUN:☀️ BUS:🚌 CUP:☕ HAT:🎩 PEN:🖊️ BAT:🦇 BAG:👜 BED:🛏️ BOX:📦 CAR:🚗 COW:🐮 EGG:🥚 ANT:🐜 BEE:🐝 FAN:🌀 FOX:🦊 HEN:🐔 KEY:🔑 PIG:🐷 RAT:🐀 NET:🥅 MAP:🗺️ "+
+"FISH:🐟 BIRD:🐦 BOOK:📖 BALL:⚽ TREE:🌳 MOON:🌙 STAR:⭐ DUCK:🦆 FROG:🐸 LION:🦁 BEAR:🐻 CAKE:🎂 MILK:🥛 SHIP:🚢 KITE:🪁 DOOR:🚪 LEAF:🍃 RAIN:🌧️ SHOE:👟 DRUM:🥁 CORN:🌽 BELL:🔔 GOAT:🐐 RING:💍").split(" ").map(s=>s.split(":"));
+const $=id=>document.getElementById(id),v=$("v"),cv=$("c"),g=cv.getContext("2d");
+const COL=[["#ff8fab","#e5386d"],["#ffd166","#f3801b"],["#72efdd","#0a9d8f"],["#8ecbff","#3a6df0"],["#d0a2ff","#7b2ff7"]];
+let W,H,S,deck=[],word,emo,tray=[],slots=[newSlot(),newSlot()],conf=[],score=0,round=0,win=0,note="",noteT=0,shake=0,hands,busy=false,last=0;
+
+function newSlot(){return{pts:null,x:0,y:0,seen:0,held:null,hover:null,p:0}}
+const rnd=a=>a[Math.random()*a.length|0];
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function speak(t,r=.8){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.toLowerCase());u.lang="en-US";u.rate=r;u.pitch=1.15;speechSynthesis.speak(u)}
+function say(t){note=t;noteT=performance.now()+1800}
+
+function next(){
+  if(!deck.length)deck=mix([...WORDS]);
+  [word,emo]=deck.pop();round++;win=0;fill();speak(word);
+}
+function fill(){
+  const L=[...word],n=word.length<3?6:7;
+  while(L.length<n){const c=rnd("ABCDEFGHIJKLMNOPRSTUVWY".split(""));if(!word.includes(c))L.push(c)}
+  tray=mix(L).map((c,i)=>({c,i,used:false}));
+  slots.forEach(s=>{s.held=s.hover=null;s.p=0});layout();
+}
+function layout(){
+  const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
+  S=Math.min((W-30)/4-10,H*.105,92);
+  const n=tray.length;
+  tray.forEach((t,i)=>{const row=i<4?0:1,cnt=row?n-4:Math.min(n,4),k=row?i-4:i;t.x=W/2+(k-(cnt-1)/2)*(S+12);t.y=86+S/2+row*(S+12)});
+}
+const wide=s=>S*(.55+.45*s.length);
+
+function box(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function text(t,x,y,size,color="#fff",max){g.font=`700 ${size}px Fredoka,sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillStyle=color;g.fillText(t,x,y,max)}
+function tile(str,x,y,scale=1,glow){
+  const w=wide(str)*scale,h=S*scale,c=COL[str.charCodeAt(0)%5];
+  g.save();g.shadowColor=glow?"#fff":c[0];g.shadowBlur=glow?30:12;
+  const f=g.createLinearGradient(0,y-h/2,0,y+h/2);f.addColorStop(0,c[0]);f.addColorStop(1,c[1]);
+  box(x-w/2,y-h/2,w,h,h*.26);g.fillStyle=f;g.fill();g.shadowBlur=0;g.lineWidth=4;g.strokeStyle="#fff";g.stroke();
+  box(x-w/2+7,y-h/2+6,w-14,h*.28,h*.14);g.fillStyle="#ffffff55";g.fill();
+  g.shadowColor="#0006";g.shadowOffsetY=3;text(str,x,y+h*.04,h*.64);g.restore();
+}
+
+function onHands(res){
+  const now=performance.now(),s=Math.max(W/v.videoWidth,H/v.videoHeight),ox=(W-v.videoWidth*s)/2,oy=(H-v.videoHeight*s)/2;
+  const found=(res.multiHandLandmarks||[]).slice(0,2).map(h=>h.map(p=>({x:W-(p.x*v.videoWidth*s+ox),y:p.y*v.videoHeight*s+oy})));
+  const d=(h,sl)=>sl.seen?Math.hypot(h[8].x-sl.x,h[8].y-sl.y):W+H;
+  let order=[];
+  if(found.length==2)order=d(found[0],slots[0])+d(found[1],slots[1])<=d(found[0],slots[1])+d(found[1],slots[0])?[0,1]:[1,0];
+  else if(found.length==1)order=[d(found[0],slots[0])<=d(found[0],slots[1])?0:1];
+  slots.forEach(sl=>sl.pts=null);
+  found.forEach((h,i)=>{const sl=slots[order[i]],t=h[8],jump=now-sl.seen>400,a=jump?1:.55;
+    sl.x+=(t.x-sl.x)*a;sl.y+=(t.y-sl.y)*a;sl.pts=h;sl.seen=now});
+}
+
+function update(dt,now){
+  if(win){if(now>win)next();return}
+  slots.forEach(sl=>{
+    if(sl.held){
+      // hand 2.5 second tak gayab ho tabhi letter wapas jata hai
+      if(now-sl.seen>2500||(sl.pts&&sl.y>H-100))drop(sl);
+      return;
+    }
+    if(!sl.pts){sl.p=0;sl.hover=null;return}
+    const near=t=>!t.used&&Math.hypot(sl.x-t.x,sl.y-t.y)<S*(t===sl.hover?.85:.62);
+    const t=sl.hover&&near(sl.hover)?sl.hover:tray.find(near);
+    if(t!==sl.hover){sl.hover=t||null;sl.p=0}
+    if(t){sl.p+=dt/700;if(sl.p>=1){t.used=true;sl.held={s:t.c,src:[t]};sl.hover=null;sl.p=0;speak(t.c,.9)}}
+  });
+  const[a,b]=slots;
+  if(a.held&&b.held&&a.pts&&b.pts&&Math.abs(a.x-b.x)<(wide(a.held.s)+wide(b.held.s))/2+8&&Math.abs(a.y-b.y)<S)join(a,b);
+}
+function drop(sl){sl.held.src.forEach(t=>t.used=false);sl.held=null}
+function join(a,b){
+  const[l,r]=a.x<b.x?[a,b]:[b,a],s=l.held.s+r.held.s;
+  if(word.startsWith(s)){
+    const keep=r.held.s.length>l.held.s.length?r:l,other=keep===l?r:l;
+    keep.held={s,src:[...l.held.src,...r.held.src]};other.held=null;
+    if(s===word){
+      keep.held=null;score+=10;win=performance.now()+3800;speak(word+". "+word,.7);
+      for(let i=0;i<150;i++)conf.push({x:W/2,y:H/2,dx:(Math.random()-.5)*14,dy:-Math.random()*15+2,c:rnd(COL)[0],r:4+Math.random()*7});
+    }else say("Shabash! Agla letter lao");
+  }else{
+    const la=l.held.s.length,lb=r.held.s.length;
+    if(la<=lb)drop(l);if(lb<=la)drop(r);
+    shake=performance.now()+500;say("Try again");speak("Try again",1);
+  }
+}
+
+function draw(now){
+  g.clearRect(0,0,W,H);g.save();
+  if(now<shake)g.translate(Math.sin(now/25)*9,0);
+  if(v.videoWidth){const s=Math.max(W/v.videoWidth,H/v.videoHeight),w=v.videoWidth*s,h=v.videoHeight*s;g.save();g.translate(W,0);g.scale(-1,1);g.drawImage(v,(W-w)/2,(H-h)/2,w,h);g.restore()}
+  const th=S*2+38,f=g.createLinearGradient(0,0,W,0);["#ff4d8d","#ffd166","#38e8b0","#4cc9f0"].forEach((c,i)=>f.addColorStop(i/3,c));
+  box(6,72,W-12,th,24);g.fillStyle="#2b1055aa";g.fill();g.lineWidth=5;g.strokeStyle=f;g.stroke();
+  box(6,6,W-12,60,20);g.fillStyle="#2b1055dd";g.fill();
+  text("⭐ "+score,48,36,20,"#ffd166");text("Round "+round,W-54,36,18);
+  text(emo+"  "+word,W/2,36,32,"#fff",W-200);
+  tray.forEach(t=>{if(!t.used)tile(t.c,t.x,t.y+Math.sin(now/400+t.i)*3,slots.some(s=>s.hover===t)?1.18:1,slots.some(s=>s.hover===t))});
+  slots.forEach((sl,i)=>{
+    const p=sl.pts,col=i?"#4cc9f0":"#38e8b0";
+    if(p){
+      g.strokeStyle=col;g.lineWidth=4;g.beginPath();
+      ["0,1,2,3,4","0,5,6,7,8","5,9,10,11,12","9,13,14,15,16","13,17,18,19,20","0,17"].forEach(c=>c.split(",").forEach((k,j)=>g[j?"lineTo":"moveTo"](p[k].x,p[k].y)));
+      g.stroke();
+      p.forEach((q,k)=>{const tip=k&&k%4==0;g.beginPath();g.arc(q.x,q.y,tip?9:4,0,7);g.fillStyle=tip?"#ffd166":"#fff";g.fill()});
+    }
+    if(sl.held)tile(sl.held.s,sl.x,sl.y,1.05,true);
+    if(sl.hover){g.beginPath();g.arc(sl.x,sl.y,26,-1.57,-1.57+6.28*sl.p);g.strokeStyle="#fff";g.lineWidth=7;g.stroke()}
+  });
+  if(now<noteT&&!win){box(W/2-140,th+88,280,46,23);g.fillStyle="#fff";g.fill();text(note,W/2,th+112,21,"#7b2ff7",260)}
+  if(win){
+    const k=Math.min(1,1-(win-now-3200)/600),z=k+Math.sin(k*3.14)*.25;
+    g.fillStyle="#2b105599";g.fillRect(0,0,W,H);
+    text(emo,W/2,H/2-S*1.6,Math.max(1,S*1.5*z));
+    tile(word,W/2,H/2,Math.max(.1,Math.min(1.7,(W-30)/wide(word))*z),true);
+    text("Great job! +10",W/2,H/2+S*1.5,30,"#ffd166");
+  }
+  conf=conf.filter(c=>c.y<H+20);
+  conf.forEach(c=>{c.x+=c.dx;c.y+=c.dy;c.dy+=.35;c.dx*=.99;g.fillStyle=c.c;g.fillRect(c.x,c.y,c.r,c.r*1.6)});
+  g.restore();
+}
+
+function loop(now){
+  const dt=Math.min(now-last,100);last=now;
+  if(!busy&&v.readyState>1){busy=true;hands.send({image:v}).catch(()=>say("Internet check karke page reload karen")).finally(()=>busy=false)}
+  update(dt,now);draw(now);requestAnimationFrame(loop);
+}
+
+$("go").onclick=async()=>{
+  const m=$("msg"),go=$("go");
+  if(!window.Hands){m.textContent="Hand tracking load nahi hua. Internet check karke reload karen.";return}
+  go.disabled=true;m.textContent="Camera khul raha hai...";
+  speak("Let's play");
+  document.documentElement.requestFullscreen?.().catch(()=>{});
+  try{
+    v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},audio:false});
+    await v.play();
+  }catch(e){
+    go.disabled=false;
+    m.textContent=e.name==="NotAllowedError"?"Camera permission band hai. Address bar ke 🔒 par tap karke Camera Allow karen, phir Start dabayen.":"Camera nahi khula. Page ko https link par Chrome ya Safari mein kholen.";
+    return;
+  }
+  hands=new Hands({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+f});
+  hands.setOptions({maxNumHands:2,modelComplexity:innerWidth<700?0:1,minDetectionConfidence:.6,minTrackingConfidence:.5});
+  hands.onResults(onHands);
+  $("start").style.display="none";$("bar").style.display="flex";
+  layout();next();last=performance.now();requestAnimationFrame(loop);
+};
+$("say").onclick=()=>speak(word,.65);
+$("reset").onclick=()=>{if(!win)fill()};
+$("skip").onclick=()=>{conf=[];next()};
+addEventListener("resize",layout);
+</script>
+</body>
+</html>
