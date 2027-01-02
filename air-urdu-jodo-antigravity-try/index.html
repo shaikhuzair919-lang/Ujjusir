@@ -1,0 +1,2278 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#071c18" />
+  <meta name="description" content="Air Urdu Jodo — Camera-based hand-tracking Urdu letter joining educational game for children. Created by Ujju Sir." />
+  <title>Air Urdu Jodo — ایئر اردو جوڑو</title>
+
+  <!-- Google Fonts: Plain Noto Nastaliq Urdu (No Kasheeda) + Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- MediaPipe Hands CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg-deep: #061714;
+      --glass-dark: rgba(7, 26, 23, 0.78);
+      --glass-soft: rgba(10, 36, 31, 0.66);
+      --gold-bright: #fbbf24;
+      --gold-warm: #f59e0b;
+      --gold-cream: #fef3c7;
+      --emerald-bright: #34d399;
+      --emerald-core: #10b981;
+      --sky-bright: #38bdf8;
+      --coral-err: #fb7185;
+      --text-ivory: #fffbeb;
+      --text-muted: rgba(254, 243, 199, 0.78);
+      --urdu-font: 'Noto Nastaliq Urdu', serif;
+      --ui-font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      font-family: var(--ui-font);
+      color: var(--text-ivory);
+      touch-action: none;
+    }
+
+    /* Strict Plain Nastaliq Typography — NEVER Kasheeda / Tatweel */
+    .urdu-text {
+      font-family: var(--urdu-font);
+      letter-spacing: 0 !important;
+      font-feature-settings: "curs" 1, "liga" 1, "calt" 1;
+      font-variant-ligatures: common-ligatures contextual;
+      line-height: 2.35;
+      direction: rtl;
+      unicode-bidi: isolate;
+    }
+
+    /* Main Full-Screen Gradient Frame */
+    #appShell {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #0e352e 0%, #061714 100%);
+    }
+
+    /* Premium Luminous Gradient Frame Overlay */
+    #gradientFrame {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 35;
+      border: 3.5px solid transparent;
+      background:
+        linear-gradient(135deg, rgba(251, 191, 36, 0.92), rgba(16, 185, 129, 0.88), rgba(56, 189, 248, 0.88), rgba(245, 158, 11, 0.92)) border-box;
+      -webkit-mask:
+        linear-gradient(#fff 0 0) padding-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      box-shadow: inset 0 0 28px rgba(251, 191, 36, 0.18);
+      transition: filter 0.25s ease, opacity 0.25s ease;
+    }
+
+    #appShell.flash-error #gradientFrame {
+      background: linear-gradient(135deg, #fb7185, #f43f5e, #fb923c) border-box;
+    }
+
+    #appShell.flash-success #gradientFrame {
+      background: linear-gradient(135deg, #fde047, #34d399, #fbbf24) border-box;
+    }
+
+    /* Layer 0: Mirrored Full-Screen Front Camera */
+    #cameraVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      z-index: 1;
+      background: #061714;
+    }
+
+    /* Subtle Top & Bottom Scrim so Tray and HUD Pop Against Bright Rooms */
+    #cameraScrim {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg,
+          rgba(4, 18, 15, 0.72) 0%,
+          rgba(4, 18, 15, 0.34) 24%,
+          rgba(4, 18, 15, 0.04) 44%,
+          rgba(4, 18, 15, 0.06) 78%,
+          rgba(4, 18, 15, 0.62) 100%);
+    }
+
+    /* Layer 1: AR Hand Skeleton, Magnetic Arc & Confetti Canvas */
+    #arCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* Layer 2: Top HUD + Overhead Huroof Tray */
+    #topZone {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding:
+        max(10px, env(safe-area-inset-top))
+        max(10px, env(safe-area-inset-right))
+        0
+        max(10px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    #hudBar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      direction: ltr;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--glass-dark);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(251, 191, 36, 0.38);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+      font-size: clamp(0.76rem, 2.5vw, 0.92rem);
+      font-weight: 800;
+      color: var(--text-ivory);
+      white-space: nowrap;
+    }
+
+    .hud-pill .accent-val {
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-pill.score-pop {
+      animation: scoreBump 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes scoreBump {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.22); border-color: #fde047; }
+      100% { transform: scale(1); }
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(251, 191, 36, 0.38);
+      background: var(--glass-dark);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--gold-cream);
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.91);
+    }
+
+    .icon-btn:hover {
+      border-color: var(--gold-bright);
+      background: rgba(16, 54, 46, 0.9);
+    }
+
+    /* Target Word Card at Top Center */
+    #targetBar {
+      align-self: center;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 18px 6px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(8, 34, 29, 0.88), rgba(5, 22, 19, 0.92));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid rgba(251, 191, 36, 0.52);
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.4),
+        0 0 20px rgba(251, 191, 36, 0.14);
+      direction: rtl;
+      max-width: 96vw;
+    }
+
+    #targetEmoji {
+      font-size: clamp(1.35rem, 4.4vw, 1.85rem);
+      line-height: 1;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.35));
+    }
+
+    #targetWordBox {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #targetLabelRow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #targetTag {
+      font-family: var(--ui-font);
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--emerald-bright);
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    #targetUrduWord {
+      font-size: clamp(1.65rem, 5.2vw, 2.35rem);
+      font-weight: 700;
+      color: var(--text-ivory);
+      line-height: 2.15;
+      padding: 0 4px;
+      text-shadow: 0 2px 12px rgba(251, 191, 36, 0.45);
+    }
+
+    #stepSlots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      direction: rtl;
+      margin-top: -4px;
+    }
+
+    .step-dot {
+      height: 7px;
+      width: 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      transition: all 0.25s ease;
+    }
+
+    .step-dot.done {
+      background: linear-gradient(90deg, var(--emerald-bright), var(--gold-bright));
+      border-color: #fde047;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
+      width: 24px;
+    }
+
+    /* Overhead Canopy / Huroof Tray ("Upar Patti / Tray") */
+    #trayCanopy {
+      position: relative;
+      margin: 2px auto 0;
+      width: min(98vw, 760px);
+      padding: 11px 8px 13px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(12, 48, 40, 0.78) 0%, rgba(7, 27, 23, 0.6) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(251, 191, 36, 0.44);
+      box-shadow:
+        0 12px 32px rgba(0, 0, 0, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      pointer-events: auto;
+    }
+
+    /* Subtle Golden Branch Line Across Top of Tray */
+    #trayCanopy::before {
+      content: "";
+      position: absolute;
+      top: 6px;
+      left: 22px;
+      right: 22px;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.65), rgba(52, 211, 153, 0.65), rgba(251, 191, 36, 0.65), transparent);
+    }
+
+    #huroofTray {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(5px, 1.8vw, 15px);
+      direction: rtl;
+      padding-top: 4px;
+    }
+
+    /* Pluckable Glowing Harf Orb */
+    .harf-slot {
+      position: relative;
+      width: clamp(42px, calc((94vw - 54px) / var(--tile-count, 6)), 82px);
+      height: clamp(42px, calc((94vw - 54px) / var(--tile-count, 6)), 82px);
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Little Stem Connecting Orb to Top Branch */
+    .harf-slot::before {
+      content: "";
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 3px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--gold-bright);
+      opacity: 0.75;
+    }
+
+    .harf-tile {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 26%, #165b4c 0%, #0b332b 62%, #06201b 100%);
+      border: 2.5px solid rgba(251, 191, 36, 0.85);
+      box-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.45),
+        0 0 18px rgba(251, 191, 36, 0.28),
+        inset 0 3px 8px rgba(254, 243, 199, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, opacity 0.2s ease, filter 0.2s ease;
+      animation: gentleBob 3.2s ease-in-out infinite;
+      cursor: pointer;
+    }
+
+    .harf-slot:nth-child(even) .harf-tile {
+      animation-delay: -1.6s;
+    }
+
+    @keyframes gentleBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(3.5px); }
+    }
+
+    .harf-char {
+      font-size: clamp(1.65rem, 4.9vw, 2.55rem);
+      font-weight: 700;
+      color: var(--gold-cream);
+      line-height: 2.35;
+      text-shadow:
+        0 2px 10px rgba(251, 191, 36, 0.62),
+        0 1px 2px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+      transform: translateY(-2px);
+    }
+
+    .harf-tile.is-hovered {
+      animation: none;
+      transform: scale(1.16);
+      border-color: #fde047;
+      background: radial-gradient(circle at 32% 26%, #1f7a65 0%, #0f473c 65%, #082923 100%);
+      box-shadow:
+        0 10px 26px rgba(0, 0, 0, 0.5),
+        0 0 28px rgba(253, 224, 71, 0.72),
+        inset 0 3px 12px rgba(255, 255, 255, 0.38);
+    }
+
+    .harf-tile.is-picked {
+      animation: none;
+      opacity: 0.2;
+      transform: scale(0.86);
+      filter: grayscale(0.5);
+      pointer-events: none;
+      box-shadow: none;
+      border-style: dashed;
+    }
+
+    /* Dwell Progress Ring SVG Around Each Tray Harf */
+    .dwell-svg {
+      position: absolute;
+      inset: -6px;
+      width: calc(100% + 12px);
+      height: calc(100% + 12px);
+      transform: rotate(-90deg);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .dwell-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.08);
+      stroke-width: 4.5;
+    }
+
+    .dwell-bar {
+      fill: none;
+      stroke: #fde047;
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-dasharray: 283;
+      stroke-dashoffset: 283;
+      filter: drop-shadow(0 0 6px rgba(253, 224, 71, 0.9));
+      transition: stroke-dashoffset 0.05s linear;
+    }
+
+    /* Sticky Floating Hand Orbs (Attached Firmly to Each Hand!) */
+    .hand-orb {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 24;
+      min-width: clamp(66px, 16vw, 94px);
+      height: clamp(66px, 16vw, 94px);
+      padding: 0 18px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform, opacity;
+      transition: opacity 0.16s ease;
+    }
+
+    .hand-orb.visible {
+      opacity: 1;
+    }
+
+    .hand-orb.parked {
+      opacity: 0.86;
+    }
+
+    #handOrb0 {
+      background: radial-gradient(circle at 30% 25%, rgba(16, 185, 129, 0.95), rgba(6, 78, 59, 0.96));
+      border: 3px solid #6ee7b7;
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.48),
+        0 0 26px rgba(52, 211, 153, 0.72);
+    }
+
+    #handOrb1 {
+      background: radial-gradient(circle at 30% 25%, rgba(245, 158, 11, 0.95), rgba(146, 64, 14, 0.96));
+      border: 3px solid #fde68a;
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.48),
+        0 0 26px rgba(251, 191, 36, 0.75);
+    }
+
+    .hand-orb .orb-text {
+      font-size: clamp(1.95rem, 5.8vw, 2.85rem);
+      font-weight: 700;
+      color: #fffbeb;
+      line-height: 2.35;
+      white-space: nowrap;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+      transform: translateY(-2px);
+    }
+
+    .hand-orb .orb-tag {
+      position: absolute;
+      bottom: -9px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--ui-font);
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(6, 23, 20, 0.92);
+      color: var(--gold-cream);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      white-space: nowrap;
+    }
+
+    .shake-anim {
+      animation: wrongShake 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both !important;
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-14px) rotate(-3deg); }
+      36% { transform: translateX(14px) rotate(3deg); }
+      54% { transform: translateX(-10px) rotate(-2deg); }
+      72% { transform: translateX(10px) rotate(2deg); }
+      88% { transform: translateX(-5px); }
+    }
+
+    /* Center Word Celebration Popup */
+    #celebrationModal {
+      position: fixed;
+      inset: 0;
+      z-index: 28;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.28s ease, transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #celebrationModal.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .celebration-card {
+      padding: 18px 36px 22px;
+      border-radius: 34px;
+      background: radial-gradient(circle at 50% 25%, rgba(20, 83, 69, 0.96), rgba(6, 28, 24, 0.97));
+      border: 3px solid #fde047;
+      box-shadow:
+        0 22px 60px rgba(0, 0, 0, 0.65),
+        0 0 65px rgba(251, 191, 36, 0.65),
+        inset 0 2px 18px rgba(254, 243, 199, 0.3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    #celebEmoji {
+      font-size: clamp(2.3rem, 7vw, 3.4rem);
+      line-height: 1.1;
+      margin-bottom: -6px;
+    }
+
+    #celebWord {
+      font-size: clamp(3.4rem, 12.5vw, 5.8rem);
+      font-weight: 700;
+      color: #fef08a;
+      line-height: 2.3;
+      padding: 0 12px;
+      text-shadow:
+        0 0 26px rgba(251, 191, 36, 0.85),
+        0 4px 14px rgba(0, 0, 0, 0.65);
+    }
+
+    #celebBreakdown {
+      font-size: clamp(1.1rem, 3.6vw, 1.5rem);
+      color: var(--emerald-bright);
+      line-height: 2.2;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(52, 211, 153, 0.38);
+    }
+
+    /* Feedback Toast ("Dobara koshish karo" / Partial Join Praise) */
+    #feedbackToast {
+      position: fixed;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.88);
+      z-index: 29;
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: rgba(159, 18, 57, 0.94);
+      border: 2px solid #fda4af;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #feedbackToast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    #feedbackToast.praise {
+      background: rgba(6, 95, 70, 0.95);
+      border-color: #6ee7b7;
+    }
+
+    #toastUrdu {
+      font-size: clamp(1.25rem, 4.2vw, 1.65rem);
+      font-weight: 700;
+      color: #fffbeb;
+      line-height: 2.2;
+    }
+
+    #toastRoman {
+      font-family: var(--ui-font);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: rgba(255, 251, 235, 0.9);
+      margin-top: -4px;
+    }
+
+    /* Bottom Guidance Pill + Watermark */
+    #bottomFooter {
+      position: fixed;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      left: 12px;
+      right: 12px;
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+    }
+
+    #guideBanner {
+      padding: 4px 16px 6px;
+      border-radius: 999px;
+      background: var(--glass-soft);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 95vw;
+    }
+
+    #guideUrdu {
+      font-size: clamp(0.95rem, 3vw, 1.15rem);
+      color: var(--gold-cream);
+      line-height: 2.15;
+    }
+
+    #watermarkPill {
+      direction: ltr;
+      font-family: var(--ui-font);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--gold-cream);
+      background: rgba(5, 20, 17, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 5px 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Full-Screen Welcome & Camera Permission Overlay */
+    #startOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.22), transparent 48%),
+        radial-gradient(circle at 80% 75%, rgba(245, 158, 11, 0.22), transparent 52%),
+        linear-gradient(160deg, #051815 0%, #092923 55%, #041310 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px max(24px, env(safe-area-inset-bottom));
+      overflow-y: auto;
+    }
+
+    #startOverlay.hidden {
+      display: none;
+    }
+
+    .welcome-panel {
+      width: min(94vw, 460px);
+      padding: 22px 20px 22px;
+      border-radius: 30px;
+      background: rgba(8, 33, 28, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 2px solid rgba(251, 191, 36, 0.52);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .hero-title-urdu {
+      font-size: clamp(2.1rem, 7.5vw, 2.85rem);
+      font-weight: 700;
+      color: var(--gold-bright);
+      line-height: 2.25;
+      text-shadow: 0 4px 18px rgba(245, 158, 11, 0.45);
+    }
+
+    .hero-title-en {
+      direction: ltr;
+      font-family: var(--ui-font);
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--emerald-bright);
+      margin-top: -12px;
+    }
+
+    .steps-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .step-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 9px 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(251, 191, 36, 0.2);
+    }
+
+    .step-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+
+    .step-copy {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-ivory);
+      line-height: 1.35;
+    }
+
+    .step-copy span {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .perm-box {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 16px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.36);
+      direction: ltr;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: var(--gold-cream);
+    }
+
+    .perm-box.error-state {
+      background: rgba(225, 29, 72, 0.18);
+      border-color: rgba(251, 113, 133, 0.65);
+      color: #ffe4e6;
+    }
+
+    #startBtn {
+      width: 100%;
+      padding: 15px 22px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #10b981 100%);
+      color: #041b16;
+      font-family: var(--ui-font);
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow:
+        0 12px 28px rgba(245, 158, 11, 0.42),
+        inset 0 2px 2px rgba(255, 255, 255, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+      direction: ltr;
+    }
+
+    #startBtn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 34px rgba(245, 158, 11, 0.55);
+    }
+
+    #startBtn:active {
+      transform: scale(0.97);
+    }
+
+    #startBtn:disabled {
+      opacity: 0.68;
+      cursor: wait;
+    }
+
+    .start-watermark {
+      margin-top: 12px;
+      direction: ltr;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--gold-cream);
+      opacity: 0.9;
+      letter-spacing: 0.05em;
+    }
+
+    @media (max-height: 640px) {
+      #targetUrduWord { font-size: 1.45rem; line-height: 2.0; }
+      #trayCanopy { padding: 8px 8px 10px; }
+      .harf-slot { max-width: 56px; max-height: 56px; }
+      .harf-char { font-size: 1.45rem; }
+    }
+  </style>
+</head>
+<body>
+  <main id="appShell">
+    <!-- Full-Screen Front Camera Background -->
+    <video id="cameraVideo" autoplay playsinline muted></video>
+    <div id="cameraScrim"></div>
+
+    <!-- Both Hands Skeleton, Fingertips, Magnetic Beam & Confetti Canvas -->
+    <canvas id="arCanvas"></canvas>
+
+    <!-- Gradient Frame -->
+    <div id="gradientFrame"></div>
+
+    <!-- Top HUD & Overhead Huroof Tray -->
+    <header id="topZone">
+      <div id="hudBar">
+        <div class="hud-group">
+          <div class="hud-pill" id="scorePill" title="Score">
+            <span>⭐</span>
+            <span>Score:</span>
+            <span class="accent-val" id="scoreVal">0</span>
+          </div>
+          <div class="hud-pill" id="roundPill" title="Round">
+            <span>🎯</span>
+            <span class="accent-val" id="roundVal">1 / 76</span>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <button class="icon-btn" id="speakBtn" type="button" aria-label="Speak target word" title="Lafz suno">🔊</button>
+          <button class="icon-btn" id="clearHandsBtn" type="button" aria-label="Reset held letters" title="Haath khali karo">↺</button>
+          <button class="icon-btn" id="nextWordBtn" type="button" aria-label="Next word" title="Agla lafz">⏭</button>
+        </div>
+      </div>
+
+      <!-- Target Word Display -->
+      <div id="targetBar" role="status" aria-live="polite">
+        <span id="targetEmoji">❤️</span>
+        <div id="targetWordBox">
+          <div id="targetLabelRow">
+            <span id="targetTag">جوڑو • Jodo</span>
+            <span id="targetUrduWord" class="urdu-text">دل</span>
+          </div>
+          <div id="stepSlots"></div>
+        </div>
+      </div>
+
+      <!-- Overhead Pluckable Urdu Huroof Tray -->
+      <section id="trayCanopy" aria-label="Urdu Huroof Tray">
+        <div id="huroofTray"></div>
+      </section>
+    </header>
+
+    <!-- Sticky Hand Harf Orbs -->
+    <div id="handOrb0" class="hand-orb" dir="rtl" lang="ur">
+      <span class="orb-text urdu-text"></span>
+      <span class="orb-tag">Hand 1</span>
+    </div>
+    <div id="handOrb1" class="hand-orb" dir="rtl" lang="ur">
+      <span class="orb-text urdu-text"></span>
+      <span class="orb-tag">Hand 2</span>
+    </div>
+
+    <!-- Center Joined Word Celebration -->
+    <div id="celebrationModal" aria-live="assertive">
+      <div class="celebration-card">
+        <div id="celebEmoji">🌟</div>
+        <div id="celebWord" class="urdu-text">دل</div>
+        <div id="celebBreakdown" class="urdu-text">د + ل = دل</div>
+      </div>
+    </div>
+
+    <!-- Feedback Toast (Wrong Shake / Step Praise) -->
+    <div id="feedbackToast" role="alert">
+      <div id="toastUrdu" class="urdu-text">دوبارہ کوشش کرو!</div>
+      <div id="toastRoman">Dobara koshish karo!</div>
+    </div>
+
+    <!-- Bottom Guidance & Ujju Sir Watermark -->
+    <footer id="bottomFooter">
+      <div id="guideBanner">
+        <span id="guideUrdu" class="urdu-text">اوپر ٹرے سے دونوں ہاتھوں سے حروف چنو اور ملاؤ</span>
+      </div>
+      <div id="watermarkPill">Created by Ujju Sir</div>
+    </footer>
+
+    <!-- Start & Camera Permission Screen -->
+    <section id="startOverlay">
+      <div class="welcome-panel">
+        <h1 class="hero-title-urdu urdu-text">ایئر اردو جوڑو</h1>
+        <p class="hero-title-en">AIR URDU JODO • 75+ ALFAAZ</p>
+
+        <div class="steps-list">
+          <div class="step-row">
+            <div class="step-icon">☝️</div>
+            <div class="step-copy">
+              1. Upar Tray se Harf Chuno
+              <span>Ungli harf ke paas lao — ring bharte hi harf haath se chipak jayega.</span>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-icon">✌️</div>
+            <div class="step-copy">
+              2. Dusre Haath se Agla Harf Chuno
+              <span>Dono haathon ki paanchon ungliyan screen par saaf dikhengi.</span>
+            </div>
+          </div>
+          <div class="step-row">
+            <div class="step-icon">🙌</div>
+            <div class="step-copy">
+              3. Dono Haath Aapas me Milao!
+              <span>Huroof jud kar naya Urdu lafz banega aur awaaz ke saath bolega!</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="perm-box" id="permMessage">
+          📷 <strong>Camera Permission:</strong> Niche <em>Start Camera</em> button dabayein aur browser me front camera <strong>Allow</strong> karein. Video sirf aapke phone par chalti hai, kahin upload nahi hoti.
+        </div>
+
+        <button id="startBtn" type="button">
+          <span>▶</span>
+          <span id="startBtnLabel">Start Camera &amp; Play</span>
+        </button>
+      </div>
+      <div class="start-watermark">Created by Ujju Sir</div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+       * 1. 72 EASY URDU WORDS DATASET (2, 3, 4+ Huroof — ZERO Kasheeda!)
+       *    Every entry strictly satisfies: entry.ur === entry.letters.join('')
+       * ===================================================================== */
+      const WORD_BANK = [
+        // --- 2-Harf Asaan Lafz (20) ---
+        { ur: 'دل', letters: ['د', 'ل'], hi: 'दिल', roman: 'Dil', emoji: '❤️' },
+        { ur: 'گل', letters: ['گ', 'ل'], hi: 'गुल', roman: 'Gul', emoji: '🌹' },
+        { ur: 'رب', letters: ['ر', 'ب'], hi: 'रब', roman: 'Rab', emoji: '✨' },
+        { ur: 'دن', letters: ['د', 'ن'], hi: 'दिन', roman: 'Din', emoji: '☀️' },
+        { ur: 'سب', letters: ['س', 'ب'], hi: 'सब', roman: 'Sab', emoji: '👨‍👩‍👧‍👦' },
+        { ur: 'سچ', letters: ['س', 'چ'], hi: 'सच', roman: 'Sach', emoji: '⭐' },
+        { ur: 'خط', letters: ['خ', 'ط'], hi: 'ख़त', roman: 'Khat', emoji: '✉️' },
+        { ur: 'پر', letters: ['پ', 'ر'], hi: 'पर', roman: 'Par', emoji: '🪶' },
+        { ur: 'رس', letters: ['ر', 'س'], hi: 'रस', roman: 'Ras', emoji: '🧃' },
+        { ur: 'دم', letters: ['د', 'م'], hi: 'दम', roman: 'Dam', emoji: '💨' },
+        { ur: 'غم', letters: ['غ', 'م'], hi: 'ग़म', roman: 'Gham', emoji: '🌧️' },
+        { ur: 'فن', letters: ['ف', 'ن'], hi: 'फ़न', roman: 'Fan', emoji: '🎨' },
+        { ur: 'جگ', letters: ['ج', 'گ'], hi: 'जग', roman: 'Jag', emoji: '🫗' },
+        { ur: 'بس', letters: ['ب', 'س'], hi: 'बस', roman: 'Bas', emoji: '🚌' },
+        { ur: 'نل', letters: ['ن', 'ل'], hi: 'नल', roman: 'Nal', emoji: '🚰' },
+        { ur: 'آم', letters: ['آ', 'م'], hi: 'आम', roman: 'Aam', emoji: '🥭' },
+        { ur: 'آگ', letters: ['آ', 'گ'], hi: 'आग', roman: 'Aag', emoji: '🔥' },
+        { ur: 'آج', letters: ['آ', 'ج'], hi: 'आज', roman: 'Aaj', emoji: '📅' },
+        { ur: 'پل', letters: ['پ', 'ل'], hi: 'पुल', roman: 'Pul', emoji: '🌉' },
+        { ur: 'حل', letters: ['ح', 'ل'], hi: 'हल', roman: 'Hal', emoji: '💡' },
+
+        // --- 3-Harf Asaan Lafz (28) ---
+        { ur: 'باب', letters: ['ب', 'ا', 'ب'], hi: 'बाब', roman: 'Baab', emoji: '🚪' },
+        { ur: 'نام', letters: ['ن', 'ا', 'م'], hi: 'नाम', roman: 'Naam', emoji: '🏷️' },
+        { ur: 'کام', letters: ['ک', 'ا', 'م'], hi: 'काम', roman: 'Kaam', emoji: '🛠️' },
+        { ur: 'قلم', letters: ['ق', 'ل', 'م'], hi: 'क़लम', roman: 'Qalam', emoji: '✒️' },
+        { ur: 'شام', letters: ['ش', 'ا', 'م'], hi: 'शाम', roman: 'Shaam', emoji: '🌇' },
+        { ur: 'رات', letters: ['ر', 'ا', 'ت'], hi: 'रात', roman: 'Raat', emoji: '🌙' },
+        { ur: 'بات', letters: ['ب', 'ا', 'ت'], hi: 'बात', roman: 'Baat', emoji: '💬' },
+        { ur: 'تاج', letters: ['ت', 'ا', 'ج'], hi: 'ताज', roman: 'Taaj', emoji: '👑' },
+        { ur: 'باغ', letters: ['ب', 'ا', 'غ'], hi: 'बाग़', roman: 'Baagh', emoji: '🌳' },
+        { ur: 'چمچ', letters: ['چ', 'م', 'چ'], hi: 'चम्मच', roman: 'Chamach', emoji: '🥄' },
+        { ur: 'مور', letters: ['م', 'و', 'ر'], hi: 'मोर', roman: 'Mor', emoji: '🦚' },
+        { ur: 'شیر', letters: ['ش', 'ی', 'ر'], hi: 'शेर', roman: 'Sher', emoji: '🦁' },
+        { ur: 'سیب', letters: ['س', 'ی', 'ب'], hi: 'सेब', roman: 'Seb', emoji: '🍎' },
+        { ur: 'دوا', letters: ['د', 'و', 'ا'], hi: 'दवा', roman: 'Dawa', emoji: '💊' },
+        { ur: 'ہوا', letters: ['ہ', 'و', 'ا'], hi: 'हवा', roman: 'Hawa', emoji: '🍃' },
+        { ur: 'صبر', letters: ['ص', 'ب', 'ر'], hi: 'सब्र', roman: 'Sabr', emoji: '🤲' },
+        { ur: 'صبح', letters: ['ص', 'ب', 'ح'], hi: 'सुबह', roman: 'Subah', emoji: '🌅' },
+        { ur: 'وطن', letters: ['و', 'ط', 'ن'], hi: 'वतन', roman: 'Watan', emoji: '🇮🇳' },
+        { ur: 'علم', letters: ['ع', 'ل', 'م'], hi: 'इल्म', roman: 'Ilm', emoji: '📖' },
+        { ur: 'ورق', letters: ['و', 'ر', 'ق'], hi: 'वरक़', roman: 'Waraq', emoji: '📄' },
+        { ur: 'شہد', letters: ['ش', 'ہ', 'د'], hi: 'शहद', roman: 'Shahad', emoji: '🍯' },
+        { ur: 'شہر', letters: ['ش', 'ہ', 'ر'], hi: 'शहर', roman: 'Shahar', emoji: '🏙️' },
+        { ur: 'برف', letters: ['ب', 'ر', 'ف'], hi: 'बर्फ़', roman: 'Baraf', emoji: '❄️' },
+        { ur: 'نمک', letters: ['ن', 'م', 'ک'], hi: 'नमक', roman: 'Namak', emoji: '🧂' },
+        { ur: 'سڑک', letters: ['س', 'ڑ', 'ک'], hi: 'सड़क', roman: 'Sadak', emoji: '🛣️' },
+        { ur: 'بوٹ', letters: ['ب', 'و', 'ٹ'], hi: 'बूट', roman: 'Boot', emoji: '🥾' },
+        { ur: 'ڈاک', letters: ['ڈ', 'ا', 'ک'], hi: 'डाक', roman: 'Daak', emoji: '📮' },
+        { ur: 'بطخ', letters: ['ب', 'ط', 'خ'], hi: 'बतख़', roman: 'Batakh', emoji: '🦆' },
+        { ur: 'ثمر', letters: ['ث', 'م', 'ر'], hi: 'समर', roman: 'Samar', emoji: '🍇' },
+        { ur: 'حوض', letters: ['ح', 'و', 'ض'], hi: 'हौज़', roman: 'Hauz', emoji: '⛲' },
+        { ur: 'ظفر', letters: ['ظ', 'ف', 'ر'], hi: 'ज़फ़र', roman: 'Zafar', emoji: '🏆' },
+        { ur: 'زرد', letters: ['ز', 'ر', 'د'], hi: 'ज़र्द', roman: 'Zard', emoji: '💛' },
+
+        // --- 4-Harf & Madrasa Asaan Lafz (24) ---
+        { ur: 'کتاب', letters: ['ک', 'ت', 'ا', 'ب'], hi: 'किताब', roman: 'Kitaab', emoji: '📚' },
+        { ur: 'مدرسہ', letters: ['م', 'د', 'ر', 'س', 'ہ'], hi: 'मदरसा', roman: 'Madrasa', emoji: '🏫' },
+        { ur: 'پانی', letters: ['پ', 'ا', 'ن', 'ی'], hi: 'पानी', roman: 'Paani', emoji: '💧' },
+        { ur: 'تارا', letters: ['ت', 'ا', 'ر', 'ا'], hi: 'तारा', roman: 'Taara', emoji: '🌟' },
+        { ur: 'بادل', letters: ['ب', 'ا', 'د', 'ل'], hi: 'बादल', roman: 'Baadal', emoji: '☁️' },
+        { ur: 'بارش', letters: ['ب', 'ا', 'ر', 'ش'], hi: 'बारिश', roman: 'Baarish', emoji: '🌦️' },
+        { ur: 'چاند', letters: ['چ', 'ا', 'ن', 'د'], hi: 'चाँद', roman: 'Chaand', emoji: '🌙' },
+        { ur: 'سورج', letters: ['س', 'و', 'ر', 'ج'], hi: 'सूरज', roman: 'Sooraj', emoji: '🌞' },
+        { ur: 'درخت', letters: ['د', 'ر', 'خ', 'ت'], hi: 'दरख़्त', roman: 'Darakht', emoji: '🌲' },
+        { ur: 'پودا', letters: ['پ', 'و', 'د', 'ا'], hi: 'पौदा', roman: 'Pauda', emoji: '🌱' },
+        { ur: 'چابی', letters: ['چ', 'ا', 'ب', 'ی'], hi: 'चाबी', roman: 'Chaabi', emoji: '🔑' },
+        { ur: 'روٹی', letters: ['ر', 'و', 'ٹ', 'ی'], hi: 'रोटी', roman: 'Roti', emoji: '🫓' },
+        { ur: 'گاڑی', letters: ['گ', 'ا', 'ڑ', 'ی'], hi: 'गाड़ी', roman: 'Gaadi', emoji: '🚗' },
+        { ur: 'طوطا', letters: ['ط', 'و', 'ط', 'ا'], hi: 'तोता', roman: 'Tota', emoji: '🦜' },
+        { ur: 'گلاب', letters: ['گ', 'ل', 'ا', 'ب'], hi: 'गुलाब', roman: 'Gulaab', emoji: '🌹' },
+        { ur: 'انار', letters: ['ا', 'ن', 'ا', 'ر'], hi: 'अनार', roman: 'Anaar', emoji: '🍎' },
+        { ur: 'کیلا', letters: ['ک', 'ی', 'ل', 'ا'], hi: 'केला', roman: 'Kela', emoji: '🍌' },
+        { ur: 'تتلی', letters: ['ت', 'ت', 'ل', 'ی'], hi: 'तितली', roman: 'Titli', emoji: '🦋' },
+        { ur: 'بکری', letters: ['ب', 'ک', 'ر', 'ی'], hi: 'बकरी', roman: 'Bakri', emoji: '🐐' },
+        { ur: 'کاغذ', letters: ['ک', 'ا', 'غ', 'ذ'], hi: 'काग़ज़', roman: 'Kaaghaz', emoji: '📝' },
+        { ur: 'صابن', letters: ['ص', 'ا', 'ب', 'ن'], hi: 'साबुन', roman: 'Saabun', emoji: '🧼' },
+        { ur: 'عینک', letters: ['ع', 'ی', 'ن', 'ک'], hi: 'ऐनक', roman: 'Ainak', emoji: '👓' },
+        { ur: 'ژالہ', letters: ['ژ', 'ا', 'ل', 'ہ'], hi: 'झाला', roman: 'Zhaala', emoji: '🌨️' },
+        { ur: 'تارے', letters: ['ت', 'ا', 'ر', 'ے'], hi: 'तारे', roman: 'Taare', emoji: '✨' }
+      ];
+
+      // Complete Urdu Huroof-e-Tahajji Pool for Extra Distractor Tiles
+      const ALL_HUROOF = [
+        'ا', 'آ', 'ب', 'پ', 'ت', 'ٹ', 'ث', 'ج', 'چ', 'ح', 'خ',
+        'د', 'ڈ', 'ذ', 'ر', 'ڑ', 'ز', 'ژ', 'س', 'ش', 'ص', 'ض',
+        'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ک', 'گ', 'ل', 'م', 'ن',
+        'و', 'ہ', 'ی', 'ے'
+      ];
+
+      // MediaPipe 21-Landmark Hand Skeleton Connections (All 5 Fingers + Palm)
+      const HAND_CONNECTIONS = [
+        [0, 1], [1, 2], [2, 3], [3, 4],         // Thumb
+        [0, 5], [5, 6], [6, 7], [7, 8],         // Index
+        [5, 9], [9, 10], [10, 11], [11, 12],    // Middle
+        [9, 13], [13, 14], [14, 15], [15, 16],  // Ring
+        [13, 17], [17, 18], [18, 19], [19, 20], // Pinky
+        [0, 17]                                  // Palm base
+      ];
+      const FINGERTIP_INDICES = [4, 8, 12, 16, 20];
+
+      /* =====================================================================
+       * 2. DOM REFERENCES & GAME STATE
+       * ===================================================================== */
+      const appShell = document.getElementById('appShell');
+      const videoEl = document.getElementById('cameraVideo');
+      const canvasEl = document.getElementById('arCanvas');
+      const ctx = canvasEl.getContext('2d');
+
+      const scoreValEl = document.getElementById('scoreVal');
+      const scorePillEl = document.getElementById('scorePill');
+      const roundValEl = document.getElementById('roundVal');
+      const targetEmojiEl = document.getElementById('targetEmoji');
+      const targetUrduWordEl = document.getElementById('targetUrduWord');
+      const stepSlotsEl = document.getElementById('stepSlots');
+      const huroofTrayEl = document.getElementById('huroofTray');
+
+      const handOrbEls = [
+        document.getElementById('handOrb0'),
+        document.getElementById('handOrb1')
+      ];
+      const celebrationModalEl = document.getElementById('celebrationModal');
+      const celebEmojiEl = document.getElementById('celebEmoji');
+      const celebWordEl = document.getElementById('celebWord');
+      const celebBreakdownEl = document.getElementById('celebBreakdown');
+
+      const feedbackToastEl = document.getElementById('feedbackToast');
+      const toastUrduEl = document.getElementById('toastUrdu');
+      const toastRomanEl = document.getElementById('toastRoman');
+      const guideUrduEl = document.getElementById('guideUrdu');
+
+      const startOverlayEl = document.getElementById('startOverlay');
+      const startBtn = document.getElementById('startBtn');
+      const startBtnLabel = document.getElementById('startBtnLabel');
+      const permMessageEl = document.getElementById('permMessage');
+      const speakBtn = document.getElementById('speakBtn');
+      const clearHandsBtn = document.getElementById('clearHandsBtn');
+      const nextWordBtn = document.getElementById('nextWordBtn');
+
+      let viewportW = window.innerWidth;
+      let viewportH = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      let deck = [];
+      let roundIndex = 0;
+      let score = 0;
+      let currentWord = WORD_BANK[0];
+      let builtCount = 0; // Number of letters joined so far in multi-letter words
+      let trayTiles = []; // { id, char, used, el, barEl, progress, hoverSlot }
+      let roundLocked = false; // True while celebration is playing
+      let mergeCooldownUntil = 0;
+      let toastTimer = null;
+
+      // Persistent 2-Hand Slots so Held Letters NEVER Drop on Camera Jitter!
+      const handSlots = [
+        createHandSlot(0, 'Left', '#34d399', '#059669'),  // Slot 0: Emerald (usually Right side of mirrored view)
+        createHandSlot(1, 'Right', '#fbbf24', '#d97706')  // Slot 1: Gold (usually Left side of mirrored view)
+      ];
+
+      function createHandSlot(id, expectedLabel, primaryColor, glowColor) {
+        return {
+          id,
+          expectedLabel,
+          primaryColor,
+          glowColor,
+          active: false,
+          lastSeen: 0,
+          tipX: id === 0 ? viewportW * 0.72 : viewportW * 0.28,
+          tipY: viewportH * 0.58,
+          palmX: id === 0 ? viewportW * 0.72 : viewportW * 0.28,
+          palmY: viewportH * 0.65,
+          wristX: id === 0 ? viewportW * 0.72 : viewportW * 0.28,
+          wristY: viewportH * 0.75,
+          landmarks: null,
+          // held: null | { text: string, tileIds: number[], isPrefix: boolean }
+          held: null,
+          pickGraceUntil: 0
+        };
+      }
+
+      // Particles (Sparks & Confetti)
+      const confettiParticles = [];
+      const sparkParticles = [];
+
+      /* =====================================================================
+       * 3. WEB AUDIO SYNTHESIZER & URDU / HINDI SPEECH SYNTHESIS
+       * ===================================================================== */
+      let audioCtx = null;
+      let availableVoices = [];
+
+      function unlockAudioAndSpeech() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC && !audioCtx) {
+            audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (_) {}
+
+        if ('speechSynthesis' in window) {
+          availableVoices = window.speechSynthesis.getVoices() || [];
+          window.speechSynthesis.onvoiceschanged = () => {
+            availableVoices = window.speechSynthesis.getVoices() || [];
+          };
+          // Unlock mobile TTS inside user gesture
+          try {
+            const warm = new SpeechSynthesisUtterance('');
+            warm.volume = 0;
+            window.speechSynthesis.speak(warm);
+          } catch (_) {}
+        }
+      }
+
+      function playTone(freq, duration, type = 'sine', gainPeak = 0.14, slideTo = null) {
+        if (!audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          }
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (_) {}
+      }
+
+      function sfxPluck() {
+        playTone(520, 0.14, 'sine', 0.15, 780);
+      }
+
+      function sfxPartialJoin() {
+        playTone(587.33, 0.13, 'triangle', 0.16);
+        setTimeout(() => playTone(783.99, 0.2, 'triangle', 0.16), 95);
+      }
+
+      function sfxWin() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          setTimeout(() => playTone(n, 0.24, 'triangle', 0.17), idx * 85);
+        });
+      }
+
+      function sfxWrong() {
+        playTone(230, 0.18, 'sawtooth', 0.11, 165);
+        setTimeout(() => playTone(185, 0.22, 'sawtooth', 0.11, 135), 130);
+      }
+
+      function speakWord(wordObj) {
+        if (!('speechSynthesis' in window) || !wordObj) return;
+        try {
+          window.speechSynthesis.cancel();
+          if (!availableVoices.length) {
+            availableVoices = window.speechSynthesis.getVoices() || [];
+          }
+
+          const urduVoice = availableVoices.find(v => /^ur(-|_|$)/i.test(v.lang));
+          const hindiVoice = availableVoices.find(v => /^hi(-|_|$)/i.test(v.lang));
+          const indiaEnVoice = availableVoices.find(v => /^en[-_]IN/i.test(v.lang));
+
+          const utter = new SpeechSynthesisUtterance();
+          utter.rate = 0.88;
+          utter.pitch = 1.05;
+          utter.volume = 1;
+
+          if (urduVoice) {
+            utter.text = wordObj.ur;
+            utter.lang = urduVoice.lang;
+            utter.voice = urduVoice;
+          } else if (hindiVoice) {
+            utter.text = wordObj.hi;
+            utter.lang = hindiVoice.lang;
+            utter.voice = hindiVoice;
+          } else {
+            // Try Urdu script with ur-PK lang tag; fallback voice reads roman if needed
+            utter.text = indiaEnVoice ? wordObj.roman : wordObj.ur;
+            utter.lang = indiaEnVoice ? indiaEnVoice.lang : 'ur-PK';
+            if (indiaEnVoice) utter.voice = indiaEnVoice;
+          }
+
+          window.speechSynthesis.speak(utter);
+        } catch (_) {}
+      }
+
+      /* =====================================================================
+       * 4. DECK SHUFFLING & ROUND SETUP (72 WORDS)
+       * ===================================================================== */
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function buildDeck() {
+        // Feature iconic 2-harf, 3-harf, and 4-harf starters in first 3 rounds, then shuffle rest!
+        const starterWords = ['دل', 'قلم', 'کتاب'];
+        const starters = starterWords
+          .map(w => WORD_BANK.find(item => item.ur === w))
+          .filter(Boolean);
+        const rest = shuffleArray(WORD_BANK.filter(item => !starterWords.includes(item.ur)));
+        deck = [...starters, ...rest];
+      }
+
+      function loadRound(index) {
+        if (index >= deck.length) {
+          deck = shuffleArray(WORD_BANK);
+          index = 0;
+        }
+        roundIndex = index;
+        currentWord = deck[roundIndex];
+        builtCount = 0;
+        roundLocked = false;
+        celebrationModalEl.classList.remove('active');
+
+        // Clear held chunks on both hands
+        handSlots[0].held = null;
+        handSlots[1].held = null;
+        updateHandOrbsDOM();
+
+        // Update HUD
+        roundValEl.textContent = `${roundIndex + 1} / ${deck.length}`;
+        targetEmojiEl.textContent = currentWord.emoji;
+        targetUrduWordEl.textContent = currentWord.ur;
+        renderStepDots();
+        buildTrayForWord(currentWord);
+        updateGuidanceText();
+      }
+
+      function renderStepDots() {
+        stepSlotsEl.innerHTML = '';
+        for (let i = 0; i < currentWord.letters.length; i++) {
+          const dot = document.createElement('span');
+          dot.className = 'step-dot' + (i < builtCount ? ' done' : '');
+          stepSlotsEl.appendChild(dot);
+        }
+      }
+
+      function buildTrayForWord(wordObj) {
+        huroofTrayEl.innerHTML = '';
+        trayTiles = [];
+
+        const needed = wordObj.letters.slice();
+        // Total tiles: 5 for 2-harf, 6 for 3/4-harf, 7 for 5-harf
+        const desiredTotal = needed.length <= 2 ? 5 : (needed.length <= 4 ? 6 : 7);
+        const distractorCount = Math.max(2, desiredTotal - needed.length);
+
+        const forbidden = new Set(needed);
+        const candidatePool = shuffleArray(ALL_HUROOF.filter(h => !forbidden.has(h)));
+        const extras = candidatePool.slice(0, distractorCount);
+
+        const combinedChars = shuffleArray([...needed, ...extras]);
+        huroofTrayEl.style.setProperty('--tile-count', String(combinedChars.length));
+        const circumference = 2 * Math.PI * 45; // r=45 => ~282.74
+
+        combinedChars.forEach((char, idx) => {
+          const slotEl = document.createElement('div');
+          slotEl.className = 'harf-slot';
+
+          const tileEl = document.createElement('div');
+          tileEl.className = 'harf-tile';
+          tileEl.setAttribute('dir', 'rtl');
+          tileEl.setAttribute('lang', 'ur');
+
+          const svgNS = 'http://www.w3.org/2000/svg';
+          const svg = document.createElementNS(svgNS, 'svg');
+          svg.setAttribute('class', 'dwell-svg');
+          svg.setAttribute('viewBox', '0 0 100 100');
+
+          const trackCircle = document.createElementNS(svgNS, 'circle');
+          trackCircle.setAttribute('class', 'dwell-track');
+          trackCircle.setAttribute('cx', '50');
+          trackCircle.setAttribute('cy', '50');
+          trackCircle.setAttribute('r', '45');
+
+          const barCircle = document.createElementNS(svgNS, 'circle');
+          barCircle.setAttribute('class', 'dwell-bar');
+          barCircle.setAttribute('cx', '50');
+          barCircle.setAttribute('cy', '50');
+          barCircle.setAttribute('r', '45');
+          barCircle.style.strokeDasharray = `${circumference}`;
+          barCircle.style.strokeDashoffset = `${circumference}`;
+
+          svg.appendChild(trackCircle);
+          svg.appendChild(barCircle);
+
+          const span = document.createElement('span');
+          span.className = 'harf-char urdu-text';
+          span.textContent = char;
+
+          tileEl.appendChild(svg);
+          tileEl.appendChild(span);
+          slotEl.appendChild(tileEl);
+          huroofTrayEl.appendChild(slotEl);
+
+          const tileObj = {
+            id: idx,
+            char,
+            used: false,
+            el: tileEl,
+            barEl: barCircle,
+            circumference,
+            progress: 0,
+            hoverSlot: -1
+          };
+
+          // Optional tap assist for quick testing / accessibility
+          tileEl.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (roundLocked || tileObj.used) return;
+            unlockAudioAndSpeech();
+            const freeSlot = !handSlots[0].held ? handSlots[0] : (!handSlots[1].held ? handSlots[1] : null);
+            if (freeSlot) {
+              latchTileToHand(tileObj, freeSlot);
+              // If both held via tap fallback without camera hands active, auto-test join after brief beat
+              if (handSlots[0].held && handSlots[1].held && !handSlots[0].active && !handSlots[1].active) {
+                setTimeout(() => evaluateHandsMerge(), 360);
+              }
+            }
+          });
+
+          trayTiles.push(tileObj);
+        });
+      }
+
+      /* =====================================================================
+       * 5. AIR-TOUCH TRAY SELECTION & STICKY HAND ORBS
+       * ===================================================================== */
+      const DWELL_FILL_MS = 500;   // Smooth ~0.5s air-touch progress ring
+      const DWELL_DECAY_MS = 650;  // Forgiving decay so minor finger jitter never resets instantly
+
+      function updateTrayAirTouch(dtMs, now) {
+        if (roundLocked) return;
+
+        // Determine which free hand(s) are hovering over which tray tile
+        const hoveredByTile = new Map(); // tileId -> handSlot
+
+        for (const slot of handSlots) {
+          if (!slot.active || slot.held !== null || now < slot.pickGraceUntil) continue;
+
+          let bestTile = null;
+          let bestDist = Infinity;
+          const midFinger = slot.landmarks ? slot.landmarks[12] : null;
+
+          for (const tile of trayTiles) {
+            if (tile.used) continue;
+            const rect = tile.el.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const hitRadius = Math.max(rect.width, rect.height) * 0.65; // Generous child-friendly hit zone
+            let dist = Math.hypot(slot.tipX - cx, slot.tipY - cy);
+            if (midFinger) {
+              dist = Math.min(dist, Math.hypot(midFinger.x - cx, midFinger.y - cy) * 1.05);
+            }
+            if (dist <= hitRadius && dist < bestDist) {
+              bestDist = dist;
+              bestTile = tile;
+            }
+          }
+
+          if (bestTile && !hoveredByTile.has(bestTile.id)) {
+            hoveredByTile.set(bestTile.id, slot);
+          }
+        }
+
+        // Update progress rings & latch when full
+        for (const tile of trayTiles) {
+          if (tile.used) continue;
+          const hoveringSlot = hoveredByTile.get(tile.id);
+
+          if (hoveringSlot) {
+            tile.hoverSlot = hoveringSlot.id;
+            tile.progress = Math.min(1, tile.progress + dtMs / DWELL_FILL_MS);
+            tile.el.classList.add('is-hovered');
+            tile.barEl.style.stroke = hoveringSlot.primaryColor;
+          } else {
+            tile.progress = Math.max(0, tile.progress - dtMs / DWELL_DECAY_MS);
+            if (tile.progress <= 0.02) {
+              tile.el.classList.remove('is-hovered');
+              tile.hoverSlot = -1;
+            }
+          }
+
+          const offset = tile.circumference * (1 - tile.progress);
+          tile.barEl.style.strokeDashoffset = `${offset}`;
+
+          if (tile.progress >= 1 && hoveringSlot && hoveringSlot.held === null) {
+            latchTileToHand(tile, hoveringSlot);
+          }
+        }
+      }
+
+      function latchTileToHand(tile, slot) {
+        tile.used = true;
+        tile.progress = 0;
+        tile.el.classList.remove('is-hovered');
+        tile.el.classList.add('is-picked');
+        tile.barEl.style.strokeDashoffset = `${tile.circumference}`;
+
+        slot.held = {
+          text: tile.char,
+          tileIds: [tile.id],
+          isPrefix: false
+        };
+
+        sfxPluck();
+        spawnSparks(slot.tipX, slot.tipY, slot.primaryColor, 14);
+        updateHandOrbsDOM();
+        updateGuidanceText();
+      }
+
+      function updateHandOrbsDOM() {
+        for (let i = 0; i < 2; i++) {
+          const slot = handSlots[i];
+          const orbEl = handOrbEls[i];
+          const textEl = orbEl.querySelector('.orb-text');
+          const tagEl = orbEl.querySelector('.orb-tag');
+
+          if (!slot.held) {
+            orbEl.classList.remove('visible', 'parked');
+            continue;
+          }
+
+          textEl.textContent = slot.held.text;
+          tagEl.textContent = slot.held.isPrefix ? 'جوڑ • Joined' : (i === 0 ? 'ہاتھ ١' : 'ہاتھ ٢');
+          orbEl.classList.add('visible');
+          orbEl.classList.toggle('parked', !slot.active);
+
+          // Position firmly on fingertip (or parked neatly on its side if hand temporarily leaves frame)
+          const targetX = slot.active ? slot.tipX : (i === 0 ? viewportW - 64 : 64);
+          const targetY = slot.active ? (slot.tipY - 18) : (viewportH * 0.54);
+          orbEl.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
+        }
+      }
+
+      /* =====================================================================
+       * 6. JOINING / MERGING HUROOF WHEN BOTH HANDS MEET
+       * ===================================================================== */
+      function checkHandsProximityAndJoin(now) {
+        if (roundLocked || now < mergeCooldownUntil) return;
+        const s0 = handSlots[0];
+        const s1 = handSlots[1];
+
+        if (!s0.held || !s1.held || !s0.active || !s1.active) return;
+
+        // Check minimum distance across index fingertips, thumbs, middle fingers & palms so claps never miss!
+        const tipDist = Math.hypot(s0.tipX - s1.tipX, s0.tipY - s1.tipY);
+        const palmDist = Math.hypot(s0.palmX - s1.palmX, s0.palmY - s1.palmY);
+        let effectiveDist = Math.min(tipDist, palmDist * 0.88);
+        if (s0.landmarks && s1.landmarks) {
+          const thumbDist = Math.hypot(s0.landmarks[4].x - s1.landmarks[4].x, s0.landmarks[4].y - s1.landmarks[4].y);
+          const midDist = Math.hypot(s0.landmarks[12].x - s1.landmarks[12].x, s0.landmarks[12].y - s1.landmarks[12].y);
+          effectiveDist = Math.min(effectiveDist, thumbDist, midDist);
+        }
+        const joinThreshold = Math.max(90, Math.min(viewportW, viewportH) * 0.21);
+
+        if (effectiveDist <= joinThreshold) {
+          mergeCooldownUntil = now + 750;
+          evaluateHandsMerge();
+        }
+      }
+
+      function evaluateHandsMerge() {
+        const s0 = handSlots[0];
+        const s1 = handSlots[1];
+        if (!s0.held || !s1.held) return;
+
+        const midX = (s0.tipX + s1.tipX) / 2;
+        const midY = (s0.tipY + s1.tipY) / 2;
+        const letters = currentWord.letters;
+
+        // CASE A: Start of word (builtCount === 0) -> joining first 2 huroof
+        if (builtCount === 0) {
+          const req0 = letters[0];
+          const req1 = letters[1];
+          const c0 = s0.held.text;
+          const c1 = s1.held.text;
+
+          const isMatch = (c0 === req0 && c1 === req1) || (c0 === req1 && c1 === req0);
+
+          if (isMatch) {
+            builtCount = 2;
+            renderStepDots();
+
+            if (builtCount >= letters.length) {
+              handleFullWordComplete(midX, midY);
+            } else {
+              // Keep joined cursive prefix on the right-side hand (Urdu RTL anchor), free the other hand!
+              const prefixText = letters.slice(0, builtCount).join('');
+              const combinedIds = [...s0.held.tileIds, ...s1.held.tileIds];
+              const rightSlot = s0.tipX >= s1.tipX ? s0 : s1;
+              const leftSlot = rightSlot === s0 ? s1 : s0;
+
+              rightSlot.held = { text: prefixText, tileIds: combinedIds, isPrefix: true };
+              leftSlot.held = null;
+              leftSlot.pickGraceUntil = performance.now() + 550;
+
+              sfxPartialJoin();
+              spawnSparks(midX, midY, '#fde047', 26);
+              showToast(`شاباش! "${prefixText}" بن گیا — اگلا حرف چنو`, `Shabash! Ab agla harf jodo`, true);
+              updateHandOrbsDOM();
+              updateGuidanceText();
+            }
+          } else {
+            handleWrongJoin(true);
+          }
+          return;
+        }
+
+        // CASE B: Progressive join for 3-harf, 4-harf, 5-harf words (builtCount >= 2)
+        const prefixSlot = s0.held.isPrefix ? s0 : (s1.held.isPrefix ? s1 : null);
+        const letterSlot = prefixSlot === s0 ? s1 : s0;
+
+        if (!prefixSlot || !letterSlot || letterSlot.held.isPrefix) {
+          handleWrongJoin(true);
+          return;
+        }
+
+        const expectedChar = letters[builtCount];
+        if (letterSlot.held.text === expectedChar) {
+          builtCount += 1;
+          renderStepDots();
+
+          if (builtCount >= letters.length) {
+            handleFullWordComplete(midX, midY);
+          } else {
+            const prefixText = letters.slice(0, builtCount).join('');
+            const combinedIds = [...prefixSlot.held.tileIds, ...letterSlot.held.tileIds];
+            const rightSlot = s0.tipX >= s1.tipX ? s0 : s1;
+            const leftSlot = rightSlot === s0 ? s1 : s0;
+
+            rightSlot.held = { text: prefixText, tileIds: combinedIds, isPrefix: true };
+            leftSlot.held = null;
+            leftSlot.pickGraceUntil = performance.now() + 550;
+
+            sfxPartialJoin();
+            spawnSparks(midX, midY, '#34d399', 26);
+            showToast(`شاباش! "${prefixText}" — اب آخری حرف ملاؤ`, `Shabash! Agla harf chuno`, true);
+            updateHandOrbsDOM();
+            updateGuidanceText();
+          }
+        } else {
+          // Only return the wrong single harf to the tray; keep their built prefix safe!
+          handleWrongJoin(false, letterSlot);
+        }
+      }
+
+      function handleFullWordComplete(cx, cy) {
+        roundLocked = true;
+        handSlots[0].held = null;
+        handSlots[1].held = null;
+        updateHandOrbsDOM();
+
+        // Update Score
+        const gained = currentWord.letters.length * 5;
+        score += gained;
+        scoreValEl.textContent = `${score}`;
+        scorePillEl.classList.remove('score-pop');
+        void scorePillEl.offsetWidth;
+        scorePillEl.classList.add('score-pop');
+
+        appShell.classList.add('flash-success');
+        setTimeout(() => appShell.classList.remove('flash-success'), 700);
+
+        // Show Big Nastaliq Zoom + Glow Celebration
+        celebEmojiEl.textContent = currentWord.emoji;
+        celebWordEl.textContent = currentWord.ur;
+        celebBreakdownEl.textContent = `${currentWord.letters.join(' + ')} = ${currentWord.ur}`;
+        celebrationModalEl.classList.add('active');
+
+        sfxWin();
+        spawnConfettiBurst(cx, cy);
+        setTimeout(() => speakWord(currentWord), 220);
+
+        guideUrduEl.textContent = `ماشاءاللہ! نیا لفظ بنا: ${currentWord.ur}`;
+
+        setTimeout(() => {
+          loadRound(roundIndex + 1);
+        }, 2600);
+      }
+
+      function handleWrongJoin(resetAll, singleWrongSlot = null) {
+        sfxWrong();
+        appShell.classList.add('flash-error');
+        setTimeout(() => appShell.classList.remove('flash-error'), 520);
+
+        // Trigger shake animation on orbs & target card
+        const targets = [document.getElementById('targetBar'), handOrbEls[0], handOrbEls[1]];
+        targets.forEach(el => {
+          el.classList.remove('shake-anim');
+          void el.offsetWidth;
+          el.classList.add('shake-anim');
+          setTimeout(() => el.classList.remove('shake-anim'), 520);
+        });
+
+        showToast('دوبارہ کوشش کرو!', 'Dobara koshish karo!', false);
+
+        setTimeout(() => {
+          if (resetAll) {
+            releaseSlotToTray(handSlots[0]);
+            releaseSlotToTray(handSlots[1]);
+          } else if (singleWrongSlot) {
+            releaseSlotToTray(singleWrongSlot);
+          }
+          updateHandOrbsDOM();
+          updateGuidanceText();
+        }, 340);
+      }
+
+      function releaseSlotToTray(slot) {
+        if (!slot || !slot.held) return;
+        for (const tId of slot.held.tileIds) {
+          const tile = trayTiles.find(t => t.id === tId);
+          if (tile) {
+            tile.used = false;
+            tile.progress = 0;
+            tile.el.classList.remove('is-picked', 'is-hovered');
+            tile.barEl.style.strokeDashoffset = `${tile.circumference}`;
+          }
+        }
+        slot.held = null;
+        slot.pickGraceUntil = performance.now() + 450;
+      }
+
+      function resetCurrentRoundHands() {
+        if (roundLocked) return;
+        builtCount = 0;
+        renderStepDots();
+        for (const tile of trayTiles) {
+          tile.used = false;
+          tile.progress = 0;
+          tile.el.classList.remove('is-picked', 'is-hovered');
+          tile.barEl.style.strokeDashoffset = `${tile.circumference}`;
+        }
+        handSlots[0].held = null;
+        handSlots[1].held = null;
+        updateHandOrbsDOM();
+        updateGuidanceText();
+      }
+
+      function showToast(urduMsg, romanMsg, isPraise) {
+        if (toastTimer) clearTimeout(toastTimer);
+        toastUrduEl.textContent = urduMsg;
+        toastRomanEl.textContent = romanMsg;
+        feedbackToastEl.classList.toggle('praise', Boolean(isPraise));
+        feedbackToastEl.classList.add('show');
+        toastTimer = setTimeout(() => {
+          feedbackToastEl.classList.remove('show');
+        }, 1450);
+      }
+
+      function updateGuidanceText() {
+        if (roundLocked) return;
+        const h0 = handSlots[0].held;
+        const h1 = handSlots[1].held;
+
+        if (!h0 && !h1) {
+          guideUrduEl.textContent = 'ایک ہاتھ سے اوپر ٹرے سے پہلا حرف چنو ☝️';
+        } else if ((h0 && !h1) || (!h0 && h1)) {
+          guideUrduEl.textContent = 'اب دوسرے ہاتھ سے اوپر ٹرے سے اگلا حرف چنو ✌️';
+        } else {
+          guideUrduEl.textContent = 'شاباش! اب دونوں ہاتھ آپس میں ملاؤ 🙌';
+        }
+      }
+
+      /* =====================================================================
+       * 7. COORDINATE MAPPING (OBJECT-FIT: COVER + MIRROR) & 2-HAND TRACKING
+       * ===================================================================== */
+      function mapLandmarkToScreen(lm) {
+        const vw = videoEl.videoWidth || 640;
+        const vh = videoEl.videoHeight || 480;
+        const scale = Math.max(viewportW / vw, viewportH / vh);
+        const renderedW = vw * scale;
+        const renderedH = vh * scale;
+        const offsetX = (viewportW - renderedW) / 2;
+        const offsetY = (viewportH - renderedH) / 2;
+
+        // Mirrored horizontally (1 - lm.x) to match scaleX(-1) selfie camera
+        return {
+          x: offsetX + (1 - lm.x) * renderedW,
+          y: offsetY + lm.y * renderedH
+        };
+      }
+
+      function processHandResults(results) {
+        const now = performance.now();
+        const rawHands = results.multiHandLandmarks || [];
+        const rawHandedness = results.multiHandedness || [];
+
+        const detected = rawHands.map((lms, idx) => {
+          const pts = lms.map(mapLandmarkToScreen);
+          const label = (rawHandedness[idx] && rawHandedness[idx].label) || (idx === 0 ? 'Left' : 'Right');
+          // Palm center approximation from wrist(0), index_mcp(5), pinky_mcp(17)
+          const palmX = (pts[0].x + pts[5].x + pts[17].x) / 3;
+          const palmY = (pts[0].y + pts[5].y + pts[17].y) / 3;
+          return {
+            pts,
+            label,
+            tipX: pts[8].x,
+            tipY: pts[8].y,
+            palmX,
+            palmY,
+            wristX: pts[0].x,
+            wristY: pts[0].y
+          };
+        });
+
+        // Match detected hands to persistent [handSlots[0], handSlots[1]]
+        const assigned = [null, null];
+
+        if (detected.length >= 2) {
+          const d0 = detected[0];
+          const d1 = detected[1];
+          const costDirect = matchCost(d0, handSlots[0], now) + matchCost(d1, handSlots[1], now);
+          const costSwap = matchCost(d0, handSlots[1], now) + matchCost(d1, handSlots[0], now);
+          if (costDirect <= costSwap) {
+            assigned[0] = d0;
+            assigned[1] = d1;
+          } else {
+            assigned[0] = d1;
+            assigned[1] = d0;
+          }
+        } else if (detected.length === 1) {
+          const d = detected[0];
+          const recent0 = (now - handSlots[0].lastSeen) < 280;
+          const recent1 = (now - handSlots[1].lastSeen) < 280;
+          const dist0 = Math.hypot(d.wristX - handSlots[0].wristX, d.wristY - handSlots[0].wristY);
+          const dist1 = Math.hypot(d.wristX - handSlots[1].wristX, d.wristY - handSlots[1].wristY);
+
+          if (recent0 && !recent1 && dist0 < 175) {
+            assigned[0] = d;
+          } else if (recent1 && !recent0 && dist1 < 175) {
+            assigned[1] = d;
+          } else if (recent0 && recent1) {
+            assigned[dist0 <= dist1 ? 0 : 1] = d;
+          } else {
+            // Assign by physical handedness so Hand 2 never steals a parked Hand 1 slot!
+            const targetIdx = d.label === handSlots[0].expectedLabel ? 0 : 1;
+            assigned[targetIdx] = d;
+          }
+        }
+
+        const smoothAlpha = 0.52;
+        for (let i = 0; i < 2; i++) {
+          const slot = handSlots[i];
+          const det = assigned[i];
+          if (det) {
+            if (!slot.active || !slot.landmarks) {
+              slot.landmarks = det.pts;
+              slot.tipX = det.tipX;
+              slot.tipY = det.tipY;
+              slot.palmX = det.palmX;
+              slot.palmY = det.palmY;
+            } else {
+              slot.landmarks = slot.landmarks.map((prev, k) => ({
+                x: prev.x + (det.pts[k].x - prev.x) * smoothAlpha,
+                y: prev.y + (det.pts[k].y - prev.y) * smoothAlpha
+              }));
+              slot.tipX = slot.landmarks[8].x;
+              slot.tipY = slot.landmarks[8].y;
+              slot.palmX = (slot.landmarks[0].x + slot.landmarks[5].x + slot.landmarks[17].x) / 3;
+              slot.palmY = (slot.landmarks[0].y + slot.landmarks[5].y + slot.landmarks[17].y) / 3;
+            }
+            slot.wristX = slot.landmarks[0].x;
+            slot.wristY = slot.landmarks[0].y;
+            slot.active = true;
+            slot.lastSeen = now;
+          } else {
+            // Grace window of 180ms so 1-2 dropped frames never flicker skeleton or orb
+            if (now - slot.lastSeen > 180) {
+              slot.active = false;
+            }
+          }
+        }
+      }
+
+      function matchCost(det, slot, now) {
+        let cost = 0;
+        if (now - slot.lastSeen < 550) {
+          cost += Math.hypot(det.wristX - slot.wristX, det.wristY - slot.wristY);
+        } else {
+          // Prefer natural screen side when re-entering
+          const anchorX = slot.id === 0 ? viewportW * 0.72 : viewportW * 0.28;
+          cost += Math.abs(det.wristX - anchorX) * 0.5;
+        }
+        if (det.label !== slot.expectedLabel) {
+          cost += 145;
+        }
+        return cost;
+      }
+
+      /* =====================================================================
+       * 8. CANVAS RENDERING: BOTH HANDS SKELETON, 5 FINGERS, BEAM & CONFETTI
+       * ===================================================================== */
+      function resizeCanvas() {
+        viewportW = window.innerWidth;
+        viewportH = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasEl.width = Math.floor(viewportW * dpr);
+        canvasEl.height = Math.floor(viewportH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawScene(dtMs, now) {
+        ctx.clearRect(0, 0, viewportW, viewportH);
+
+        // 1. Magnetic Joining Beam when Both Hands Hold Huroof
+        if (handSlots[0].held && handSlots[1].held && handSlots[0].active && handSlots[1].active && !roundLocked) {
+          drawMagneticBeam(handSlots[0], handSlots[1], now);
+        }
+
+        // 2. Both Hands Full 21-Landmark Skeleton & All 5 Fingertips
+        for (const slot of handSlots) {
+          if (slot.active && slot.landmarks) {
+            drawHandSkeleton(slot, now);
+          }
+        }
+
+        // 3. Spark & Confetti Celebrations
+        updateAndDrawSparks(dtMs);
+        updateAndDrawConfetti(dtMs);
+      }
+
+      function drawHandSkeleton(slot, now) {
+        const pts = slot.landmarks;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Outer soft glow bones
+        ctx.strokeStyle = slot.glowColor;
+        ctx.lineWidth = 8;
+        ctx.globalAlpha = 0.42;
+        ctx.beginPath();
+        for (const [a, b] of HAND_CONNECTIONS) {
+          ctx.moveTo(pts[a].x, pts[a].y);
+          ctx.lineTo(pts[b].x, pts[b].y);
+        }
+        ctx.stroke();
+
+        // Crisp inner skeleton bones
+        ctx.strokeStyle = slot.primaryColor;
+        ctx.lineWidth = 3.6;
+        ctx.globalAlpha = 0.95;
+        ctx.beginPath();
+        for (const [a, b] of HAND_CONNECTIONS) {
+          ctx.moveTo(pts[a].x, pts[a].y);
+          ctx.lineTo(pts[b].x, pts[b].y);
+        }
+        ctx.stroke();
+
+        // Draw all 21 joints clearly; emphasize all 5 fingertips!
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          const isTip = FINGERTIP_INDICES.includes(i);
+          const radius = isTip ? 7.5 : 4.3;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = isTip ? slot.primaryColor : '#fffbeb';
+          ctx.globalAlpha = 1;
+          ctx.fill();
+
+          ctx.lineWidth = isTip ? 2.4 : 1.5;
+          ctx.strokeStyle = isTip ? '#fffbeb' : slot.glowColor;
+          ctx.stroke();
+        }
+
+        // Magical Air-Touch Cursor Ring on Index Fingertip (Landmark 8)
+        const pulse = 1 + 0.14 * Math.sin(now * 0.008);
+        const ix = pts[8].x;
+        const iy = pts[8].y;
+        ctx.beginPath();
+        ctx.arc(ix, iy, 16 * pulse, 0, Math.PI * 2);
+        ctx.strokeStyle = slot.held ? '#fde047' : slot.primaryColor;
+        ctx.lineWidth = 2.6;
+        ctx.globalAlpha = 0.85;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawMagneticBeam(s0, s1, now) {
+        const dx = s1.tipX - s0.tipX;
+        const dy = s1.tipY - s0.tipY;
+        const dist = Math.hypot(dx, dy);
+        const midX = (s0.tipX + s1.tipX) / 2;
+        const midY = (s0.tipY + s1.tipY) / 2 - Math.min(48, dist * 0.16);
+
+        ctx.save();
+        const grad = ctx.createLinearGradient(s0.tipX, s0.tipY, s1.tipX, s1.tipY);
+        grad.addColorStop(0, '#34d399');
+        grad.addColorStop(0.5, '#fde047');
+        grad.addColorStop(1, '#fbbf24');
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = dist < 170 ? 5.5 : 3.5;
+        ctx.setLineDash([10, 10]);
+        ctx.lineDashOffset = -(now * 0.06);
+        ctx.globalAlpha = 0.88;
+
+        ctx.beginPath();
+        ctx.moveTo(s0.tipX, s0.tipY);
+        ctx.quadraticCurveTo(midX, midY, s1.tipX, s1.tipY);
+        ctx.stroke();
+
+        // Center meeting target ring
+        const ringPulse = 10 + 3 * Math.sin(now * 0.01);
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc((s0.tipX + s1.tipX) / 2, (s0.tipY + s1.tipY) / 2, ringPulse, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.28)';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#fde047';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /* =====================================================================
+       * 9. SPARKS & CONFETTI CELEBRATION ENGINE
+       * ===================================================================== */
+      function spawnSparks(x, y, color, count = 18) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const speed = 1.8 + Math.random() * 4.2;
+          sparkParticles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: 2.5 + Math.random() * 3.5,
+            color,
+            life: 1
+          });
+        }
+      }
+
+      function updateAndDrawSparks(dtMs) {
+        const step = dtMs / 16.67;
+        for (let i = sparkParticles.length - 1; i >= 0; i--) {
+          const p = sparkParticles[i];
+          p.x += p.vx * step;
+          p.y += p.vy * step;
+          p.life -= 0.035 * step;
+          if (p.life <= 0) {
+            sparkParticles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius * p.life, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function spawnConfettiBurst(originX, originY) {
+        const palette = ['#fbbf24', '#34d399', '#38bdf8', '#fb7185', '#fde047', '#a7f3d0', '#fdba74'];
+        const cx = Number.isFinite(originX) ? originX : viewportW / 2;
+        const cy = Number.isFinite(originY) ? originY : viewportH * 0.48;
+
+        for (let i = 0; i < 95; i++) {
+          const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5;
+          const speed = 4 + Math.random() * 9.5;
+          confettiParticles.push({
+            x: cx + (Math.random() - 0.5) * 40,
+            y: cy + (Math.random() - 0.5) * 30,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.2,
+            w: 7 + Math.random() * 6,
+            h: 10 + Math.random() * 8,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.24,
+            color: palette[i % palette.length],
+            life: 1
+          });
+        }
+      }
+
+      function updateAndDrawConfetti(dtMs) {
+        const step = dtMs / 16.67;
+        for (let i = confettiParticles.length - 1; i >= 0; i--) {
+          const c = confettiParticles[i];
+          c.x += c.vx * step;
+          c.y += c.vy * step;
+          c.vy += 0.22 * step; // gravity
+          c.vx *= 0.99;
+          c.rot += c.vRot * step;
+          c.life -= 0.0085 * step;
+
+          if (c.life <= 0 || c.y > viewportH + 40) {
+            confettiParticles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.rotate(c.rot);
+          ctx.globalAlpha = Math.min(1, c.life * 1.4);
+          ctx.fillStyle = c.color;
+          ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+          ctx.restore();
+        }
+      }
+
+      /* =====================================================================
+       * 10. CAMERA + MEDIAPIPE HANDS INITIALIZATION & MAIN LOOP
+       * ===================================================================== */
+      let handsDetector = null;
+      let isSendingFrame = false;
+      let gameRunning = false;
+      let lastFrameTime = performance.now();
+
+      async function startCameraAndTracking() {
+        unlockAudioAndSpeech();
+        startBtn.disabled = true;
+        startBtnLabel.textContent = 'Camera & Hand AI Loading...';
+        permMessageEl.classList.remove('error-state');
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showCameraError('Aapke browser me camera support nahi mila. Kripya Chrome ya Safari me HTTPS par kholein.');
+          return;
+        }
+
+        try {
+          let stream;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                facingMode: { ideal: 'user' },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+              },
+              audio: false
+            });
+          } catch (_) {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          }
+
+          videoEl.srcObject = stream;
+          await new Promise((resolve) => {
+            if (videoEl.readyState >= 2) resolve();
+            else videoEl.onloadedmetadata = () => resolve();
+          });
+          await videoEl.play();
+
+          if (typeof Hands === 'undefined') {
+            showCameraError('MediaPipe Hands CDN load nahi ho saka. Internet connection check karke dobara koshish karein.');
+            return;
+          }
+
+          handsDetector = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`
+          });
+
+          handsDetector.setOptions({
+            maxNumHands: 2,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.58,
+            minTrackingConfidence: 0.55
+          });
+
+          handsDetector.onResults(processHandResults);
+
+          // Warm up first inference frame before hiding start screen
+          if (videoEl.readyState >= 2) {
+            await handsDetector.send({ image: videoEl });
+          }
+
+          startOverlayEl.classList.add('hidden');
+          gameRunning = true;
+          lastFrameTime = performance.now();
+          speakWord(currentWord);
+          requestAnimationFrame(mainLoop);
+        } catch (err) {
+          const denied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+          if (denied) {
+            showCameraError('Camera Permission Allow nahi hui! Browser address bar me Camera icon par tap karke "Allow" chunein aur dobara Start dabayein.');
+          } else {
+            showCameraError(`Camera chalu nahi ho saka (${(err && err.message) || 'Camera Error'}). Dobara koshish karein.`);
+          }
+        }
+      }
+
+      function showCameraError(msg) {
+        permMessageEl.classList.add('error-state');
+        permMessageEl.innerHTML = `⚠️ <strong>Camera Zaroori Hai:</strong> ${msg}`;
+        startBtn.disabled = false;
+        startBtnLabel.textContent = 'Dobara Koshish Karein • Retry';
+      }
+
+      function mainLoop(now) {
+        if (!gameRunning) return;
+        const dtMs = Math.min(50, Math.max(8, now - lastFrameTime));
+        lastFrameTime = now;
+
+        // Send video frame to MediaPipe Hands without overlapping promises
+        if (!isSendingFrame && handsDetector && videoEl.readyState >= 2) {
+          isSendingFrame = true;
+          handsDetector.send({ image: videoEl })
+            .catch(() => {})
+            .finally(() => { isSendingFrame = false; });
+        }
+
+        updateTrayAirTouch(dtMs, now);
+        updateHandOrbsDOM();
+        checkHandsProximityAndJoin(now);
+        drawScene(dtMs, now);
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      /* =====================================================================
+       * 11. EVENT LISTENERS & BOOTSTRAP
+       * ===================================================================== */
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 150));
+
+      startBtn.addEventListener('click', startCameraAndTracking);
+
+      speakBtn.addEventListener('click', () => {
+        unlockAudioAndSpeech();
+        speakWord(currentWord);
+      });
+
+      clearHandsBtn.addEventListener('click', () => {
+        unlockAudioAndSpeech();
+        resetCurrentRoundHands();
+      });
+
+      nextWordBtn.addEventListener('click', () => {
+        unlockAudioAndSpeech();
+        loadRound(roundIndex + 1);
+        speakWord(currentWord);
+      });
+
+      resizeCanvas();
+      buildDeck();
+      loadRound(0);
+    })();
+  </script>
+</body>
+</html>
