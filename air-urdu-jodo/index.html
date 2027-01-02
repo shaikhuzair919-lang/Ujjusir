@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Air Urdu Jodo</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#102a43;font-family:'Noto Nastaliq Urdu',serif;touch-action:none}
+video,canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+video{transform:scaleX(-1)}
+#top{position:fixed;top:env(safe-area-inset-top,0px);left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;direction:rtl;z-index:2}
+.pill{background:#fff;color:#102a43;border-radius:18px;padding:0 16px;font-size:20px;line-height:2.4}
+#bottom{position:fixed;bottom:calc(30px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;gap:12px;justify-content:center;z-index:2;direction:rtl}
+button{font-family:inherit;font-size:22px;line-height:2.3;border:0;border-radius:22px;padding:0 26px;min-width:130px;background:#ffd43b;color:#102a43;box-shadow:0 5px #c99700}
+#mark{position:fixed;bottom:calc(6px + env(safe-area-inset-bottom,0px));width:100%;text-align:center;font:600 13px sans-serif;color:#fff;text-shadow:0 1px 4px #000;z-index:2}
+#start{position:fixed;inset:0;background:#102a43;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;z-index:5;direction:rtl}
+#start h1{font-size:44px;line-height:2.2;color:#ffd43b}
+#start p{font-size:18px;line-height:2.4;max-width:420px}
+#start #mark2{font:13px sans-serif}
+#msg{color:#ffa8a8}
+#frame{position:fixed;inset:0;pointer-events:none;border:6px solid;border-image:linear-gradient(135deg,#ff6b9d,#ffd43b,#38d9a9,#4dabf7,#b197fc) 1;z-index:4}
+.pill{background:linear-gradient(#fff,#ffe8f3);border:2px solid #ffd43b;box-shadow:0 4px 14px #0006;font-weight:700;padding:0 12px;text-align:center}
+.pill small{display:block;font-size:11px;line-height:1.8;color:#7048e8}
+#goal{font-size:24px;line-height:2.6;flex:1;margin:0 8px}
+#start{background:linear-gradient(160deg,#3b0d6e,#862e9c 55%,#e8590c)}
+#start h1{text-shadow:0 0 24px #ffd43b}
+button{background:linear-gradient(#fff3bf,#ffc107);transition:transform .15s}
+button:active{transform:translateY(4px)}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted autoplay></video>
+<canvas id="c"></canvas>
+<div id="frame"></div>
+<div id="top"><div class="pill"><small>راؤنڈ</small><span id="rno">1</span></div><div class="pill" id="goal"></div><div class="pill"><small>⭐ اسکور</small><span id="score">0</span></div></div>
+<div id="bottom"><button id="say">🔊 سنو</button><button id="skip">اگلا لفظ</button></div>
+<div id="mark">Created by Ujju Sir</div>
+<div id="start">
+ <h1>Air Urdu Jodo</h1>
+ <p>اوپر سے ایک ہاتھ سے ایک حرف چنو، دوسرے ہاتھ سے دوسرا۔<br>پھر دونوں ہاتھ ملاؤ!</p>
+ <p>📷 کیمرے کی اجازت مانگی جائے گی، <b>Allow</b> دبائیں۔ ویڈیو صرف آپ کے فون میں رہتی ہے۔</p>
+ <button id="go" style="font-size:30px;padding:0 44px">▶ کھیل شروع کرو</button>
+ <p id="msg"></p>
+ <div id="mark2">Created by Ujju Sir</div>
+</div>
+<script>
+const $=id=>document.getElementById(id), v=$('v'), c=$('c'), x=c.getContext('2d');
+const WORDS=`با:बा ما:माँ نا:ना دل:दिल گل:गुल در:दर سر:सर جا:जा آم:आम آگ:आग بس:बस دن:दिन دم:दुम رس:रस تم:तुम ہم:हम کل:कल پل:पुल نل:नल جل:जल
+باب:बाब نام:नाम کام:काम کان:कान ناک:नाक بال:बाल دال:दाल جال:जाल رات:रात بات:बात باغ:बाग़ مور:मोर شیر:शेर سیب:सेब آلو:आलू آٹا:आटा بلی:बिल्ली کتا:कुत्ता قلم:क़लम میز:मेज़ ریل:रेल بطخ:बतख़
+انار:अनार کتاب:किताब کرسی:कुर्सी چاند:चाँद تارا:तारा روٹی:रोटी پانی:पानी اونٹ:ऊँट مالا:माला سانپ:साँप کیلا:केला بکرا:बकरा ٹوپی:टोपी دوات:दवात`.split(/\s+/).map(w=>w.split(':'));
+const EXTRA=['ب','م','ن','د','گ','ل','ک','ر','س','ا','ت','پ','ج','و'];
+const COL=['#ff6b6b','#ffd43b','#69db7c','#4dabf7','#da77f2','#ffa94d'];
+const TIPS=[4,8,12,16,20], TC=['#ff6b6b','#ffd43b','#69db7c','#4dabf7','#da77f2'];
+const BONES=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
+let W,H,R,TB=0,fails=0,roundNo=0,shakes=[],tiles=[],hands=[],confetti=[],idx=0,score=0,win=0,note='',noteT=0,last=0,busy=false;
+
+function size(){W=c.width=innerWidth;H=c.height=innerHeight;R=Math.max(34,Math.min(W/10,H/14,60));layout()}
+
+
+function speak(){
+ if(!window.speechSynthesis)return;
+ const [ur,hi]=WORDS[idx], vs=speechSynthesis.getVoices();
+ let voice=vs.find(a=>a.lang.startsWith('ur')), text=ur;
+ if(!voice){voice=vs.find(a=>a.lang.startsWith('hi'));text=hi}
+ const u=new SpeechSynthesisUtterance(text);
+ if(voice)u.voice=voice;
+ u.lang=voice?voice.lang:'hi-IN';u.rate=.75;
+ speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+// upar ki tray: 8 huroof, 2 qataaren
+function layout(){
+ const top=($('top').offsetHeight||50)+14, cw=Math.min(W/4,120), ch=Math.min(H*.11,R*2+8);
+ tiles.forEach((t,i)=>{t.w=cw-8;t.h=ch-8;t.x=(W-cw*4)/2+cw*(i%4+.5);t.y=top+ch*(Math.floor(i/4)+.5)});
+ TB=top+ch*2+6;
+}
+const ORDER=[2,3,4].flatMap(n=>WORDS.map((w,i)=>i).filter(i=>[...WORDS[i][0]].length===n).sort(()=>Math.random()-.5));
+let turn=0;
+function round(){
+ idx=ORDER[turn%ORDER.length];roundNo=turn+1;
+ $('rno').textContent=roundNo+' / '+ORDER.length;
+ win=0;confetti=[];hands.forEach(h=>{h.card=null;h.hover=null});
+ const word=WORDS[idx][0], list=[...new Set(word)];
+ const pool=EXTRA.filter(l=>!list.includes(l)).sort(()=>Math.random()-.5);
+ while(list.length<8)list.push(pool.pop());
+ list.sort(()=>Math.random()-.5);
+ tiles=list.map((l,i)=>({t:l,col:COL[i%COL.length]}));
+ layout();
+ $('goal').textContent=word+' بناؤ';
+}
+function next(){turn++;round();speak()}
+
+function onResults(res){
+ const s=Math.max(W/v.videoWidth,H/v.videoHeight);
+ const ox=(W-v.videoWidth*s)/2, oy=(H-v.videoHeight*s)/2;
+ const now=performance.now(), found=(res.multiHandLandmarks||[]).map(l=>
+  l.map(p=>({x:W-(p.x*v.videoWidth*s+ox),y:p.y*v.videoHeight*s+oy})));
+ const free=[...hands];
+ const updated=found.map(p=>{
+  let h=null,best=Math.max(W,H)*.4;
+  free.forEach(o=>{const d=dist(o.p[0],p[0]);if(d<best){best=d;h=o}});
+  if(h)free.splice(free.indexOf(h),1);else h={card:null,hover:null,since:0,block:0};
+  h.p=h.p?p.map((q,i)=>({x:h.p[i].x+(q.x-h.p[i].x)*.65,y:h.p[i].y+(q.y-h.p[i].y)*.65})):p;p=h.p;h.seen=now;
+  const palm=dist(p[0],p[9]);
+  h.pinch=dist(p[4],p[8])<palm*.45;
+  h.at=h.pinch?{x:(p[4].x+p[8].x)/2,y:(p[4].y+p[8].y)/2}:{x:p[8].x,y:p[8].y};
+  return h;
+ });
+ // keep a briefly lost hand so its letter does not drop
+ free.forEach(o=>{if(now-o.seen<1500)updated.push(o);});
+ hands=updated;
+}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+function grab(now){
+ const dt=Math.min(50,now-(grab.t||now));grab.t=now;
+ for(const h of hands){
+  if(h.card||now<h.block||now-h.seen>150){h.hover=null;h.prog=0;continue}
+  const reach=t=>Math.hypot(Math.max(0,Math.abs(h.at.x-t.x)-t.w/2),Math.max(0,Math.abs(h.at.y-t.y)-t.h/2));
+  const near=tiles.reduce((a,t)=>!a||dist(h.at,t)<dist(h.at,a)?t:a,null);
+  // highlighted harf se thora hilne par bhi wohi rahe
+  if(h.hover&&reach(h.hover)<R*.45){h.prog+=dt/550}
+  else if(near&&reach(near)<R*.35){h.hover=near;h.prog=0}
+  else{h.prog=Math.max(0,(h.prog||0)-dt/250);if(!h.prog)h.hover=null}
+  const t=h.hover;
+  if(t&&(h.prog>=1||h.pinch&&h.prog>.25)){
+   h.card={t:t.t,col:t.col,x:t.x,y:t.y};h.hover=null;h.prog=0;
+   navigator.vibrate&&navigator.vibrate(40);
+  }
+ }
+}
+function join(now){
+ const [a,b]=hands.filter(h=>h.card);
+ if(!b)return;
+ const A=a.card,B=b.card;
+ // dono huroof tray se neeche aane ke baad hi juden
+ if(A.y<TB+R*.5||B.y<TB+R*.5)return;
+ const near=dist(A,B)<R*2.4||TIPS.some(i=>TIPS.some(j=>dist(a.p[i],b.p[j])<R*.6));
+ if(!near)return;
+ const word=WORDS[idx][0], m=[A.t+B.t,B.t+A.t].find(m=>word.includes(m));
+ if(m===word){
+  win=now;score+=10*[...word].length;$('score').textContent=score;
+  a.card=b.card=null;speak();
+  for(let i=0;i<160;i++)confetti.push({x:W/2,y:H/2,vx:(Math.random()-.5)*18,vy:-Math.random()*15,col:COL[i%6],a:Math.random()*7});
+ }else if(m){
+  A.t=m;b.card=null;b.block=now+900;
+  note='شاباش! اب اگلا حرف چنو';noteT=now;
+ }else{
+  a.card=b.card=null;a.block=b.block=now+1500;
+  shakes=[[A,now],[B,now]];
+  note='دوبارہ کوشش کرو';noteT=now;
+ }
+}
+function label(text,px,py,size,fill){
+ x.font=`700 ${size}px 'Noto Nastaliq Urdu'`;x.textAlign='center';x.textBaseline='middle';
+ x.direction='rtl';x.fillStyle=fill;x.fillText(text,px,py);
+}
+function box(px,py,w,h,r){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath()}
+function shine(px,py,h,col){const g=x.createLinearGradient(px,py-h/2,px,py+h/2);g.addColorStop(0,'#fff');g.addColorStop(.75,col);return g}
+function circle(px,py,r,fill){x.beginPath();x.arc(px,py,r,0,7);x.fillStyle=fill;x.fill()}
+
+function draw(now){
+ x.clearRect(0,0,W,H);
+ x.fillStyle='rgba(36,16,84,.6)';x.fillRect(0,0,W,TB);
+ tiles.forEach((t,i)=>{
+  const hot=hands.some(h=>h.hover===t), k=hot?1.12:1+Math.sin(now/450+i)*.02;
+  const w=t.w*k,h=t.h*k;
+  x.shadowColor=hot?'#fff':t.col;x.shadowBlur=hot?30:10;
+  box(t.x-w/2,t.y-h/2,w,h,16);x.fillStyle=shine(t.x,t.y,h,t.col);x.fill();
+  x.lineWidth=hot?5:2;x.strokeStyle='#fff';x.stroke();x.shadowBlur=0;
+  label(t.t,t.x,t.y,h*.48,'#2b0a57');
+ });
+ for(const h of hands){
+  x.strokeStyle='#fff';x.lineWidth=3;
+  for(const b of BONES){x.beginPath();b.forEach((i,k)=>x[k?'lineTo':'moveTo'](h.p[i].x,h.p[i].y));x.stroke()}
+  h.p.forEach(p=>circle(p.x,p.y,4,'#fff'));
+  TIPS.forEach((i,k)=>circle(h.p[i].x,h.p[i].y,9,TC[k]));
+  if(h.hover){x.beginPath();x.arc(h.at.x,h.at.y,30,-1.57,-1.57+6.28*Math.min(1,h.prog));x.strokeStyle='#ffd43b';x.lineWidth=7;x.stroke()}
+ }
+ for(const h of hands){
+  const k=h.card;if(!k)continue;
+  // card ungli ke thora upar, taake ungliyan nazar aayen
+  k.x+=(h.at.x-k.x)*.5;k.y+=(h.at.y-R*1.2-k.y)*.5;
+  if(h.at.y<TB+R)k.y=Math.max(k.y,h.at.y);
+  bubble(k,k.x);
+ }
+ shakes=shakes.filter(([k,t])=>now-t<700);
+ shakes.forEach(([k])=>bubble(k,k.x+Math.sin(now/30)*14));
+ if(win){
+  const age=now-win, p=Math.min(1,age/600), z=1+2.7*(p-1)**3+1.7*(p-1)**2;
+  x.fillStyle='rgba(25,8,66,.7)';x.fillRect(0,0,W,H);
+  x.save();x.translate(W/2,H/2);x.rotate(now/2500);x.fillStyle='rgba(255,212,59,.16)';
+  for(let i=0;i<12;i++){x.rotate(6.283/12);x.beginPath();x.moveTo(0,0);x.lineTo(W+H,-(W+H)*.11);x.lineTo(W+H,(W+H)*.11);x.fill()}
+  x.restore();
+  const s=Math.min(W*.22,H*.15);
+  x.save();x.translate(W/2,H/2);x.scale(z,z);
+  x.shadowColor='#ffd43b';x.shadowBlur=45;
+  box(-W*.44,-s*1.35,W*.88,s*2.7,30);x.fillStyle=shine(0,0,s*2.7,'#ffe066');x.fill();x.shadowBlur=0;
+  label(WORDS[idx][0],0,-s*.15,s,'#a61e4d');
+  label('⭐ شاباش! ⭐',0,s*.95,s*.3,'#5f3dc4');
+  x.restore();
+  confetti.forEach(q=>{q.x+=q.vx;q.y+=q.vy;q.vy+=.3;q.vx*=.99;q.a+=.2;x.fillStyle=q.col;x.fillRect(q.x,q.y,10,3+Math.abs(Math.sin(q.a))*12)});
+  if(age>4000)next();
+ }else if(now-noteT<1800){
+  x.fillStyle='#102a43';x.fillRect(0,H*.72-30,W,60);
+  label(note,W/2,H*.72,22,'#fff');
+ }else if(!hands.length){
+  label('دونوں ہاتھ کیمرے کو دکھاؤ',W/2,H*.75,22,'#fff');
+ }
+}
+function bubble(k,px){
+ x.shadowColor=k.col;x.shadowBlur=30;circle(px,k.y,R*1.15,shine(px,k.y,R*2.3,k.col));x.lineWidth=5;x.strokeStyle='#fff';x.stroke();x.shadowBlur=0;
+ label(k.t,px,k.y,R*(k.t.length>1?.8:1.05),'#102a43');
+}
+async function start(){
+ $('go').disabled=true;
+ if(!window.Hands){$('msg').textContent='ہاتھ پہچاننے والی فائل لوڈ نہیں ہوئی۔ انٹرنیٹ دیکھ کر صفحہ دوبارہ کھولیں۔';$('go').disabled=false;return}
+ if(!navigator.mediaDevices){$('msg').textContent='یہاں کیمرا نہیں چل سکتا۔ فائل کو https لنک سے Chrome میں کھولیں۔';$('go').disabled=false;return}$('msg').textContent='کیمرا کھل رہا ہے…';
+ window.speechSynthesis&&speechSynthesis.getVoices();
+ // unlock speech inside the tap
+ speak();
+ try{
+  v.srcObject=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}});
+  await v.play();
+  $('msg').textContent='ماڈل لوڈ ہو رہا ہے، تھوڑا انتظار کریں…';
+  await Promise.race([document.fonts.load("700 40px 'Noto Nastaliq Urdu'",'با'),new Promise(r=>setTimeout(r,3000))]);
+  const model=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
+  model.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.5});
+  model.onResults(onResults);
+  await model.initialize();
+  $('start').style.display='none';
+  addEventListener('resize',size);round();size();
+  (function loop(now){
+   now=now||performance.now();
+   if(!busy&&v.currentTime!==last){
+    busy=true;last=v.currentTime;
+    model.send({image:v}).then(()=>fails=0).catch(e=>{if(++fails>5){note='Error: '+e.message;noteT=performance.now()}}).finally(()=>busy=false);
+   }
+   if(!win){grab(now);join(now)}
+   draw(now);
+   requestAnimationFrame(loop);
+  })();
+ }catch(e){
+  console.error(e);
+  $('go').disabled=false;
+  $('msg').textContent=(e.name+': '+e.message+' — ')+ '';
+  $('msg').textContent+=e.name==='NotAllowedError'
+   ?'کیمرے کی اجازت نہیں ملی۔ براؤزر کی Site settings میں Camera کو Allow کریں، پھر دوبارہ دبائیں۔'
+   :'کیمرا یا ماڈل شروع نہیں ہوا۔ انٹرنیٹ دیکھیں اور صفحہ https پر Chrome میں کھولیں۔';
+ }
+}
+$('go').onclick=start;
+$('say').onclick=speak;
+$('skip').onclick=next;
+</script>
+</body>
+</html>
