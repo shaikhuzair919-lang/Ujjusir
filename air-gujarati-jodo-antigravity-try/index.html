@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b1320" />
+  <title>Air Gujarati Jodo — એર ગુજરાતી જોડો | Created by Ujju Sir</title>
+
+  <!-- Google Fonts: Noto Sans Gujarati + Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@500;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- MediaPipe Hands & Canvas Confetti CDNs -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root { --gold-1: #fde047; --gold-2: #f59e0b; --gold-3: #ea580c; --teal-1: #2dd4bf; --teal-2: #059669; --coral-1: #fb7185; --coral-2: #e11d48; --glass-dark: rgba(10, 17, 28, 0.76); --glass-card: rgba(16, 26, 42, 0.84); --hand-a: #fbbf24; --hand-b: #2dd4bf; --font-gu: 'Noto Sans Gujarati', sans-serif; --font-ui: 'Plus Jakarta Sans', 'Noto Sans Gujarati', sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; background: #070d17; font-family: var(--font-ui); color: #f8fafc; touch-action: none; }
+    #camera-stage { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; background: radial-gradient(circle at 50% 40%, #132238 0%, #070d17 100%); }
+    #webcam { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center center; transform: scaleX(-1); filter: contrast(1.04) saturate(1.08); }
+    #camera-vignette { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(6, 11, 20, 0.82) 0%, rgba(6, 11, 20, 0.36) 28%, rgba(6, 11, 20, 0.05) 58%, rgba(6, 11, 20, 0.58) 100%); }
+    #hand-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 18; }
+    #game-hud { position: fixed; top: 0; left: 0; right: 0; padding: max(8px, env(safe-area-inset-top)) 10px 0; z-index: 14; display: flex; flex-direction: column; align-items: center; gap: 7px; pointer-events: none; }
+    .top-bar { width: 100%; max-width: 1120px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; pointer-events: auto; }
+    .level-pills { display: flex; align-items: center; gap: 4px; background: var(--glass-dark); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 4px; border-radius: 999px; border: 1px solid rgba(253, 224, 71, 0.25); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
+    .lvl-btn { border: none; background: transparent; color: #cbd5e1; font-family: var(--font-gu); font-weight: 700; font-size: clamp(0.72rem, 2vw, 0.86rem); padding: 5px 11px; border-radius: 999px; cursor: pointer; transition: all 0.22s ease; white-space: nowrap; }
+    .lvl-btn.active { background: linear-gradient(135deg, var(--gold-1) 0%, var(--gold-2) 55%, var(--gold-3) 100%); color: #0f172a; box-shadow: 0 2px 12px rgba(245, 158, 11, 0.55); }
+    .stats-group { display: flex; align-items: center; gap: 6px; }
+    .stat-pill { display: inline-flex; align-items: center; gap: 5px; background: var(--glass-dark); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); font-size: clamp(0.75rem, 2.1vw, 0.9rem); font-weight: 800; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); white-space: nowrap; }
+    .stat-pill.score-pill { border-color: rgba(253, 224, 71, 0.42); color: var(--gold-1); }
+    .icon-btn { border: 1px solid rgba(255, 255, 255, 0.18); background: var(--glass-dark); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #f8fafc; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.98rem; cursor: pointer; transition: transform 0.18s ease, background 0.18s ease; }
+    .icon-btn:active { transform: scale(0.9); }
+    .target-banner { pointer-events: auto; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; padding: 6px 16px; border-radius: 20px; background: rgba(11, 19, 32, 0.84); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1.5px solid rgba(45, 212, 191, 0.38); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12); max-width: 96vw; transition: transform 0.2s ease, border-color 0.2s ease; }
+    .target-banner.shake-error { animation: wrongShake 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; border-color: var(--coral-1); box-shadow: 0 0 26px rgba(244, 63, 94, 0.65); }
+    .target-word-wrap { display: flex; align-items: center; gap: 8px; }
+    .target-label { font-size: 0.75rem; font-weight: 700; color: #94a3b8; letter-spacing: 0.02em; }
+    #target-word-text { font-family: var(--font-gu); font-weight: 900; font-size: clamp(1.25rem, 3.8vw, 1.85rem); color: #ffffff; text-shadow: 0 2px 12px rgba(253, 224, 71, 0.38); letter-spacing: 0.02em; line-height: 1.2; }
+    #target-emoji { font-size: clamp(1.2rem, 3.4vw, 1.6rem); }
+    .speak-btn { border: none; background: rgba(45, 212, 191, 0.18); color: var(--teal-1); border: 1px solid rgba(45, 212, 191, 0.35); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 0.9rem; display: inline-flex; align-items: center; justify-content: center; }
+    #target-slots { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: center; }
+    .slot-chip { font-family: var(--font-gu); font-weight: 800; font-size: clamp(0.88rem, 2.5vw, 1.08rem); min-width: 32px; height: 32px; padding: 0 8px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.07); border: 1.5px dashed rgba(255, 255, 255, 0.24); color: rgba(255, 255, 255, 0.55); transition: all 0.25s ease; }
+    .slot-chip.next-needed { border-style: solid; border-color: var(--gold-1); color: var(--gold-1); background: rgba(251, 191, 36, 0.15); box-shadow: 0 0 12px rgba(251, 191, 36, 0.32); animation: gentlePulse 1.5s infinite ease-in-out; }
+    .slot-chip.done { border-style: solid; border-color: var(--teal-1); background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(13, 148, 136, 0.45)); color: #ecfdf5; box-shadow: 0 0 12px rgba(45, 212, 191, 0.42); }
+    .tray-gradient-frame { pointer-events: auto; width: 100%; max-width: 1040px; padding: 3px; border-radius: 24px; background: linear-gradient(125deg, #fde047 0%, #f59e0b 28%, #10b981 62%, #fbbf24 100%); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 26px rgba(245, 158, 11, 0.28); }
+    .tray-inner { background: linear-gradient(180deg, rgba(13, 22, 36, 0.88) 0%, rgba(9, 15, 26, 0.82) 100%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-radius: 21px; padding: clamp(8px, 1.8vw, 13px) clamp(8px, 2vw, 16px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 14px); }
+    .akshar-tile { position: relative; min-width: clamp(58px, 13.5vw, 86px); height: clamp(58px, 13.5vw, 86px); padding: 0 12px; border-radius: 18px; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 30% 22%, rgba(253, 224, 71, 0.24), transparent 62%), linear-gradient(160deg, rgba(30, 45, 72, 0.95) 0%, rgba(15, 25, 42, 0.96) 100%); border: 2px solid rgba(253, 224, 71, 0.48); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 16px rgba(251, 191, 36, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.25); cursor: pointer; transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, border-color 0.16s ease, opacity 0.2s ease; }
+    .akshar-glyph { font-family: var(--font-gu); font-weight: 900; font-size: clamp(1.6rem, 4.3vw, 2.55rem); color: #fffbeb; line-height: 1.1; text-shadow: 0 0 14px rgba(253, 224, 71, 0.52), 0 2px 4px rgba(0, 0, 0, 0.65); z-index: 2; }
+    .akshar-tile.hovered-a { transform: scale(1.13) translateY(-2px); border-color: var(--hand-a); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 0 28px rgba(251, 191, 36, 0.75); }
+    .akshar-tile.hovered-b { transform: scale(1.13) translateY(-2px); border-color: var(--hand-b); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), 0 0 28px rgba(45, 212, 191, 0.75); }
+    .akshar-tile.picked { opacity: 0.24; transform: scale(0.92); border-style: dashed; box-shadow: none; }
+    .akshar-tile.consumed { opacity: 0.14; transform: scale(0.86); filter: grayscale(0.8); pointer-events: none; }
+    .ring-svg { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); pointer-events: none; z-index: 3; overflow: visible; }
+    .ring-rect { fill: none; stroke-width: 4.5; stroke-linecap: round; opacity: 0; transition: opacity 0.12s ease; }
+    #hint-pill { position: fixed; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 34px); left: 50%; transform: translateX(-50%); z-index: 15; background: rgba(10, 17, 28, 0.8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.16); padding: 7px 16px; border-radius: 999px; font-family: var(--font-gu); font-weight: 700; font-size: clamp(0.78rem, 2.3vw, 0.95rem); color: #e2e8f0; text-align: center; max-width: 92vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease; }
+    #hint-pill.error-toast { background: rgba(159, 18, 57, 0.92); border-color: #fda4af; color: #fff1f2; }
+    #celebration-overlay { position: fixed; inset: 0; z-index: 24; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; opacity: 0; transform: scale(0.55); transition: opacity 0.28s ease, transform 0.42s cubic-bezier(0.18, 1.25, 0.4, 1); }
+    #celebration-overlay.show { opacity: 1; transform: scale(1); }
+    .celebration-card { padding: 22px 38px; border-radius: 32px; background: radial-gradient(circle at 50% 20%, rgba(253, 224, 71, 0.32), transparent 68%), rgba(10, 19, 32, 0.9); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 3px solid var(--gold-1); box-shadow: 0 0 65px rgba(251, 191, 36, 0.72), 0 0 110px rgba(16, 185, 129, 0.45), 0 20px 50px rgba(0, 0, 0, 0.65); text-align: center; }
+    #celeb-emoji { font-size: clamp(2.4rem, 7vw, 3.6rem); margin-bottom: 4px; }
+    #celeb-word { font-family: var(--font-gu); font-weight: 900; font-size: clamp(2.6rem, 9vw, 5rem); color: #fef9c3; text-shadow: 0 0 28px rgba(253, 224, 71, 0.95), 0 4px 12px rgba(0, 0, 0, 0.7); line-height: 1.18; }
+    #celeb-sub { margin-top: 6px; font-family: var(--font-gu); font-weight: 800; font-size: clamp(1rem, 3vw, 1.35rem); color: var(--teal-1); }
+    #start-screen { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.22), transparent 45%), radial-gradient(circle at 80% 78%, rgba(16, 185, 129, 0.22), transparent 48%), linear-gradient(160deg, #070e1a 0%, #0d1b2e 55%, #08121e 100%); transition: opacity 0.35s ease, visibility 0.35s ease; }
+    #start-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .hero-card { width: 100%; max-width: 540px; padding: 3px; border-radius: 32px; background: linear-gradient(135deg, #fde047 0%, #f59e0b 35%, #10b981 75%, #fde047 100%); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(245, 158, 11, 0.22); }
+    .hero-inner { background: rgba(11, 19, 32, 0.95); border-radius: 29px; padding: clamp(22px, 5vw, 36px) clamp(18px, 4.5vw, 32px); text-align: center; }
+    .hero-akshar-preview { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .demo-chip { font-family: var(--font-gu); font-weight: 900; font-size: clamp(1.6rem, 5vw, 2.2rem); padding: 8px 16px; border-radius: 16px; background: rgba(251, 191, 36, 0.14); border: 2px solid rgba(253, 224, 71, 0.55); color: #fef08a; box-shadow: 0 0 18px rgba(251, 191, 36, 0.28); }
+    .demo-plus { font-weight: 900; font-size: 1.4rem; color: var(--teal-1); }
+    .hero-title { font-family: var(--font-ui); font-weight: 800; font-size: clamp(1.75rem, 6vw, 2.55rem); color: #ffffff; letter-spacing: -0.02em; line-height: 1.15; }
+    .hero-gu-sub { font-family: var(--font-gu); font-weight: 800; font-size: clamp(1.05rem, 3.3vw, 1.3rem); color: var(--gold-1); margin-top: 6px; }
+    .steps-grid { margin: 20px 0 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .step-box { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 10px 6px; }
+    .step-icon { font-size: 1.45rem; margin-bottom: 4px; }
+    .step-txt { font-family: var(--font-gu); font-size: clamp(0.72rem, 2.1vw, 0.84rem); font-weight: 700; color: #cbd5e1; line-height: 1.35; }
+    #start-btn { width: 100%; min-height: 72px; border: none; border-radius: 22px; background: linear-gradient(135deg, #fde047 0%, #f59e0b 48%, #ea580c 100%); color: #0f172a; font-family: var(--font-gu); font-weight: 900; font-size: clamp(1.25rem, 4.4vw, 1.65rem); letter-spacing: 0.01em; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 12px; box-shadow: 0 14px 32px rgba(245, 158, 11, 0.48), 0 0 0 4px rgba(253, 224, 71, 0.22), inset 0 2px 1px rgba(255, 255, 255, 0.65); transition: transform 0.16s ease, box-shadow 0.16s ease; }
+    #start-btn:hover { transform: translateY(-2px) scale(1.01); box-shadow: 0 18px 38px rgba(245, 158, 11, 0.62), 0 0 0 6px rgba(253, 224, 71, 0.3); }
+    #start-btn:active { transform: scale(0.97); }
+    #start-btn:disabled { opacity: 0.75; cursor: wait; }
+    #status-msg { margin-top: 12px; font-size: 0.85rem; color: #94a3b8; min-height: 20px; }
+    #watermark { position: fixed; bottom: max(8px, env(safe-area-inset-bottom)); right: 12px; z-index: 45; pointer-events: none; padding: 5px 13px; border-radius: 999px; background: rgba(9, 15, 26, 0.78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(253, 224, 71, 0.36); font-family: var(--font-ui); font-weight: 800; font-size: clamp(0.72rem, 2vw, 0.84rem); color: #fef08a; letter-spacing: 0.03em; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+    @keyframes wrongShake { 0%, 100% { transform: translateX(0); }
+    18% { transform: translateX(-14px); }
+    36% { transform: translateX(13px); }
+    54% { transform: translateX(-10px); }
+    72% { transform: translateX(8px); }
+    88% { transform: translateX(-4px); }
+     }
+    @keyframes gentlePulse { 0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+     }
+    @media (max-width: 520px) { .target-label { display: none; }
+    .top-bar { justify-content: center; }
+    #watermark { right: 50%; transform: translateX(50%); }
+     }
+  </style>
+</head>
+<body>
+  <!-- Full-Screen Front Camera & Hand Skeleton Stage -->
+  <main id="camera-stage">
+    <video id="webcam" playsinline autoplay muted></video>
+    <div id="camera-vignette"></div>
+    <canvas id="hand-canvas"></canvas>
+  </main>
+
+  <!-- Upper Game HUD + Target Shabd + Premium Gradient Akshar Tray -->
+  <header id="game-hud">
+    <div class="top-bar">
+      <div class="level-pills" role="tablist" aria-label="Game Levels">
+        <button class="lvl-btn active" data-level="1" id="lvl-1-btn">1. આસાન</button>
+        <button class="lvl-btn" data-level="2" id="lvl-2-btn">2. મધ્યમ</button>
+        <button class="lvl-btn" data-level="3" id="lvl-3-btn">3. કઠિન</button>
+      </div>
+
+      <div class="stats-group">
+        <div class="stat-pill score-pill" id="score-display">⭐ 0</div>
+        <div class="stat-pill" id="progress-display">📖 1 / 274</div>
+        <button class="icon-btn" id="clear-hands-btn" title="હાથ ખાલી કરો (Reset Hands)">🔄</button>
+        <button class="icon-btn" id="sound-btn" title="અવાજ ચાલુ/બંધ">🔊</button>
+        <button class="icon-btn" id="skip-btn" title="નવો શબ્દ (Next Word)">⏭️</button>
+        <button class="icon-btn" id="fs-btn" title="Full Screen">⛶</button>
+      </div>
+    </div>
+
+    <!-- Target Shabd Card -->
+    <div class="target-banner" id="target-banner">
+      <div class="target-word-wrap">
+        <span class="target-label">શબ્દ બનાવો:</span>
+        <span id="target-emoji">🪷</span>
+        <span id="target-word-text">કમળ</span>
+        <button class="speak-btn" id="speak-target-btn" title="શબ્દ સાંભળો">🔈</button>
+      </div>
+      <div id="target-slots"></div>
+    </div>
+
+    <!-- UPAR Akshar Tray in Premium Gradient Frame -->
+    <section class="tray-gradient-frame" aria-label="Gujarati Akshar Tray">
+      <div class="tray-inner" id="akshar-tray"></div>
+    </section>
+  </header>
+
+  <!-- Live Coaching Hint Toast -->
+  <div id="hint-pill">✋ બંને હાથ કેમેરા સામે લાવો અને ઉપરથી અક્ષર પકડો!</div>
+
+  <!-- Word Complete Celebration Overlay -->
+  <div id="celebration-overlay">
+    <div class="celebration-card">
+      <div id="celeb-emoji">🎉</div>
+      <div id="celeb-word">કમળ</div>
+      <div id="celeb-sub">ખૂબ સરસ! શાબાશ!</div>
+    </div>
+  </div>
+
+  <!-- Welcome Overlay with BADA START BUTTON -->
+  <section id="start-screen">
+    <div class="hero-card">
+      <div class="hero-inner">
+        <div class="hero-akshar-preview">
+          <span class="demo-chip">ગુ</span>
+          <span class="demo-plus">+</span>
+          <span class="demo-chip">જ</span>
+          <span class="demo-plus">+</span>
+          <span class="demo-chip">રા</span>
+          <span class="demo-plus">+</span>
+          <span class="demo-chip">ત</span>
+        </div>
+        <h1 class="hero-title">Air Gujarati Jodo</h1>
+        <p class="hero-gu-sub">એર ગુજરાતી અક્ષર જોડો • ૨૭૦+ શબ્દો</p>
+
+        <div class="steps-grid">
+          <div class="step-box">
+            <div class="step-icon">☝️</div>
+            <div class="step-txt">૧ હાથથી પહેલો અક્ષર હવામાં પકડો</div>
+          </div>
+          <div class="step-box">
+            <div class="step-icon">✌️</div>
+            <div class="step-txt">બીજા હાથથી બીજો અક્ષર પકડો</div>
+          </div>
+          <div class="step-box">
+            <div class="step-icon">🙌</div>
+            <div class="step-txt">બંને હાથ મિલાવી શબ્દ બનાવો!</div>
+          </div>
+        </div>
+
+        <button id="start-btn" type="button">
+          <span>🚀 રમત શરૂ કરો • START</span>
+        </button>
+        <p id="status-msg">ફ્રન્ટ કેમેરા ચાલુ કરવા બટન દબાવો (બંને હાથ દેખાય તેમ રાખો)</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Watermark -->
+  <div id="watermark">✨ Created by Ujju Sir</div>
+
+  <script>
+    /* =========================================================================
+       1. GUJARATI AKSHAR SEGMENTER (Handles Matras, Anusvara & Jodakshars 100%)
+       ========================================================================= */
+    function splitGujaratiAkshars(word) {
+      const chars = Array.from(word.trim());
+      const akshars = [];
+      const isConsonant = (c) => {
+        const code = c.charCodeAt(0);
+        return (code >= 0x0A95 && code <= 0x0AB9) || code === 0x0AF9;
+      };
+      const isDependentSign = (c) => {
+        const code = c.charCodeAt(0);
+        return (
+          (code >= 0x0A81 && code <= 0x0A83) ||
+          code === 0x0ABC ||
+          (code >= 0x0ABE && code <= 0x0ACC) ||
+          code === 0x0ACD ||
+          (code >= 0x0AE2 && code <= 0x0AE3)
+        );
+      };
+
+      let i = 0;
+      while (i < chars.length) {
+        const ch = chars[i];
+        if (ch === ' ' || ch === '-') {
+          i++;
+          continue;
+        }
+        let cluster = ch;
+        i++;
+        while (i < chars.length) {
+          const next = chars[i];
+          if (next === '\u0ACD') {
+            // Virama / Halant -> join following consonant into Jodakshar
+            cluster += next;
+            i++;
+            if (i < chars.length && (chars[i] === '\u200D' || chars[i] === '\u200C')) {
+              cluster += chars[i];
+              i++;
+            }
+            if (i < chars.length && isConsonant(chars[i])) {
+              cluster += chars[i];
+              i++;
+            }
+          } else if (isDependentSign(next)) {
+            cluster += next;
+            i++;
+          } else {
+            break;
+          }
+        }
+        akshars.push(cluster);
+      }
+      return akshars;
+    }
+
+    // Transliterate Gujarati Unicode -> Devanagari so Hindi TTS pronounces Gujarati words accurately if gu-IN voice is absent
+    function gujaratiToDevanagari(text) {
+      let out = '';
+      for (const ch of text) {
+        const code = ch.charCodeAt(0);
+        if (code === 0x0AB3) {
+          out += 'ल'; // ળ -> ल for natural Hindi TTS fallback
+        } else if (code >= 0x0A81 && code <= 0x0AEF) {
+          out += String.fromCharCode(code - 0x0180);
+        } else {
+          out += ch;
+        }
+      }
+      return out;
+    }
+
+    /* =========================================================================
+       2. 270+ AUTHENTIC GUJARATI WORDS BANK (ALL SWAR, VYANJAN & JODAKSHARS)
+          Level 1 (ASAN): 2–3 Akshars
+          Level 2 (MEDIUM): 4 Akshars
+          Level 3 (HARD): 5+ Akshars (Rich in Jodakshars)
+       ========================================================================= */
+    const RAW_WORD_BANK = {
+      1: [
+        // 2-Akshar Words (40)
+        ['ઘર', '🏠'], ['ફળ', '🍎'], ['જળ', '💧'], ['વન', '🌳'], ['રથ', '🛞'], ['નળ', '🚰'],
+        ['પગ', '🦶'], ['બસ', '🚌'], ['દસ', '🔟'], ['મન', '💛'], ['ધન', '🪙'], ['આગ', '🔥'],
+        ['ઊન', '🧶'], ['ઊંટ', '🐪'], ['એક', '1️⃣'], ['ઝાડ', '🌲'], ['ઢોલ', '🥁'], ['ઠંડી', '❄️'],
+        ['શાળા', '🏫'], ['પાણી', '🥤'], ['હાથી', '🐘'], ['મોર', '🦚'], ['ગાય', '🐄'], ['દૂધ', '🥛'],
+        ['ફૂલ', '🌸'], ['સૂર્ય', '☀️'], ['ચંદ્ર', '🌙'], ['મિત્ર', '🤝'], ['પત્ર', '✉️'], ['જ્ઞાન', '📘'],
+        ['શ્રમ', '💪'], ['ભાષા', '🗣️'], ['પક્ષી', '🐦'], ['ઋષિ', '🧘'], ['યજ્ઞ', '🔥'], ['વૃક્ષ', '🌳'],
+        ['ઘોડો', '🐎'], ['છત્રી', '☂️'], ['ઢાલ', '🛡️'], ['ઈંડું', '🥚'],
+        // 3-Akshar Words (58)
+        ['કમળ', '🪷'], ['બતક', '🦆'], ['મગર', '🐊'], ['હરણ', '🦌'], ['ભજન', '🎵'], ['નગર', '🏙️'],
+        ['પવન', '🍃'], ['ગગન', '🌤️'], ['સમય', '⏰'], ['કલમ', '✒️'], ['ચમચી', '🥄'], ['બકરી', '🐐'],
+        ['માછલી', '🐟'], ['પતંગ', '🪁'], ['વાદળ', '☁️'], ['જંગલ', '🌴'], ['મંદિર', '🛕'], ['પુસ્તક', '📚'],
+        ['શિક્ષક', '👨‍🏫'], ['વિજ્ઞાન', '🔬'], ['અક્ષર', '🔤'], ['આકાશ', '🌌'], ['ઇનામ', '🏆'], ['ઈશ્વર', '🙏'],
+        ['ઉંદર', '🐭'], ['ઔષધ', '🌿'], ['ઓરડો', '🚪'], ['ઝરણું', '🏞️'], ['ઠળિયો', '🥭'], ['ઢીંગલી', '🪆'],
+        ['ગણિત', '🧮'], ['કિરણ', '✨'], ['સવાર', '🌅'], ['દિવસ', '☀️'], ['ભારત', '🇮🇳'], ['ગુલાબ', '🌹'],
+        ['દાડમ', '🍎'], ['નારંગી', '🍊'], ['ટમેટું', '🍅'], ['બટાકા', '🥔'], ['ગાજર', '🥕'], ['કાકડી', '🥒'],
+        ['વાંદરો', '🐒'], ['સસલું', '🐇'], ['કાચબો', '🐢'], ['પોપટ', '🦜'], ['ચકલી', '🐦'], ['કોયલ', '🎶'],
+        ['આશ્રમ', '🏡'], ['ત્રિકોણ', '🔺'], ['ક્ષત્રિય', '🛡️'], ['ઐક્યતા', '🤲'], ['ઘંટડી', '🔔'], ['છોકરો', '👦'],
+        ['ઇચ્છાઓ', '🌠'], ['એકતા', '🤝'], ['ઔદાર્ય', '💝'], ['શ્રાવણ', '🌧️']
+      ],
+      2: [
+        // 4-Akshar Words (86)
+        ['અજગર', '🐍'], ['કસરત', '🤸'], ['પરિવાર', '👨‍👩‍👧‍👦'], ['ગુજરાત', '🦁'], ['અનાનસ', '🍍'], ['ઇમારત', '🏢'],
+        ['ઇતિહાસ', '📜'], ['ઈદગાહ', '🕌'], ['ઉપવન', '🌷'], ['ઉપયોગી', '🛠️'], ['ઊર્જાવાન', '⚡'], ['ઋતુચક્ર', '🌦️'],
+        ['ઋષિમુનિ', '🧘'], ['એકવીસ', '🔢'], ['ઐરાવત', '🐘'], ['ઓળખાણ', '🪪'], ['ઔષધિઓ', '🌿'], ['કબૂતર', '🕊️'],
+        ['નિશાળિયો', '🎒'], ['પાઠશાળા', '🏫'], ['રસોડામાં', '🍲'], ['ફૂલદાની', '🏺'], ['દીવાસળી', '🕯️'], ['સીતાફળ', '🍈'],
+        ['જામફળ', '🍐'], ['તરબૂચ', '🍉'], ['કોથમીર', '🌿'], ['શીતળતા', '❄️'], ['પતંગિયું', '🦋'], ['ખિસકોલી', '🐿️'],
+        ['મધમાખી', '🐝'], ['કરોળિયો', '🕷️'], ['વરસાદ', '🌧️'], ['વાવાઝોડું', '🌪️'], ['ઝળહળ', '✨'], ['ઠાકોરજી', '🙏'],
+        ['ઢોલકિયો', '🥁'], ['ચિત્રકાર', '🎨'], ['શિલ્પકાર', '🗿'], ['પત્રકાર', '📰'], ['કલાકાર', '🎭'], ['સમાચાર', '📺'],
+        ['વર્તમાન', '📅'], ['સૂર્યમુખી', '🌻'], ['ચંદ્રલોક', '🌕'], ['મહાદેવ', '🔱'], ['રામાયણ', '📖'], ['ભગવાન', '🙌'],
+        ['દેવાલય', '🛕'], ['ગ્રંથાલય', '📚'], ['રમકડાં', '🧸'], ['સાયકલ', '🚲'], ['રેલગાડી', '🚆'], ['આગગાડી', '🚂'],
+        ['મહેમાન', '🤗'], ['યજમાન', '🏠'], ['પરીક્ષક', '📝'], ['નિરીક્ષણ', '🔍'], ['પ્રતિદિન', '📆'], ['પરિશ્રમ', '💪'],
+        ['આજ્ઞાકારી', '🌟'], ['સદાચાર', '🌼'], ['શિષ્ટાચાર', '🙏'], ['સહકાર', '🤝'], ['ઉપકાર', '💖'], ['નમસ્કાર', '🙏'],
+        ['સુસ્વાગત', '💐'], ['ધન્યવાદ', '✨'], ['હોશિયાર', '🧠'], ['સમજણ', '💡'], ['જાળવણી', '🌱'], ['શિખામણ', '📘'],
+        ['ચેતવણી', '⚠️'], ['ગોઠવણી', '🧩'], ['ઉજવણી', '🎊'], ['તંદુરસ્ત', '🥗'], ['લોકગીત', '🎶'], ['રાષ્ટ્રગીત', '🇮🇳'],
+        ['રાષ્ટ્રધ્વજ', '🚩'], ['ઝડપથી', '⚡'], ['ઘડિયાળ', '⌚'], ['છાપાખાનું', '🖨️'], ['ઈમાનથી', '💎'], ['એકદમ', '✨'],
+        ['ઐશ્વર્યથી', '👑'], ['ઢાંકણિયાં', '🍲']
+      ],
+      3: [
+        // 5+ Akshar Words with Jodakshars (90)
+        ['અમદાવાદ', '🏙️'], ['ગાંધીનગર', '🏛️'], ['ભાવનગર', '🌊'], ['જામનગર', '🏰'], ['સુરેન્દ્રનગર', '🚆'], ['હિંમતનગર', '🌟'],
+        ['સફરજન', '🍎'], ['મહાભારત', '🏹'], ['પર્યાવરણ', '🌍'], ['વૃક્ષારોપણ', '🌱'], ['સૂર્યપ્રકાશ', '☀️'], ['પ્રામાણિકતા', '⚖️'],
+        ['જવાબદારી', '🛡️'], ['ઈમાનદારી', '💎'], ['સમજદારી', '🧠'], ['દુકાનદાર', '🏪'], ['ખબરદારી', '👀'], ['અભિનંદન', '🎉'],
+        ['આત્મવિશ્વાસ', '🦁'], ['સ્વાતંત્ર્યદિન', '🇮🇳'], ['પ્રજાસત્તાક', '🏛️'], ['વિદ્યામંદિર', '🏫'], ['જ્ઞાનમંદિર', '📚'], ['બાળમંદિર', '🧒'],
+        ['વાંચનાલય', '📖'], ['ઔષધાલય', '🏥'], ['ચિકિત્સાલય', '🩺'], ['સંગ્રહાલય', '🏛️'], ['પ્રયોગશાળા', '🧪'], ['વ્યાયામશાળા', '🏋️'],
+        ['પાકશાસ્ત્રજ્ઞ', '👨‍🍳'], ['વૈજ્ઞાનિકતા', '🔬'], ['ઐતિહાસિક', '🏰'], ['ભૌગોલિકતા', '🗺️'], ['સાંસ્કૃતિકતા', '🎭'], ['આધ્યાત્મિકતા', '🪔'],
+        ['પ્રાથમિકતા', '🥇'], ['ઉત્સાહપૂર્વક', '🥳'], ['શાંતિપૂર્વક', '🕊️'], ['શ્રદ્ધાપૂર્વક', '🙏'], ['ધૈર્યપૂર્વક', '⏳'], ['આનંદપૂર્વક', '😊'],
+        ['કાળજીપૂર્વક', '💝'], ['ઊંડાણપૂર્વક', '🌊'], ['સફળતાથી', '🏆'], ['સરળતાથી', '✨'], ['પવિત્રતાથી', '🪷'], ['એકાગ્રતાથી', '🎯'],
+        ['નમ્રતાપૂર્વક', '🙏'], ['સ્વચ્છતાગૃહ', '🧼'], ['આરોગ્યકેન્દ્ર', '🏥'], ['શિક્ષણસંસ્થા', '🎓'], ['પરીક્ષાખંડ', '✍️'], ['વિદ્યાભવન', '🏫'],
+        ['મનોરંજન', '🎪'], ['જીવનશૈલી', '🌿'], ['દિનચર્યામાં', '⏰'], ['ઋષિકુમાર', '🧘'], ['રાજકુમારી', '👑'], ['નગરપાલિકા', '🏢'],
+        ['મહાનગર', '🌆'], ['બળદગાડું', '🐂'], ['ઊંટગાડીમાં', '🐪'], ['વિમાનમથક', '✈️'], ['રેલવેસ્ટેશન', '🚉'], ['મેઘધનુષ્ય', '🌈'],
+        ['નક્ષત્રમંડળ', '✨'], ['તારામંડળ', '🌌'], ['સૌરમંડળ', '🪐'], ['વાતાવરણ', '🌤️'], ['વનસ્પતિઓ', '🌿'], ['પ્રાણીસંગ્રહ', '🦒'],
+        ['પર્વતમાળા', '⛰️'], ['સમુદ્રકિનારો', '🏖️'], ['નદીકિનારે', '🏞️'], ['ત્રિકોણાકાર', '🔺'], ['વર્તુળાકાર', '⭕'], ['લંબચોરસ', '▭'],
+        ['સંતોષકારક', '🌟'], ['આશીર્વાદથી', '🙌'], ['કલ્યાણકારી', '🌼'], ['પ્રભાવશાળી', '💫'], ['બુદ્ધિશાળીઓ', '💡'], ['સૌભાગ્યશાળી', '🍀'],
+        ['કર્તવ્યનિષ્ઠા', '🎖️'], ['ઢોલનગારાં', '🥁'], ['ઠરાવપત્રક', '📋'], ['ઝળહળતું', '🌟'], ['ઔદ્યોગિકરણ', '🏭'], ['વિશ્રામગૃહમાં', '🏡']
+      ]
+    };
+
+    // Core Gujarati Akshar Pool for Distractors & Mastery Coverage
+    const ALL_GUJARATI_AKSHARS = [
+      'અ','આ','ઇ','ઈ','ઉ','ઊ','ઋ','એ','ઐ','ઓ','ઔ',
+      'ક','ખ','ગ','ઘ','ચ','છ','જ','ઝ','ટ','ઠ','ડ','ઢ','ણ',
+      'ત','થ','દ','ધ','ન','પ','ફ','બ','ભ','મ',
+      'ય','ર','લ','વ','શ','ષ','સ','હ','ળ','ક્ષ','જ્ઞ','ત્ર','શ્ર',
+      'કા','કિ','કી','કુ','કે','કો','ગા','ગુ','ઘા','ચા','છો','જા','જી','ઝા',
+      'ટા','ઠં','ડા','ઢો','ણા','ણી','તા','તિ','તી','તુ','તે','તો',
+      'દા','દિ','દી','દુ','દે','ધો','ના','નિ','ની','નુ','ને',
+      'પા','પિ','પી','પુ','પૂ','પે','પો','ફૂ','બા','બિ','બી','બુ',
+      'ભા','ભિ','ભૂ','મા','મિ','મી','મુ','મે','મો','યા','યો',
+      'રા','રિ','રી','રુ','રે','રો','લા','લિ','લી','લો',
+      'વા','વિ','વી','વુ','વે','શા','શિ','શી','ષા','સા','સિ','સી','સુ','સૂ','સે','સો',
+      'હા','હિ','હી','ળિ','ળા','ળી','પ્ર','સ્વ','ર્ય','ર્વ','ન્દ્ર','ક્ષા','જ્ઞા'
+    ];
+
+    // Parse & Validate Word Bank by Level
+    const WORD_BANK = { 1: [], 2: [], 3: [] };
+    let totalWordsCount = 0;
+    for (const lvl of [1, 2, 3]) {
+      for (const [word, emoji] of RAW_WORD_BANK[lvl]) {
+        const akshars = splitGujaratiAkshars(word);
+        WORD_BANK[lvl].push({ word, emoji, akshars, level: lvl });
+        totalWordsCount++;
+      }
+    }
+
+    /* =========================================================================
+       3. AUDIO & GUJARATI / HINDI VOICE ENGINE
+       ========================================================================= */
+    let soundEnabled = true;
+    let audioCtx = null;
+    let availableVoices = [];
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      if ('speechSynthesis' in window) {
+        availableVoices = window.speechSynthesis.getVoices();
+        // Warm up TTS silently on user tap for iOS/Android
+        const warm = new SpeechSynthesisUtterance('');
+        warm.volume = 0;
+        window.speechSynthesis.speak(warm);
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        availableVoices = window.speechSynthesis.getVoices();
+      };
+    }
+
+    function playTone(freqs, type = 'sine', duration = 0.14, gainVal = 0.16) {
+      if (!soundEnabled || !audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      freqs.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f, now + idx * 0.055);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.055);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + idx * 0.055 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.055 + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.055);
+        osc.stop(now + idx * 0.055 + duration + 0.02);
+      });
+    }
+
+    function sfxPick() { playTone([523.25, 783.99], 'triangle', 0.14, 0.18); }
+    function sfxPartialJoin() { playTone([587.33, 739.99, 880], 'triangle', 0.18, 0.2); }
+    function sfxWin() { playTone([523.25, 659.25, 783.99, 1046.5], 'triangle', 0.28, 0.22); }
+    function sfxWrong() { playTone([210, 165], 'sawtooth', 0.22, 0.15); }
+    function sfxLevelUp() { playTone([440, 554.37, 659.25, 880, 1108.73], 'triangle', 0.3, 0.22); }
+
+    function speakGujaratiOrHindi(guText, praise = false) {
+      if (!soundEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        if (!availableVoices.length) {
+          availableVoices = window.speechSynthesis.getVoices();
+        }
+        const guVoice = availableVoices.find((v) => /^gu(-|_|$)/i.test(v.lang));
+        const hiVoice = availableVoices.find((v) => /^hi(-|_|$)/i.test(v.lang));
+        const inVoice = availableVoices.find((v) => /-IN$/i.test(v.lang));
+
+        const utter = new SpeechSynthesisUtterance();
+        utter.rate = 0.92;
+        utter.pitch = 1.06;
+
+        if (guVoice) {
+          const praisesGu = ['શાબાશ!', 'ખૂબ સરસ!', 'અદ્ભુત!', 'વાહ બેટા!'];
+          const tag = praise ? ' ' + praisesGu[Math.floor(Math.random() * praisesGu.length)] : '';
+          utter.voice = guVoice;
+          utter.lang = guVoice.lang;
+          utter.text = guText + tag;
+        } else {
+          const praisesHi = ['शाबाश!', 'बहुत बढ़िया!', 'वाह, कमाल कर दिया!'];
+          const devText = gujaratiToDevanagari(guText);
+          const tag = praise ? '! ' + praisesHi[Math.floor(Math.random() * praisesHi.length)] : '';
+          if (hiVoice) {
+            utter.voice = hiVoice;
+            utter.lang = hiVoice.lang;
+          } else if (inVoice) {
+            utter.voice = inVoice;
+            utter.lang = inVoice.lang;
+          } else {
+            utter.lang = 'hi-IN';
+          }
+          utter.text = devText + tag;
+        }
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }
+
+    /* =========================================================================
+       4. GAME STATE & ADAPTIVE AKSHAR PRACTICE SCHEDULER
+       ========================================================================= */
+    const state = {
+      level: 1,
+      score: 0,
+      streak: 0,
+      completedTotal: 0,
+      completedInLevel: { 1: 0, 2: 0, 3: 0 },
+      usedWords: new Set(),
+      aksharPracticeCount: {},
+      currentWord: null,
+      builtCount: 0,       // How many akshars of currentWord have been fused so far
+      trayTiles: [],       // { id, text, pickedBy, consumed, el, rect, ringEl, ringLen }
+      celebrating: false,
+      mergeCooldownUntil: 0
+    };
+
+    function recordPractice(akshars) {
+      for (const ak of akshars) {
+        const base = ak[0];
+        state.aksharPracticeCount[base] = (state.aksharPracticeCount[base] || 0) + 1;
+        state.aksharPracticeCount[ak] = (state.aksharPracticeCount[ak] || 0) + 1;
+      }
+    }
+
+    function pickNextWordForLevel(lvl) {
+      const pool = WORD_BANK[lvl];
+      let candidates = pool.filter((item) => !state.usedWords.has(item.word));
+      if (candidates.length === 0) {
+        // Reset level history once all words in this level have been played
+        pool.forEach((item) => state.usedWords.delete(item.word));
+        candidates = pool.slice();
+      }
+
+      // Prioritize words containing least-practiced Gujarati akshars (with slight randomness)
+      // In Level 1, start first 4 words with 2-akshar words so beginners immediately feel the magic
+      if (lvl === 1 && state.completedInLevel[1] < 4) {
+        const twoAkshar = candidates.filter((c) => c.akshars.length === 2);
+        if (twoAkshar.length) candidates = twoAkshar;
+      }
+
+      let best = candidates[0];
+      let bestScore = Infinity;
+      const sample = candidates.slice().sort(() => Math.random() - 0.5).slice(0, 18);
+      for (const item of sample) {
+        let rarityScore = 0;
+        for (const ak of item.akshars) {
+          rarityScore += (state.aksharPracticeCount[ak[0]] || 0) * 2 + (state.aksharPracticeCount[ak] || 0);
+        }
+        rarityScore = rarityScore / item.akshars.length + Math.random() * 1.4;
+        if (rarityScore < bestScore) {
+          bestScore = rarityScore;
+          best = item;
+        }
+      }
+      state.usedWords.add(best.word);
+      return best;
+    }
+
+    function pickDistractorAkshars(targetAkshars, count) {
+      const targetSet = new Set(targetAkshars);
+      // Prefer least-practiced akshars as distractors so kids visually encounter all Gujarati letters
+      const sorted = ALL_GUJARATI_AKSHARS
+        .filter((a) => !targetSet.has(a))
+        .sort((a, b) => (state.aksharPracticeCount[a] || 0) - (state.aksharPracticeCount[b] || 0) + (Math.random() - 0.5) * 2);
+      const chosen = [];
+      for (const cand of sorted) {
+        if (chosen.length >= count) break;
+        chosen.push(cand);
+      }
+      return chosen;
+    }
+
+    /* =========================================================================
+       5. DOM ELEMENTS & TRAY RENDERING
+       ========================================================================= */
+    const videoEl = document.getElementById('webcam');
+    const canvasEl = document.getElementById('hand-canvas');
+    const ctx = canvasEl.getContext('2d');
+    const trayEl = document.getElementById('akshar-tray');
+    const targetWordEl = document.getElementById('target-word-text');
+    const targetEmojiEl = document.getElementById('target-emoji');
+    const targetSlotsEl = document.getElementById('target-slots');
+    const targetBannerEl = document.getElementById('target-banner');
+    const scoreDisplayEl = document.getElementById('score-display');
+    const progressDisplayEl = document.getElementById('progress-display');
+    const hintPillEl = document.getElementById('hint-pill');
+    const celebOverlayEl = document.getElementById('celebration-overlay');
+    const celebWordEl = document.getElementById('celeb-word');
+    const celebEmojiEl = document.getElementById('celeb-emoji');
+    const celebSubEl = document.getElementById('celeb-sub');
+
+    function setHint(msg, isError = false) {
+      hintPillEl.textContent = msg;
+      hintPillEl.classList.toggle('error-toast', isError);
+    }
+
+    function updateHUD() {
+      scoreDisplayEl.textContent = `⭐ ${state.score}`;
+      progressDisplayEl.textContent = `📖 ${Math.min(state.completedTotal + 1, totalWordsCount)} / ${totalWordsCount}`;
+      document.querySelectorAll('.lvl-btn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.level) === state.level);
+      });
+    }
+
+    function renderTargetSlots() {
+      targetSlotsEl.innerHTML = '';
+      if (!state.currentWord) return;
+      const akshars = state.currentWord.akshars;
+      akshars.forEach((ak, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'slot-chip';
+        chip.textContent = ak;
+        if (idx < state.builtCount) {
+          chip.classList.add('done');
+        } else if (
+          (state.builtCount === 0 && (idx === 0 || idx === 1)) ||
+          (state.builtCount >= 2 && idx === state.builtCount)
+        ) {
+          chip.classList.add('next-needed');
+        }
+        targetSlotsEl.appendChild(chip);
+      });
+    }
+
+    function refreshTileRects() {
+      for (const tile of state.trayTiles) {
+        if (tile.el) {
+          tile.rect = tile.el.getBoundingClientRect();
+        }
+      }
+    }
+
+    function clearHandsState() {
+      for (const slot of handSlots) {
+        slot.heldTile = null;
+        slot.hoverTileId = null;
+        slot.hoverProgress = 0;
+      }
+      state.builtCount = 0;
+      for (const t of state.trayTiles) {
+        t.pickedBy = null;
+        t.consumed = false;
+        t.el.classList.remove('picked', 'consumed', 'hovered-a', 'hovered-b');
+        setTileRingProgress(t, 0, '#fbbf24');
+      }
+      renderTargetSlots();
+      setHint('✋ એક હાથથી પહેલો અક્ષર અને બીજા હાથથી બીજો અક્ષર પકડો!');
+    }
+
+    function setTileRingProgress(tile, progress, color) {
+      if (!tile || !tile.ringEl) return;
+      if (progress <= 0.02) {
+        tile.ringEl.style.opacity = '0';
+        return;
+      }
+      tile.ringEl.style.opacity = '1';
+      tile.ringEl.style.stroke = color;
+      const offset = tile.ringLen * (1 - Math.min(1, progress));
+      tile.ringEl.style.strokeDasharray = `${tile.ringLen}`;
+      tile.ringEl.style.strokeDashoffset = `${offset}`;
+    }
+
+    function loadNewWord() {
+      state.celebrating = false;
+      celebOverlayEl.classList.remove('show');
+      state.builtCount = 0;
+
+      for (const slot of handSlots) {
+        slot.heldTile = null;
+        slot.hoverTileId = null;
+        slot.hoverProgress = 0;
+      }
+
+      const wordObj = pickNextWordForLevel(state.level);
+      state.currentWord = wordObj;
+
+      targetWordEl.textContent = wordObj.word;
+      targetEmojiEl.textContent = wordObj.emoji;
+      updateHUD();
+      renderTargetSlots();
+
+      // Build tray: all target akshars + 2 or 3 extra Gujarati distractors
+      const extraCount = wordObj.akshars.length <= 3 ? 3 : 2;
+      const distractors = pickDistractorAkshars(wordObj.akshars, extraCount);
+      const combined = [
+        ...wordObj.akshars.map((ak, i) => ({ text: ak, id: `t-${i}` })),
+        ...distractors.map((ak, i) => ({ text: ak, id: `d-${i}` }))
+      ];
+
+      // Shuffle tiles
+      for (let i = combined.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [combined[i], combined[j]] = [combined[j], combined[i]];
+      }
+
+      trayEl.innerHTML = '';
+      state.trayTiles = combined.map((item) => {
+        const el = document.createElement('div');
+        el.className = 'akshar-tile';
+        el.dataset.tileId = item.id;
+
+        const glyph = document.createElement('span');
+        glyph.className = 'akshar-glyph';
+        glyph.textContent = item.text;
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('class', 'ring-svg');
+        const rect = document.createElementNS(svgNS, 'rect');
+        rect.setAttribute('class', 'ring-rect');
+        rect.setAttribute('x', '3');
+        rect.setAttribute('y', '3');
+        rect.setAttribute('rx', '20');
+        rect.setAttribute('ry', '20');
+        svg.appendChild(rect);
+
+        el.appendChild(glyph);
+        el.appendChild(svg);
+        trayEl.appendChild(el);
+
+        const tileObj = {
+          id: item.id,
+          text: item.text,
+          pickedBy: null,
+          consumed: false,
+          el,
+          rect: null,
+          ringEl: rect,
+          ringLen: 320
+        };
+
+        return tileObj;
+      });
+
+      requestAnimationFrame(() => {
+        for (const t of state.trayTiles) {
+          const b = t.el.getBoundingClientRect();
+          t.rect = b;
+          const w = Math.max(20, b.width + 6);
+          const h = Math.max(20, b.height + 6);
+          t.ringEl.setAttribute('width', String(w));
+          t.ringEl.setAttribute('height', String(h));
+          t.ringLen = 2 * (w + h);
+        }
+      });
+
+      setHint(`🎯 "${wordObj.word}" બનાવવા બંને હાથથી અક્ષર પકડી મિલાવો!`);
+      setTimeout(() => speakGujaratiOrHindi(wordObj.word, false), 220);
+    }
+
+    /* =========================================================================
+       6. TWO-HAND TRACKING, ANTI-JITTER LOCK & FUSION PHYSICS
+       ========================================================================= */
+    const HAND_CONNECTIONS = [
+      [0,1],[1,2],[2,3],[3,4],         // Thumb
+      [0,5],[5,6],[6,7],[7,8],         // Index
+      [5,9],[9,10],[10,11],[11,12],    // Middle
+      [9,13],[13,14],[14,15],[15,16],  // Ring
+      [13,17],[17,18],[18,19],[19,20], // Pinky
+      [0,17]                           // Palm base
+    ];
+    const FINGERTIP_INDICES = [4, 8, 12, 16, 20];
+
+    // Two persistent hand slots so brief camera dropouts or jitter NEVER drop a held akshar
+    const handSlots = [
+      {
+        index: 0,
+        color: '#fbbf24',
+        glow: 'rgba(251, 191, 36, 0.78)',
+        hoverClass: 'hovered-a',
+        active: false,
+        lastSeen: 0,
+        x: 0,
+        y: 0,
+        holdX: 0,
+        holdY: 0,
+        landmarksScreen: null,
+        hoverTileId: null,
+        hoverProgress: 0,
+        heldTile: null // { text, sourceTileId, isFusedCrystal }
+      },
+      {
+        index: 1,
+        color: '#2dd4bf',
+        glow: 'rgba(45, 212, 191, 0.78)',
+        hoverClass: 'hovered-b',
+        active: false,
+        lastSeen: 0,
+        x: 0,
+        y: 0,
+        holdX: 0,
+        holdY: 0,
+        landmarksScreen: null,
+        hoverTileId: null,
+        hoverProgress: 0,
+        heldTile: null
+      }
+    ];
+
+    const sparks = [];
+    function spawnSparks(x, y, color1 = '#fde047', color2 = '#2dd4bf', count = 26) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+        const speed = 2.2 + Math.random() * 6.5;
+        sparks.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.2,
+          r: 3 + Math.random() * 4.5,
+          alpha: 1,
+          color: i % 2 === 0 ? color1 : color2
+        });
+      }
+    }
+
+    // Exact mapping from MediaPipe normalized landmark -> mirrored object-fit: cover screen coordinates
+    function mapLandmarkToScreen(lm) {
+      const sw = window.innerWidth;
+      const sh = window.innerHeight;
+      const vw = videoEl.videoWidth || sw;
+      const vh = videoEl.videoHeight || sh;
+      const scale = Math.max(sw / vw, sh / vh);
+      const renderedW = vw * scale;
+      const renderedH = vh * scale;
+      const offsetX = (sw - renderedW) * 0.5;
+      const offsetY = (sh - renderedH) * 0.5;
+      return {
+        x: offsetX + (1 - lm.x) * renderedW,
+        y: offsetY + lm.y * renderedH
+      };
+    }
+
+    function updateHandSlotsFromDetections(multiLandmarks, now) {
+      const detected = (multiLandmarks || []).slice(0, 2).map((lms) => {
+        const pts = lms.map(mapLandmarkToScreen);
+        const indexTip = pts[8];
+        const thumbTip = pts[4];
+        const holdPt = {
+          x: indexTip.x * 0.68 + thumbTip.x * 0.32,
+          y: indexTip.y * 0.68 + thumbTip.y * 0.32
+        };
+        return { pts, x: indexTip.x, y: indexTip.y, holdX: holdPt.x, holdY: holdPt.y };
+      });
+
+      if (detected.length === 0) {
+        for (const slot of handSlots) {
+          if (now - slot.lastSeen > 480) {
+            slot.active = false;
+            slot.landmarksScreen = null;
+          }
+        }
+        return;
+      }
+
+      // Match detected hands to persistent slots [0, 1] by nearest distance to prevent slot flipping
+      const assignedSlot = new Set();
+      const assignedDet = new Set();
+
+      const pairs = [];
+      detected.forEach((d, di) => {
+        handSlots.forEach((s, si) => {
+          const recentlyActive = now - s.lastSeen < 1500;
+          const dist = recentlyActive ? Math.hypot(d.x - s.x, d.y - s.y) : (si === 0 ? d.x : window.innerWidth - d.x);
+          pairs.push({ di, si, dist });
+        });
+      });
+      pairs.sort((a, b) => a.dist - b.dist);
+
+      for (const p of pairs) {
+        if (assignedDet.has(p.di) || assignedSlot.has(p.si)) continue;
+        assignedDet.add(p.di);
+        assignedSlot.add(p.si);
+
+        const slot = handSlots[p.si];
+        const det = detected[p.di];
+        const jump = Math.hypot(det.x - slot.x, det.y - slot.y);
+        // Velocity-adaptive EMA filter: super steady while hovering, super responsive while moving
+        const alpha = !slot.active ? 1 : (jump > 55 ? 0.72 : 0.38);
+
+        slot.x = slot.active ? slot.x + (det.x - slot.x) * alpha : det.x;
+        slot.y = slot.active ? slot.y + (det.y - slot.y) * alpha : det.y;
+        slot.holdX = slot.active ? slot.holdX + (det.holdX - slot.holdX) * alpha : det.holdX;
+        slot.holdY = slot.active ? slot.holdY + (det.holdY - slot.holdY) * alpha : det.holdY;
+
+        if (!slot.landmarksScreen || slot.landmarksScreen.length !== 21) {
+          slot.landmarksScreen = det.pts;
+        } else {
+          for (let k = 0; k < 21; k++) {
+            slot.landmarksScreen[k].x += (det.pts[k].x - slot.landmarksScreen[k].x) * 0.55;
+            slot.landmarksScreen[k].y += (det.pts[k].y - slot.landmarksScreen[k].y) * 0.55;
+          }
+        }
+        slot.active = true;
+        slot.lastSeen = now;
+      }
+
+      handSlots.forEach((slot, si) => {
+        if (!assignedSlot.has(si) && now - slot.lastSeen > 480) {
+          slot.active = false;
+          slot.landmarksScreen = null;
+        }
+      });
+    }
+
+    let lastTickTime = performance.now();
+
+    function processAirInteraction(now) {
+      const dt = Math.min(0.08, Math.max(0.005, (now - lastTickTime) / 1000));
+      lastTickTime = now;
+
+      if (state.celebrating || !state.currentWord) return;
+      refreshTileRects();
+
+      // Clear visual hover state before evaluating both hands
+      for (const tile of state.trayTiles) {
+        tile.el.classList.remove('hovered-a', 'hovered-b');
+        let hoveredByAny = false;
+        for (const s of handSlots) {
+          if (s.hoverTileId === tile.id && s.hoverProgress > 0.02) {
+            hoveredByAny = true;
+          }
+        }
+        if (!hoveredByAny) setTileRingProgress(tile, 0, '#fbbf24');
+      }
+
+      const bothHolding = Boolean(handSlots[0].heldTile && handSlots[1].heldTile);
+      const handsCloseForMerge =
+        bothHolding &&
+        Math.hypot(handSlots[0].holdX - handSlots[1].holdX, handSlots[0].holdY - handSlots[1].holdY) < 175;
+
+      // 1. Evaluate Air-Touch Hover & Sticky Lock for each hand
+      for (const slot of handSlots) {
+        if (!slot.active) {
+          slot.hoverProgress = Math.max(0, slot.hoverProgress - dt * 1.4);
+          continue;
+        }
+
+        // Fused partial-word crystal stays permanently locked to this hand until word finishes
+        if (slot.heldTile && slot.heldTile.isFusedCrystal) {
+          slot.hoverTileId = null;
+          slot.hoverProgress = 0;
+          continue;
+        }
+
+        // Don't accidentally swap tray tiles when bringing two held akshars together
+        if (handsCloseForMerge) {
+          slot.hoverProgress = 0;
+          continue;
+        }
+
+        let candidate = null;
+        for (const tile of state.trayTiles) {
+          if (tile.consumed || tile.pickedBy !== null || !tile.rect) continue;
+          // Generous hysteresis padding if already hovering this tile so micro-jitter never breaks dwell!
+          const pad = slot.hoverTileId === tile.id ? 20 : 7;
+          const r = tile.rect;
+          if (
+            slot.x >= r.left - pad &&
+            slot.x <= r.right + pad &&
+            slot.y >= r.top - pad &&
+            slot.y <= r.bottom + pad
+          ) {
+            candidate = tile;
+            break;
+          }
+        }
+
+        if (candidate) {
+          if (slot.hoverTileId !== candidate.id) {
+            slot.hoverTileId = candidate.id;
+            slot.hoverProgress = 0.08;
+          } else {
+            // 0.6s dwell if hand is empty, 0.8s intentional dwell if swapping an already-held single tile
+            const dwellSeconds = slot.heldTile ? 0.82 : 0.58;
+            slot.hoverProgress += dt / dwellSeconds;
+          }
+
+          candidate.el.classList.add(slot.hoverClass);
+          setTileRingProgress(candidate, slot.hoverProgress, slot.color);
+
+          if (slot.hoverProgress >= 1) {
+            // Release previous single unmerged tile back to tray if swapping
+            if (slot.heldTile && !slot.heldTile.isFusedCrystal) {
+              const prev = state.trayTiles.find((t) => t.id === slot.heldTile.sourceTileId);
+              if (prev) {
+                prev.pickedBy = null;
+                prev.el.classList.remove('picked');
+              }
+            }
+
+            // LOCK ("Chipak Jaye") to this hand!
+            candidate.pickedBy = slot.index;
+            candidate.el.classList.add('picked');
+            candidate.el.classList.remove('hovered-a', 'hovered-b');
+            setTileRingProgress(candidate, 0, slot.color);
+
+            slot.heldTile = {
+              text: candidate.text,
+              sourceTileId: candidate.id,
+              isFusedCrystal: false
+            };
+            slot.hoverTileId = null;
+            slot.hoverProgress = 0;
+
+            sfxPick();
+            spawnSparks(slot.holdX, slot.holdY, slot.color, '#ffffff', 16);
+            speakGujaratiOrHindi(candidate.text, false);
+
+            const otherSlot = handSlots[1 - slot.index];
+            if (!otherSlot.heldTile) {
+              setHint(`✨ "${candidate.text}" પકડાઈ ગયો! હવે બીજા હાથથી આગળનો અક્ષર પકડો!`);
+            } else {
+              setHint('🙌 બંને હાથ નજીક લાવી અક્ષર જોડો!');
+            }
+          }
+        } else {
+          // Soft decay instead of harsh zeroing so brief finger jitter doesn't punish kids
+          slot.hoverProgress = Math.max(0, slot.hoverProgress - dt * 2.2);
+          if (slot.hoverProgress === 0) slot.hoverTileId = null;
+        }
+      }
+
+      // 2. Check Two-Hand Fusion when BOTH slots hold an akshar/crystal
+      if (handSlots[0].heldTile && handSlots[1].heldTile && now > state.mergeCooldownUntil) {
+        const dx = handSlots[0].holdX - handSlots[1].holdX;
+        const dy = handSlots[0].holdY - handSlots[1].holdY;
+        const dist = Math.hypot(dx, dy);
+        const mergeDist = Math.min(138, Math.max(96, window.innerWidth * 0.18));
+
+        if (dist <= mergeDist) {
+          evaluateHandsJoin(now);
+        }
+      }
+    }
+
+    function releaseSingleHeldTile(slot) {
+      if (!slot.heldTile || slot.heldTile.isFusedCrystal) return;
+      const trayTile = state.trayTiles.find((t) => t.id === slot.heldTile.sourceTileId);
+      if (trayTile) {
+        trayTile.pickedBy = null;
+        trayTile.el.classList.remove('picked');
+      }
+      slot.heldTile = null;
+    }
+
+    function consumeHeldTile(slot) {
+      if (!slot.heldTile || slot.heldTile.isFusedCrystal) return;
+      const trayTile = state.trayTiles.find((t) => t.id === slot.heldTile.sourceTileId);
+      if (trayTile) {
+        trayTile.consumed = true;
+        trayTile.el.classList.remove('picked');
+        trayTile.el.classList.add('consumed');
+      }
+    }
+
+    function triggerWrongShake(msg) {
+      sfxWrong();
+      state.streak = 0;
+      targetBannerEl.classList.remove('shake-error');
+      void targetBannerEl.offsetWidth;
+      targetBannerEl.classList.add('shake-error');
+      setHint(msg, true);
+    }
+
+    function evaluateHandsJoin(now) {
+      const targetAkshars = state.currentWord.akshars;
+      const midX = (handSlots[0].holdX + handSlots[1].holdX) * 0.5;
+      const midY = (handSlots[0].holdY + handSlots[1].holdY) * 0.5;
+
+      // CASE A: First two akshars joining (builtCount === 0)
+      if (state.builtCount === 0) {
+        const need0 = targetAkshars[0];
+        const need1 = targetAkshars[1];
+        const t0 = handSlots[0].heldTile.text;
+        const t1 = handSlots[1].heldTile.text;
+
+        const isMatch = (t0 === need0 && t1 === need1) || (t0 === need1 && t1 === need0);
+        if (isMatch) {
+          consumeHeldTile(handSlots[0]);
+          consumeHeldTile(handSlots[1]);
+          state.builtCount = 2;
+          renderTargetSlots();
+
+          if (targetAkshars.length === 2) {
+            handSlots[0].heldTile = null;
+            handSlots[1].heldTile = null;
+            completeCurrentWord(midX, midY);
+          } else {
+            // Keep fused partial word crystal in Hand 0 (or whichever hand is on the left)
+            const keeperIdx = handSlots[0].holdX <= handSlots[1].holdX ? 0 : 1;
+            const freeIdx = 1 - keeperIdx;
+            const fusedStr = need0 + need1;
+
+            handSlots[keeperIdx].heldTile = {
+              text: fusedStr,
+              sourceTileId: null,
+              isFusedCrystal: true
+            };
+            handSlots[freeIdx].heldTile = null;
+            state.mergeCooldownUntil = now + 680;
+
+            sfxPartialJoin();
+            spawnSparks(midX, midY, '#fde047', '#2dd4bf', 30);
+            speakGujaratiOrHindi(fusedStr, false);
+            setHint(`🌟 સરસ! "${fusedStr}" બન્યું! હવે ખાલી હાથથી "${targetAkshars[2]}" પકડી જોડો!`);
+          }
+        } else {
+          // Galat par shake: keep valid needed akshar if one hand had it, bounce wrong tile(s) back
+          state.mergeCooldownUntil = now + 850;
+          spawnSparks(midX, midY, '#fb7185', '#e11d48', 18);
+          triggerWrongShake(`❌ ખોટો અક્ષર! પહેલા "${need0}" અને "${need1}" જોડો!`);
+
+          const keep0 = (t0 === need0 || t0 === need1);
+          const keep1 = (t1 === need0 || t1 === need1) && !(keep0 && t1 === t0);
+          if (!keep0) releaseSingleHeldTile(handSlots[0]);
+          if (!keep1) releaseSingleHeldTile(handSlots[1]);
+        }
+        return;
+      }
+
+      // CASE B: Chain fusion for 3, 4, 5+ akshar words (builtCount >= 2)
+      const crystalSlot = handSlots[0].heldTile.isFusedCrystal ? handSlots[0] : handSlots[1];
+      const nextSlot = crystalSlot === handSlots[0] ? handSlots[1] : handSlots[0];
+      const neededAkshar = targetAkshars[state.builtCount];
+
+      if (nextSlot.heldTile.text === neededAkshar) {
+        consumeHeldTile(nextSlot);
+        state.builtCount++;
+        const newFused = targetAkshars.slice(0, state.builtCount).join('');
+        renderTargetSlots();
+
+        if (state.builtCount >= targetAkshars.length) {
+          crystalSlot.heldTile = null;
+          nextSlot.heldTile = null;
+          completeCurrentWord(midX, midY);
+        } else {
+          crystalSlot.heldTile.text = newFused;
+          nextSlot.heldTile = null;
+          state.mergeCooldownUntil = now + 680;
+
+          sfxPartialJoin();
+          spawnSparks(midX, midY, '#fde047', '#2dd4bf', 28);
+          speakGujaratiOrHindi(newFused, false);
+          setHint(`✨ "${newFused}" તૈયાર! હવે "${targetAkshars[state.builtCount]}" પકડી જોડો!`);
+        }
+      } else {
+        state.mergeCooldownUntil = now + 850;
+        spawnSparks(midX, midY, '#fb7185', '#e11d48', 18);
+        releaseSingleHeldTile(nextSlot);
+        triggerWrongShake(`❌ અરે! હવે "${neededAkshar}" જોડવાનો છે!`);
+      }
+    }
+
+    function launchConfetti() {
+      if (typeof window.confetti === 'function') {
+        window.confetti({
+          particleCount: 85,
+          spread: 78,
+          origin: { y: 0.58 },
+          colors: ['#fde047', '#f59e0b', '#10b981', '#2dd4bf', '#fb7185']
+        });
+      }
+    }
+
+    function completeCurrentWord(x, y) {
+      state.celebrating = true;
+      state.streak++;
+      const pts = state.level * 10 + Math.min(20, state.streak * 2);
+      state.score += pts;
+      state.completedTotal++;
+      state.completedInLevel[state.level]++;
+      recordPractice(state.currentWord.akshars);
+      updateHUD();
+
+      sfxWin();
+      spawnSparks(x, y, '#fde047', '#10b981', 46);
+      launchConfetti();
+
+      celebEmojiEl.textContent = state.currentWord.emoji;
+      celebWordEl.textContent = state.currentWord.word;
+
+      // Auto Level-Up progression: ASAN (10 words) -> MEDIUM (10 words) -> HARD
+      let leveledUp = false;
+      if (state.level === 1 && state.completedInLevel[1] === 10) {
+        state.level = 2;
+        leveledUp = true;
+      } else if (state.level === 2 && state.completedInLevel[2] === 10) {
+        state.level = 3;
+        leveledUp = true;
+      }
+
+      if (leveledUp) {
+        const lvlName = state.level === 2 ? 'મધ્યમ (4 અક્ષર)' : 'કઠિન (5+ અક્ષર • જોડાક્ષર)';
+        celebSubEl.textContent = `🏆 લેવલ અપ! હવે ${lvlName}! (+${pts})`;
+        setTimeout(sfxLevelUp, 320);
+      } else {
+        celebSubEl.textContent = `શાબાશ! +${pts} પોઈન્ટ્સ • 🔥 ${state.streak}`;
+      }
+
+      celebOverlayEl.classList.add('show');
+      speakGujaratiOrHindi(state.currentWord.word, true);
+      setHint(`🎉 ખૂબ સરસ! "${state.currentWord.word}" બની ગયો!`);
+
+      setTimeout(() => {
+        loadNewWord();
+      }, 2200);
+    }
+
+    /* =========================================================================
+       7. 60FPS CANVAS RENDERER (5-FINGER DOTS/SKELETON + HELD AKSHARS + BEAM)
+       ========================================================================= */
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasEl.width = Math.floor(window.innerWidth * dpr);
+      canvasEl.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      refreshTileRects();
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function drawRoundedCard(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function renderOverlayFrame(now) {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      processAirInteraction(now);
+
+      // 1. Draw Magnetic Fusion Energy Beam when both hands hold akshars
+      if (handSlots[0].heldTile && handSlots[1].heldTile && !state.celebrating) {
+        const p0 = handSlots[0];
+        const p1 = handSlots[1];
+        const dist = Math.hypot(p0.holdX - p1.holdX, p0.holdY - p1.holdY);
+        const closeness = Math.max(0.18, Math.min(1, 1 - (dist - 100) / 380));
+
+        ctx.save();
+        const grad = ctx.createLinearGradient(p0.holdX, p0.holdY, p1.holdX, p1.holdY);
+        grad.addColorStop(0, '#fbbf24');
+        grad.addColorStop(0.5, '#fef08a');
+        grad.addColorStop(1, '#2dd4bf');
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 3 + closeness * 7;
+        ctx.setLineDash([12, 10]);
+        ctx.lineDashOffset = -(now * 0.06);
+        ctx.shadowColor = '#fde047';
+        ctx.shadowBlur = 18 * closeness;
+        ctx.beginPath();
+        ctx.moveTo(p0.holdX, p0.holdY);
+        ctx.lineTo(p1.holdX, p1.holdY);
+        ctx.stroke();
+
+        // Midpoint target ring
+        const mx = (p0.holdX + p1.holdX) * 0.5;
+        const my = (p0.holdY + p1.holdY) * 0.5;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(mx, my, 12 + Math.sin(now * 0.008) * 3, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(253, 224, 71, ${0.22 + closeness * 0.45})`;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 2. Draw Both Hands: Full 21-Landmark Skeleton & All 5 Fingertip Dots
+      for (const slot of handSlots) {
+        if (slot.active && slot.landmarksScreen) {
+          const pts = slot.landmarksScreen;
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          // Bone connections
+          ctx.strokeStyle = slot.color;
+          ctx.lineWidth = 3.5;
+          ctx.shadowColor = slot.glow;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          for (const [a, b] of HAND_CONNECTIONS) {
+            ctx.moveTo(pts[a].x, pts[a].y);
+            ctx.lineTo(pts[b].x, pts[b].y);
+          }
+          ctx.stroke();
+
+          // All 21 joints + glowing 5 fingertips
+          for (let i = 0; i < pts.length; i++) {
+            const isTip = FINGERTIP_INDICES.includes(i);
+            const isIndexTip = i === 8;
+            const radius = isIndexTip ? 9.5 : (isTip ? 7 : 4.2);
+
+            ctx.beginPath();
+            ctx.arc(pts[i].x, pts[i].y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = isTip ? '#ffffff' : slot.color;
+            ctx.fill();
+
+            if (isTip) {
+              ctx.lineWidth = 2.6;
+              ctx.strokeStyle = slot.color;
+              ctx.stroke();
+            }
+          }
+
+          // Pulsing Air-Touch Halo around Index Fingertip (landmark 8)
+          ctx.beginPath();
+          ctx.arc(slot.x, slot.y, 17 + Math.sin(now * 0.009) * 2.5, 0, Math.PI * 2);
+          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = slot.color;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 3. Draw Stuck ("Chipak") Gujarati Akshar Card floating on each hand
+        if (slot.heldTile && !state.celebrating) {
+          const cx = Math.max(54, Math.min(window.innerWidth - 54, slot.holdX || window.innerWidth * (slot.index === 0 ? 0.32 : 0.68)));
+          const cy = Math.max(120, Math.min(window.innerHeight - 70, (slot.holdY || window.innerHeight * 0.62) - 24));
+          slot.holdX = cx;
+          slot.holdY = cy + 24;
+
+          ctx.save();
+          ctx.font = "900 38px 'Noto Sans Gujarati', sans-serif";
+          const textW = ctx.measureText(slot.heldTile.text).width;
+          const cardW = Math.max(82, textW + 40);
+          const cardH = 80;
+          const rx = cx - cardW * 0.5;
+          const ry = cy - cardH * 0.5;
+
+          ctx.shadowColor = slot.heldTile.isFusedCrystal ? 'rgba(16, 185, 129, 0.9)' : slot.glow;
+          ctx.shadowBlur = 26;
+
+          const bgGrad = ctx.createLinearGradient(rx, ry, rx + cardW, ry + cardH);
+          if (slot.heldTile.isFusedCrystal) {
+            bgGrad.addColorStop(0, 'rgba(6, 78, 59, 0.95)');
+            bgGrad.addColorStop(1, 'rgba(15, 118, 110, 0.95)');
+          } else {
+            bgGrad.addColorStop(0, 'rgba(20, 32, 54, 0.95)');
+            bgGrad.addColorStop(1, 'rgba(11, 19, 33, 0.96)');
+          }
+
+          drawRoundedCard(rx, ry, cardW, cardH, 20);
+          ctx.fillStyle = bgGrad;
+          ctx.fill();
+
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = slot.heldTile.isFusedCrystal ? '#fde047' : slot.color;
+          ctx.stroke();
+
+          ctx.shadowColor = 'rgba(253, 224, 71, 0.6)';
+          ctx.shadowBlur = 12;
+          ctx.fillStyle = '#fffbeb';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(slot.heldTile.text, cx, cy + 2);
+          ctx.restore();
+        }
+      }
+
+      // 4. Render Fusion Spark Particles
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const p = sparks[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.16;
+        p.alpha -= 0.028;
+        if (p.alpha <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(renderOverlayFrame);
+    }
+
+    /* =========================================================================
+       8. CAMERA & MEDIAPIPE HANDS INITIALIZATION + UI CONTROLS
+       ========================================================================= */
+    let handsInstance = null;
+    let isSendingFrame = false;
+    let gameStarted = false;
+
+    async function startCameraAndHands() {
+      const startBtn = document.getElementById('start-btn');
+      const statusMsg = document.getElementById('status-msg');
+      startBtn.disabled = true;
+      startBtn.innerHTML = '<span>⏳ કેમેરા શરૂ થાય છે...</span>';
+      statusMsg.textContent = 'કેમેરા પરવાનગી આપો (Allow Camera)...';
+
+      initAudio();
+
+      // Request mobile full screen where supported
+      try {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement && docEl.requestFullscreen) {
+          docEl.requestFullscreen().catch(() => {});
+        }
+      } catch (_) {}
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'user' },
+            width: { ideal: 960 },
+            height: { ideal: 540 }
+          },
+          audio: false
+        });
+        videoEl.srcObject = stream;
+        await videoEl.play();
+
+        statusMsg.textContent = 'AI Hand Tracking મોડલ લોડ થાય છે...';
+
+        handsInstance = new window.Hands({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        handsInstance.setOptions({
+          maxNumHands: 2,
+          modelComplexity: 1,
+          minDetectionConfidence: 0.58,
+          minTrackingConfidence: 0.55
+        });
+
+        handsInstance.onResults((results) => {
+          updateHandSlotsFromDetections(results.multiHandLandmarks, performance.now());
+        });
+
+        // Warm-up single frame before hiding start screen
+        if (videoEl.readyState >= 2) {
+          await handsInstance.send({ image: videoEl });
+        }
+
+        document.getElementById('start-screen').classList.add('hidden');
+        gameStarted = true;
+        resizeCanvas();
+        loadNewWord();
+        requestAnimationFrame(renderOverlayFrame);
+        pumpCameraFrames();
+      } catch (err) {
+        startBtn.disabled = false;
+        startBtn.innerHTML = '<span>🔄 ફરી પ્રયાસ કરો • RETRY</span>';
+        statusMsg.textContent = 'કેમેરા ચાલુ ન થયો! કૃપા કરીને HTTPS/localhost પર Camera Allow કરો.';
+        console.error(err);
+      }
+    }
+
+    async function pumpCameraFrames() {
+      if (!gameStarted) return;
+      if (videoEl.readyState >= 2 && handsInstance && !isSendingFrame) {
+        isSendingFrame = true;
+        try {
+          await handsInstance.send({ image: videoEl });
+        } catch (_) {}
+        isSendingFrame = false;
+      }
+      requestAnimationFrame(pumpCameraFrames);
+    }
+
+    // Button Event Listeners
+    document.getElementById('start-btn').addEventListener('click', startCameraAndHands);
+
+    document.querySelectorAll('.lvl-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        initAudio();
+        const newLvl = Number(btn.dataset.level);
+        if (state.level !== newLvl) {
+          state.level = newLvl;
+          loadNewWord();
+        }
+      });
+    });
+
+    document.getElementById('clear-hands-btn').addEventListener('click', () => {
+      initAudio();
+      clearHandsState();
+    });
+
+    document.getElementById('sound-btn').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) initAudio();
+    });
+
+    document.getElementById('skip-btn').addEventListener('click', () => {
+      initAudio();
+      loadNewWord();
+    });
+
+    document.getElementById('speak-target-btn').addEventListener('click', () => {
+      initAudio();
+      if (state.currentWord) speakGujaratiOrHindi(state.currentWord.word, false);
+    });
+
+    document.getElementById('fs-btn').addEventListener('click', () => {
+      try {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (_) {}
+    });
+  </script>
+</body>
+</html>

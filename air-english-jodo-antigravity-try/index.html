@@ -158,6 +158,12 @@
       box-shadow: 0 3px 12px rgba(244, 63, 94, 0.45);
     }
 
+    .lvl-btn.active[data-level="AZ"] {
+      background: linear-gradient(135deg, #06b6d4, #0284c7);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(6, 182, 212, 0.48);
+    }
+
     .hud-right {
       display: flex;
       align-items: center;
@@ -778,6 +784,18 @@
         border-radius: 15px;
       }
     }
+
+    @media (min-width: 1400px) {
+      #topBar, #trayOuterFrame {
+        max-width: 1320px;
+      }
+      .letter-tile {
+        width: 98px;
+        height: 104px;
+        font-size: 3.3rem;
+        border-radius: 22px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -794,6 +812,7 @@
         <button class="lvl-btn active" data-level="ASAN" id="lvlAsanBtn" type="button">ASAN (2-3)</button>
         <button class="lvl-btn" data-level="MEDIUM" id="lvlMedBtn" type="button">MEDIUM (4)</button>
         <button class="lvl-btn" data-level="HARD" id="lvlHardBtn" type="button">HARD (5-6)</button>
+        <button class="lvl-btn" data-level="AZ" id="lvlAzBtn" type="button">A–Z</button>
       </div>
 
       <div class="hud-right">
@@ -802,6 +821,7 @@
         <button class="icon-btn" id="clearHeldBtn" type="button" title="Drop Held Letters">↺</button>
         <button class="icon-btn" id="soundToggleBtn" type="button" title="Toggle Sound">🔊</button>
         <button class="icon-btn" id="skipWordBtn" type="button" title="Next Word">⏭</button>
+        <button class="icon-btn" id="fsToggleBtn" type="button" title="Full Screen (Phone / Smart Board)">⛶</button>
       </div>
     </header>
 
@@ -874,9 +894,10 @@
       </div>
 
       <div class="start-levels" id="startLevelPicker">
-        <button type="button" class="start-lvl-opt selected" data-start-level="ASAN">🟢 ASAN (2-3 Letters)</button>
-        <button type="button" class="start-lvl-opt" data-start-level="MEDIUM">🟠 MEDIUM (4 Letters)</button>
-        <button type="button" class="start-lvl-opt" data-start-level="HARD">🔴 HARD (5-6 Letters)</button>
+        <button type="button" class="start-lvl-opt selected" data-start-level="ASAN">🟢 ASAN (2-3)</button>
+        <button type="button" class="start-lvl-opt" data-start-level="MEDIUM">🟠 MEDIUM (4)</button>
+        <button type="button" class="start-lvl-opt" data-start-level="HARD">🔴 HARD (5-6)</button>
+        <button type="button" class="start-lvl-opt" data-start-level="AZ">🔤 A–Z Practice</button>
       </div>
 
       <button id="bigStartBtn" type="button">
@@ -884,7 +905,7 @@
         <span>START GAME</span>
       </button>
 
-      <div id="cameraStatusMsg">240+ Words • Full A–Z Practice • Both Hands Tracking</div>
+      <div id="cameraStatusMsg">250 Words • A–Z Practice Mode • Phone &amp; Smart Board Ready</div>
 
       <div class="start-footer">
         <span class="watermark-pill">✦ Created by Ujju Sir</span>
@@ -926,7 +947,8 @@
           { w: 'BAG', e: '🎒' }, { w: 'BED', e: '🛏️' }, { w: 'PEN', e: '🖊️' }, { w: 'MAP', e: '🗺️' },
           { w: 'FAN', e: '🪭' }, { w: 'NET', e: '🥅' }, { w: 'PAN', e: '🍳' }, { w: 'POT', e: '🍲' },
           { w: 'TOY', e: '🧸' }, { w: 'BOY', e: '👦' }, { w: 'EYE', e: '👁️' }, { w: 'EAR', e: '👂' },
-          { w: 'LEG', e: '🦵' }, { w: 'ARM', e: '💪' }, { w: 'SKY', e: '🌤️' }, { w: 'RED', e: '🔴' }
+          { w: 'LEG', e: '🦵' }, { w: 'ARM', e: '💪' }, { w: 'SKY', e: '🌤️' }, { w: 'RED', e: '🔴' },
+          { w: 'URN', e: '🏺' }
         ],
         MEDIUM: [
           // 4-Letter words (82)
@@ -953,7 +975,7 @@
           { w: 'YARN', e: '🧶' }, { w: 'YOGA', e: '🧘' }
         ],
         HARD: [
-          // 5-6 Letter words (84)
+          // 5-6 Letter words (85)
           { w: 'APPLE', e: '🍎' }, { w: 'MANGO', e: '🥭' }, { w: 'BANANA', e: '🍌' }, { w: 'ORANGE', e: '🍊' },
           { w: 'GRAPES', e: '🍇' }, { w: 'LEMON', e: '🍋' }, { w: 'MELON', e: '🍈' }, { w: 'PEACH', e: '🍑' },
           { w: 'CHERRY', e: '🍒' }, { w: 'PAPAYA', e: '🍈' }, { w: 'TOMATO', e: '🍅' }, { w: 'POTATO', e: '🥔' },
@@ -974,7 +996,8 @@
           { w: 'EQUAL', e: '⚖️' }, { w: 'SQUID', e: '🦑' }, { w: 'LIQUID', e: '💧' }, { w: 'SQUARE', e: '🟦' },
           { w: 'JACKET', e: '🧥' }, { w: 'JUNGLE', e: '🌴' }, { w: 'JIGSAW', e: '🧩' }, { w: 'JEWEL', e: '💎' },
           { w: 'VIOLIN', e: '🎻' }, { w: 'VALLEY', e: '⛰️' }, { w: 'WINDOW', e: '🪟' }, { w: 'WINTER', e: '⛄' },
-          { w: 'YELLOW', e: '💛' }, { w: 'ZIPPER', e: '🤐' }, { w: 'GALAXY', e: '🌌' }, { w: 'OXYGEN', e: '🫧' }
+          { w: 'YELLOW', e: '💛' }, { w: 'ZIPPER', e: '🤐' }, { w: 'GALAXY', e: '🌌' }, { w: 'OXYGEN', e: '🫧' },
+          { w: 'UNCLE', e: '👨' }
         ]
       };
 
@@ -1013,6 +1036,7 @@
       const soundToggleBtn = document.getElementById('soundToggleBtn');
       const clearHeldBtn = document.getElementById('clearHeldBtn');
       const skipWordBtn = document.getElementById('skipWordBtn');
+      const fsToggleBtn = document.getElementById('fsToggleBtn');
 
       const WORDS_PER_LEVEL_UP = 10;
       const DWELL_SECONDS = 0.52;
@@ -1024,9 +1048,10 @@
         score: 0,
         streak: 0,
         levelWordsDone: 0,
+        azCycleCount: 0,
         letterPracticeCounts: Object.fromEntries([...ALPHABET].map(c => [c, 0])),
-        queues: { ASAN: [], MEDIUM: [], HARD: [] },
-        currentItem: null,    // { w, e }
+        queues: { ASAN: [], MEDIUM: [], HARD: [], AZ: [] },
+        currentItem: null,    // { w, e, azLetter, azIndex }
         fusedCount: 0,        // how many prefix letters of currentItem.w are already joined
         trayTiles: [],        // [{ id, char, heldBy: -1, consumed: false, el, ringCircle }]
         celebratingUntil: 0,
@@ -1209,9 +1234,23 @@
         return ordered;
       }
 
+      function buildAzPracticeQueue() {
+        const allWords = [...WORD_BANK.ASAN, ...WORD_BANK.MEDIUM, ...WORD_BANK.HARD];
+        const cycle = state.azCycleCount++;
+        return [...ALPHABET].map((letter, idx) => {
+          const starts = allWords.filter(item => item.w.startsWith(letter));
+          const contains = allWords.filter(item => item.w.includes(letter));
+          const pool = starts.length > 0 && (cycle === 0 || starts.length > 1) ? starts : contains;
+          const picked = pool[(cycle + idx) % pool.length];
+          return { w: picked.w, e: picked.e, azLetter: letter, azIndex: idx + 1 };
+        });
+      }
+
       function nextWordFromQueue(levelName) {
         if (!state.queues[levelName] || state.queues[levelName].length === 0) {
-          state.queues[levelName] = buildBalancedQueue(levelName);
+          state.queues[levelName] = levelName === 'AZ'
+            ? buildAzPracticeQueue()
+            : buildBalancedQueue(levelName);
         }
         return state.queues[levelName].shift();
       }
@@ -1271,7 +1310,11 @@
 
         // Target Bar UI
         targetEmojiBtn.textContent = item.e;
-        levelProgressTxt.textContent = `${state.level} • ${state.levelWordsDone + 1}/${WORDS_PER_LEVEL_UP}`;
+        if (state.level === 'AZ' && item.azLetter) {
+          levelProgressTxt.textContent = `A–Z PRACTICE • LETTER ${item.azLetter} (${item.azIndex}/26)`;
+        } else {
+          levelProgressTxt.textContent = `${state.level} • ${state.levelWordsDone + 1}/${WORDS_PER_LEVEL_UP}`;
+        }
         renderTargetSlots();
 
         // Build Tray Letters: Target letters + Extra Distractor letters (weighted toward under-practiced A-Z)
@@ -1574,7 +1617,7 @@
         const now = performance.now();
         state.celebratingUntil = now + 2450;
 
-        const basePts = state.level === 'ASAN' ? 10 : (state.level === 'MEDIUM' ? 15 : 20);
+        const basePts = state.level === 'ASAN' ? 10 : (state.level === 'MEDIUM' ? 15 : (state.level === 'AZ' ? 15 : 20));
         state.streak += 1;
         const bonus = Math.min(15, (state.streak - 1) * 2);
         const gained = basePts + bonus;
@@ -1584,9 +1627,18 @@
         scoreValEl.textContent = String(state.score);
         streakValEl.textContent = String(state.streak);
 
-        // Level progression check: ASAN -> MEDIUM -> HARD
+        const item = state.currentItem;
         let leveledUpTo = '';
-        if (state.levelWordsDone >= WORDS_PER_LEVEL_UP) {
+        if (state.level === 'AZ') {
+          if (item && item.azIndex === 26) {
+            state.levelWordsDone = 0;
+            leveledUpTo = 'A–Z COMPLETE! 🏆 +25 ⭐';
+            state.score += 25;
+            scoreValEl.textContent = String(state.score);
+          } else if (item && item.azLetter) {
+            leveledUpTo = `${item.azLetter} FOR ${item.w}! +${gained} ⭐`;
+          }
+        } else if (state.levelWordsDone >= WORDS_PER_LEVEL_UP) {
           if (state.level === 'ASAN') {
             state.level = 'MEDIUM';
             state.levelWordsDone = 0;
@@ -1602,7 +1654,6 @@
           updateLevelButtonsUI();
         }
 
-        const item = state.currentItem;
         celebEmojiEl.textContent = item.e;
         celebWordEl.textContent = item.w;
         celebSubEl.textContent = leveledUpTo || `GREAT JOB! +${gained} ⭐`;
@@ -1610,7 +1661,11 @@
 
         spawnConfettiExplosion(midX, midY);
         sfxWin();
-        speakEnglish(`${item.w}! Very good!`, 0.88, 1.08);
+        if (state.level === 'AZ' && item.azLetter) {
+          speakEnglish(`${item.azLetter} for ${item.w}! Very good!`, 0.88, 1.08);
+        } else {
+          speakEnglish(`${item.w}! Very good!`, 0.88, 1.08);
+        }
 
         setTimeout(() => {
           celebrationOverlayEl.classList.remove('show');
@@ -2252,13 +2307,15 @@
       document.querySelectorAll('.lvl-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const newLvl = btn.dataset.level;
-          if (newLvl && WORD_BANK[newLvl]) {
+          if (newLvl && (WORD_BANK[newLvl] || newLvl === 'AZ')) {
             state.level = newLvl;
             state.levelWordsDone = 0;
+            if (newLvl === 'AZ') state.queues.AZ = [];
             updateLevelButtonsUI();
             if (state.running) {
               loadNewWord();
-              speakEnglish(`${newLvl} level!`, 0.95, 1.05);
+              const label = newLvl === 'AZ' ? 'A to Z practice mode!' : `${newLvl} level!`;
+              speakEnglish(label, 0.95, 1.05);
             }
           }
         });
@@ -2289,6 +2346,18 @@
           loadNewWord();
           if (state.currentItem) speakEnglish(state.currentItem.w, 0.88, 1.05);
         }
+      });
+
+      fsToggleBtn.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            if (document.documentElement.requestFullscreen) {
+              await document.documentElement.requestFullscreen();
+            }
+          } else if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          }
+        } catch (_) {}
       });
     })();
   </script>

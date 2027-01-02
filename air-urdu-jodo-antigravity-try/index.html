@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#071c18" />
-  <meta name="description" content="Air Urdu Jodo — Camera-based hand-tracking Urdu letter joining educational game for children. Created by Ujju Sir." />
+  <meta name="description" content="Air Urdu Jodo — 274 Urdu words camera-based hand-tracking letter joining game for children with 4 progressive levels. Created by Ujju Sir." />
   <title>Air Urdu Jodo — ایئر اردو جوڑو</title>
 
   <!-- Google Fonts: Plain Noto Nastaliq Urdu (No Kasheeda) + Plus Jakarta Sans -->
@@ -63,7 +63,7 @@
       unicode-bidi: isolate;
     }
 
-    /* Main Full-Screen Gradient Frame */
+    /* Main Full-Screen Container */
     #appShell {
       position: fixed;
       inset: 0;
@@ -119,9 +119,9 @@
       pointer-events: none;
       background:
         linear-gradient(180deg,
-          rgba(4, 18, 15, 0.72) 0%,
-          rgba(4, 18, 15, 0.34) 24%,
-          rgba(4, 18, 15, 0.04) 44%,
+          rgba(4, 18, 15, 0.76) 0%,
+          rgba(4, 18, 15, 0.38) 26%,
+          rgba(4, 18, 15, 0.04) 46%,
           rgba(4, 18, 15, 0.06) 78%,
           rgba(4, 18, 15, 0.62) 100%);
     }
@@ -136,7 +136,7 @@
       pointer-events: none;
     }
 
-    /* Layer 2: Top HUD + Overhead Huroof Tray */
+    /* Layer 2: Top HUD + Level Bar + Overhead Huroof Tray */
     #topZone {
       position: absolute;
       top: 0;
@@ -144,13 +144,13 @@
       right: 0;
       z-index: 20;
       padding:
-        max(10px, env(safe-area-inset-top))
+        max(8px, env(safe-area-inset-top))
         max(10px, env(safe-area-inset-right))
         0
         max(10px, env(safe-area-inset-left));
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       pointer-events: none;
     }
 
@@ -158,7 +158,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       direction: ltr;
     }
 
@@ -172,15 +172,15 @@
     .hud-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
+      gap: 5px;
+      padding: 5px 11px;
       border-radius: 999px;
       background: var(--glass-dark);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border: 1.5px solid rgba(251, 191, 36, 0.38);
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
-      font-size: clamp(0.76rem, 2.5vw, 0.92rem);
+      font-size: clamp(0.73rem, 2.4vw, 0.88rem);
       font-weight: 800;
       color: var(--text-ivory);
       white-space: nowrap;
@@ -202,15 +202,15 @@
     }
 
     .icon-btn {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       border: 1.5px solid rgba(251, 191, 36, 0.38);
       background: var(--glass-dark);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       color: var(--gold-cream);
-      font-size: 1rem;
+      font-size: 0.96rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -228,14 +228,56 @@
       background: rgba(16, 54, 46, 0.9);
     }
 
+    /* 4-Level Selector Strip (2 Harf -> 3 Harf -> 4 Harf -> 5 Harf) */
+    #levelBar {
+      align-self: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      direction: ltr;
+      pointer-events: auto;
+      flex-wrap: nowrap;
+      max-width: 98vw;
+    }
+
+    .lvl-btn {
+      border: 1.5px solid rgba(251, 191, 36, 0.32);
+      background: rgba(7, 26, 23, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--text-muted);
+      font-family: var(--ui-font);
+      font-size: clamp(0.68rem, 2.2vw, 0.8rem);
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .lvl-btn:hover {
+      border-color: rgba(251, 191, 36, 0.7);
+      color: var(--text-ivory);
+    }
+
+    .lvl-btn.active {
+      background: linear-gradient(135deg, #fbbf24 0%, #10b981 100%);
+      color: #041b16;
+      border-color: #fde68a;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.42);
+      transform: translateY(-1px);
+    }
+
     /* Target Word Card at Top Center */
     #targetBar {
       align-self: center;
       pointer-events: auto;
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 4px 18px 6px;
+      gap: 11px;
+      padding: 3px 16px 5px;
       border-radius: 22px;
       background: linear-gradient(145deg, rgba(8, 34, 29, 0.88), rgba(5, 22, 19, 0.92));
       backdrop-filter: blur(16px);
@@ -249,9 +291,9 @@
     }
 
     #targetEmoji {
-      font-size: clamp(1.35rem, 4.4vw, 1.85rem);
+      font-size: clamp(1.3rem, 4.2vw, 1.8rem);
       line-height: 1;
-      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.35));
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
     }
 
     #targetWordBox {
@@ -268,22 +310,23 @@
 
     #targetTag {
       font-family: var(--ui-font);
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       color: var(--emerald-bright);
       background: rgba(16, 185, 129, 0.16);
       border: 1px solid rgba(52, 211, 153, 0.35);
       padding: 2px 8px;
       border-radius: 999px;
+      direction: ltr;
     }
 
     #targetUrduWord {
-      font-size: clamp(1.65rem, 5.2vw, 2.35rem);
+      font-size: clamp(1.58rem, 5vw, 2.3rem);
       font-weight: 700;
       color: var(--text-ivory);
-      line-height: 2.15;
+      line-height: 2.12;
       padding: 0 4px;
       text-shadow: 0 2px 12px rgba(251, 191, 36, 0.45);
     }
@@ -298,8 +341,8 @@
     }
 
     .step-dot {
-      height: 7px;
-      width: 18px;
+      height: 6.5px;
+      width: 17px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.2);
       border: 1px solid rgba(251, 191, 36, 0.35);
@@ -310,15 +353,15 @@
       background: linear-gradient(90deg, var(--emerald-bright), var(--gold-bright));
       border-color: #fde047;
       box-shadow: 0 0 10px rgba(52, 211, 153, 0.7);
-      width: 24px;
+      width: 23px;
     }
 
     /* Overhead Canopy / Huroof Tray ("Upar Patti / Tray") */
     #trayCanopy {
       position: relative;
-      margin: 2px auto 0;
+      margin: 1px auto 0;
       width: min(98vw, 760px);
-      padding: 11px 8px 13px;
+      padding: 10px 8px 12px;
       border-radius: 26px;
       background: linear-gradient(180deg, rgba(12, 48, 40, 0.78) 0%, rgba(7, 27, 23, 0.6) 100%);
       backdrop-filter: blur(12px);
@@ -334,7 +377,7 @@
     #trayCanopy::before {
       content: "";
       position: absolute;
-      top: 6px;
+      top: 5px;
       left: 22px;
       right: 22px;
       height: 3px;
@@ -355,8 +398,8 @@
     /* Pluckable Glowing Harf Orb */
     .harf-slot {
       position: relative;
-      width: clamp(42px, calc((94vw - 54px) / var(--tile-count, 6)), 82px);
-      height: clamp(42px, calc((94vw - 54px) / var(--tile-count, 6)), 82px);
+      width: clamp(42px, calc((94vw - 54px) / var(--tile-count, 6)), 80px);
+      height: clamp(42px, calc((94vw - 54px) / var(--tile-count, 6)), 80px);
       flex: 0 0 auto;
       display: flex;
       align-items: center;
@@ -367,11 +410,11 @@
     .harf-slot::before {
       content: "";
       position: absolute;
-      top: -7px;
+      top: -6px;
       left: 50%;
       transform: translateX(-50%);
       width: 3px;
-      height: 8px;
+      height: 7px;
       border-radius: 2px;
       background: var(--gold-bright);
       opacity: 0.75;
@@ -406,7 +449,7 @@
     }
 
     .harf-char {
-      font-size: clamp(1.65rem, 4.9vw, 2.55rem);
+      font-size: clamp(1.38rem, 4.4vw, 2.45rem);
       font-weight: 700;
       color: var(--gold-cream);
       line-height: 2.35;
@@ -510,7 +553,7 @@
     }
 
     .hand-orb .orb-text {
-      font-size: clamp(1.95rem, 5.8vw, 2.85rem);
+      font-size: clamp(1.9rem, 5.6vw, 2.8rem);
       font-weight: 700;
       color: #fffbeb;
       line-height: 2.35;
@@ -590,7 +633,7 @@
     }
 
     #celebWord {
-      font-size: clamp(3.4rem, 12.5vw, 5.8rem);
+      font-size: clamp(3.3rem, 12vw, 5.6rem);
       font-weight: 700;
       color: #fef08a;
       line-height: 2.3;
@@ -601,7 +644,7 @@
     }
 
     #celebBreakdown {
-      font-size: clamp(1.1rem, 3.6vw, 1.5rem);
+      font-size: clamp(1.05rem, 3.5vw, 1.45rem);
       color: var(--emerald-bright);
       line-height: 2.2;
       background: rgba(255, 255, 255, 0.07);
@@ -610,10 +653,10 @@
       border: 1px solid rgba(52, 211, 153, 0.38);
     }
 
-    /* Feedback Toast ("Dobara koshish karo" / Partial Join Praise) */
+    /* Feedback Toast ("Dobara koshish karo" / Partial Join / Level Up) */
     #feedbackToast {
       position: fixed;
-      top: 52%;
+      top: 54%;
       left: 50%;
       transform: translate(-50%, -50%) scale(0.88);
       z-index: 29;
@@ -627,6 +670,8 @@
       align-items: center;
       pointer-events: none;
       opacity: 0;
+      max-width: 92vw;
+      text-align: center;
       transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
@@ -641,7 +686,7 @@
     }
 
     #toastUrdu {
-      font-size: clamp(1.25rem, 4.2vw, 1.65rem);
+      font-size: clamp(1.2rem, 4vw, 1.6rem);
       font-weight: 700;
       color: #fffbeb;
       line-height: 2.2;
@@ -653,6 +698,7 @@
       font-weight: 700;
       color: rgba(255, 251, 235, 0.9);
       margin-top: -4px;
+      direction: ltr;
     }
 
     /* Bottom Guidance Pill + Watermark */
@@ -683,7 +729,7 @@
     }
 
     #guideUrdu {
-      font-size: clamp(0.95rem, 3vw, 1.15rem);
+      font-size: clamp(0.92rem, 2.9vw, 1.12rem);
       color: var(--gold-cream);
       line-height: 2.15;
     }
@@ -717,7 +763,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px 16px max(24px, env(safe-area-inset-bottom));
+      padding: 18px 14px max(22px, env(safe-area-inset-bottom));
       overflow-y: auto;
     }
 
@@ -726,8 +772,8 @@
     }
 
     .welcome-panel {
-      width: min(94vw, 460px);
-      padding: 22px 20px 22px;
+      width: min(94vw, 468px);
+      padding: 20px 18px 20px;
       border-radius: 30px;
       background: rgba(8, 33, 28, 0.88);
       backdrop-filter: blur(18px);
@@ -740,32 +786,59 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 12px;
+      gap: 11px;
     }
 
     .hero-title-urdu {
-      font-size: clamp(2.1rem, 7.5vw, 2.85rem);
+      font-size: clamp(2.05rem, 7.2vw, 2.8rem);
       font-weight: 700;
       color: var(--gold-bright);
-      line-height: 2.25;
+      line-height: 2.22;
       text-shadow: 0 4px 18px rgba(245, 158, 11, 0.45);
     }
 
     .hero-title-en {
       direction: ltr;
       font-family: var(--ui-font);
-      font-size: 1.05rem;
+      font-size: 0.98rem;
       font-weight: 800;
       letter-spacing: 0.04em;
       color: var(--emerald-bright);
       margin-top: -12px;
     }
 
+    .start-levels-preview {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      direction: ltr;
+      width: 100%;
+    }
+
+    .start-lvl-chip {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      color: var(--gold-cream);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .start-lvl-chip.selected {
+      background: linear-gradient(135deg, #fbbf24, #10b981);
+      color: #041b16;
+      border-color: #fde68a;
+    }
+
     .steps-list {
       width: 100%;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       direction: ltr;
       text-align: left;
     }
@@ -774,48 +847,48 @@
       display: flex;
       align-items: center;
       gap: 11px;
-      padding: 9px 12px;
+      padding: 8px 11px;
       border-radius: 16px;
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(251, 191, 36, 0.2);
     }
 
     .step-icon {
-      width: 34px;
-      height: 34px;
+      width: 33px;
+      height: 33px;
       border-radius: 11px;
       background: rgba(251, 191, 36, 0.16);
       border: 1px solid rgba(251, 191, 36, 0.42);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       flex-shrink: 0;
     }
 
     .step-copy {
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 700;
       color: var(--text-ivory);
-      line-height: 1.35;
+      line-height: 1.34;
     }
 
     .step-copy span {
       display: block;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 500;
       color: var(--text-muted);
     }
 
     .perm-box {
       width: 100%;
-      padding: 10px 13px;
+      padding: 9px 12px;
       border-radius: 16px;
       background: rgba(16, 185, 129, 0.12);
       border: 1px solid rgba(52, 211, 153, 0.36);
       direction: ltr;
-      font-size: 0.8rem;
-      line-height: 1.45;
+      font-size: 0.78rem;
+      line-height: 1.42;
       color: var(--gold-cream);
     }
 
@@ -827,13 +900,13 @@
 
     #startBtn {
       width: 100%;
-      padding: 15px 22px;
+      padding: 14px 22px;
       border: none;
       border-radius: 999px;
       background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #10b981 100%);
       color: #041b16;
       font-family: var(--ui-font);
-      font-size: 1.12rem;
+      font-size: 1.08rem;
       font-weight: 800;
       letter-spacing: 0.02em;
       cursor: pointer;
@@ -863,7 +936,7 @@
     }
 
     .start-watermark {
-      margin-top: 12px;
+      margin-top: 10px;
       direction: ltr;
       font-size: 0.8rem;
       font-weight: 800;
@@ -872,11 +945,11 @@
       letter-spacing: 0.05em;
     }
 
-    @media (max-height: 640px) {
-      #targetUrduWord { font-size: 1.45rem; line-height: 2.0; }
-      #trayCanopy { padding: 8px 8px 10px; }
-      .harf-slot { max-width: 56px; max-height: 56px; }
-      .harf-char { font-size: 1.45rem; }
+    @media (max-height: 650px) {
+      #targetUrduWord { font-size: 1.4rem; line-height: 1.98; }
+      #trayCanopy { padding: 7px 8px 9px; }
+      .harf-slot { max-width: 54px; max-height: 54px; }
+      .harf-char { font-size: 1.38rem; }
     }
   </style>
 </head>
@@ -892,7 +965,7 @@
     <!-- Gradient Frame -->
     <div id="gradientFrame"></div>
 
-    <!-- Top HUD & Overhead Huroof Tray -->
+    <!-- Top HUD, Level Switcher & Overhead Huroof Tray -->
     <header id="topZone">
       <div id="hudBar">
         <div class="hud-group">
@@ -901,9 +974,9 @@
             <span>Score:</span>
             <span class="accent-val" id="scoreVal">0</span>
           </div>
-          <div class="hud-pill" id="roundPill" title="Round">
+          <div class="hud-pill" id="roundPill" title="Level & Round">
             <span>🎯</span>
-            <span class="accent-val" id="roundVal">1 / 76</span>
+            <span class="accent-val" id="roundVal">Lv 1 • 1 / 52</span>
           </div>
         </div>
 
@@ -914,12 +987,20 @@
         </div>
       </div>
 
+      <!-- 4-Level Bar: Pehle 2 Harf, Phir 3, Phir 4, Phir 5 -->
+      <nav id="levelBar" aria-label="Levels">
+        <button class="lvl-btn active" data-level="1" type="button">Lv 1 • 2 Harf</button>
+        <button class="lvl-btn" data-level="2" type="button">Lv 2 • 3 Harf</button>
+        <button class="lvl-btn" data-level="3" type="button">Lv 3 • 4 Harf</button>
+        <button class="lvl-btn" data-level="4" type="button">Lv 4 • 5 Harf</button>
+      </nav>
+
       <!-- Target Word Display -->
       <div id="targetBar" role="status" aria-live="polite">
         <span id="targetEmoji">❤️</span>
         <div id="targetWordBox">
           <div id="targetLabelRow">
-            <span id="targetTag">جوڑو • Jodo</span>
+            <span id="targetTag">Level 1 • 2 Harf</span>
             <span id="targetUrduWord" class="urdu-text">دل</span>
           </div>
           <div id="stepSlots"></div>
@@ -951,7 +1032,7 @@
       </div>
     </div>
 
-    <!-- Feedback Toast (Wrong Shake / Step Praise) -->
+    <!-- Feedback Toast (Wrong Shake / Step Praise / Level Up) -->
     <div id="feedbackToast" role="alert">
       <div id="toastUrdu" class="urdu-text">دوبارہ کوشش کرو!</div>
       <div id="toastRoman">Dobara koshish karo!</div>
@@ -969,7 +1050,14 @@
     <section id="startOverlay">
       <div class="welcome-panel">
         <h1 class="hero-title-urdu urdu-text">ایئر اردو جوڑو</h1>
-        <p class="hero-title-en">AIR URDU JODO • 75+ ALFAAZ</p>
+        <p class="hero-title-en" id="heroSubTitle">AIR URDU JODO • 274 ALFAAZ • 4 LEVELS</p>
+
+        <div class="start-levels-preview" id="startLevelChips">
+          <button type="button" class="start-lvl-chip selected" data-start-level="1">Level 1: 2 Harf</button>
+          <button type="button" class="start-lvl-chip" data-start-level="2">Level 2: 3 Harf</button>
+          <button type="button" class="start-lvl-chip" data-start-level="3">Level 3: 4 Harf</button>
+          <button type="button" class="start-lvl-chip" data-start-level="4">Level 4: 5 Harf</button>
+        </div>
 
         <div class="steps-list">
           <div class="step-row">
@@ -983,7 +1071,7 @@
             <div class="step-icon">✌️</div>
             <div class="step-copy">
               2. Dusre Haath se Agla Harf Chuno
-              <span>Dono haathon ki paanchon ungliyan screen par saaf dikhengi.</span>
+              <span>Saare Urdu huroof (ا se ے tak) ki 4 levels me bharpoor mashq!</span>
             </div>
           </div>
           <div class="step-row">
@@ -1013,11 +1101,12 @@
       'use strict';
 
       /* =====================================================================
-       * 1. 72 EASY URDU WORDS DATASET (2, 3, 4+ Huroof — ZERO Kasheeda!)
-       *    Every entry strictly satisfies: entry.ur === entry.letters.join('')
+       * 1. 274 EASY URDU WORDS ACROSS 4 LEVELS (2, 3, 4, 5 HUROOF)
+       *    Full Huroof-e-Tahajji Practice (ا to ے, including پ ٹ چ ڈ ڑ ژ گ ڑے)
+       *    Zero Kasheeda! Every entry satisfies: entry.ur === entry.letters.join('')
        * ===================================================================== */
       const WORD_BANK = [
-        // --- 2-Harf Asaan Lafz (20) ---
+        // ==================== LEVEL 1: 2-HARF ALFAAZ (52) ====================
         { ur: 'دل', letters: ['د', 'ل'], hi: 'दिल', roman: 'Dil', emoji: '❤️' },
         { ur: 'گل', letters: ['گ', 'ل'], hi: 'गुल', roman: 'Gul', emoji: '🌹' },
         { ur: 'رب', letters: ['ر', 'ب'], hi: 'रब', roman: 'Rab', emoji: '✨' },
@@ -1036,10 +1125,42 @@
         { ur: 'آم', letters: ['آ', 'م'], hi: 'आम', roman: 'Aam', emoji: '🥭' },
         { ur: 'آگ', letters: ['آ', 'گ'], hi: 'आग', roman: 'Aag', emoji: '🔥' },
         { ur: 'آج', letters: ['آ', 'ج'], hi: 'आज', roman: 'Aaj', emoji: '📅' },
+        { ur: 'آپ', letters: ['آ', 'پ'], hi: 'आप', roman: 'Aap', emoji: '🙏' },
+        { ur: 'آس', letters: ['آ', 'س'], hi: 'आस', roman: 'Aas', emoji: '🌟' },
+        { ur: 'آن', letters: ['آ', 'ن'], hi: 'आन', roman: 'Aan', emoji: '🏅' },
         { ur: 'پل', letters: ['پ', 'ل'], hi: 'पुल', roman: 'Pul', emoji: '🌉' },
+        { ur: 'پگ', letters: ['پ', 'گ'], hi: 'पग', roman: 'Pag', emoji: '👣' },
         { ur: 'حل', letters: ['ح', 'ل'], hi: 'हल', roman: 'Hal', emoji: '💡' },
+        { ur: 'حق', letters: ['ح', 'ق'], hi: 'हक़', roman: 'Haq', emoji: '⚖️' },
+        { ur: 'حد', letters: ['ح', 'د'], hi: 'हद', roman: 'Had', emoji: '🚧' },
+        { ur: 'حج', letters: ['ح', 'ج'], hi: 'हज', roman: 'Haj', emoji: '🕋' },
+        { ur: 'جڑ', letters: ['ج', 'ڑ'], hi: 'जड़', roman: 'Jad', emoji: '🌱' },
+        { ur: 'گڑ', letters: ['گ', 'ڑ'], hi: 'गुड़', roman: 'Gud', emoji: '🍯' },
+        { ur: 'ڈر', letters: ['ڈ', 'ر'], hi: 'डर', roman: 'Dar', emoji: '😮' },
+        { ur: 'چل', letters: ['چ', 'ل'], hi: 'चल', roman: 'Chal', emoji: '🚶' },
+        { ur: 'چپ', letters: ['چ', 'پ'], hi: 'चुप', roman: 'Chup', emoji: '🤫' },
+        { ur: 'چن', letters: ['چ', 'ن'], hi: 'चुन', roman: 'Chun', emoji: '🤏' },
+        { ur: 'ہٹ', letters: ['ہ', 'ٹ'], hi: 'हट', roman: 'Hat', emoji: '↩️' },
+        { ur: 'کٹ', letters: ['ک', 'ٹ'], hi: 'कट', roman: 'Kat', emoji: '✂️' },
+        { ur: 'نٹ', letters: ['ن', 'ٹ'], hi: 'नट', roman: 'Nat', emoji: '🔩' },
+        { ur: 'صف', letters: ['ص', 'ف'], hi: 'सफ़', roman: 'Saf', emoji: '📏' },
+        { ur: 'ضد', letters: ['ض', 'د'], hi: 'ज़िद', roman: 'Zid', emoji: '😤' },
+        { ur: 'شک', letters: ['ش', 'ک'], hi: 'शक', roman: 'Shak', emoji: '🤔' },
+        { ur: 'شب', letters: ['ش', 'ب'], hi: 'शब', roman: 'Shab', emoji: '🌃' },
+        { ur: 'شہ', letters: ['ش', 'ہ'], hi: 'शह', roman: 'Shah', emoji: '♟️' },
+        { ur: 'طب', letters: ['ط', 'ب'], hi: 'तिब', roman: 'Tib', emoji: '🩺' },
+        { ur: 'کب', letters: ['ک', 'ب'], hi: 'कब', roman: 'Kab', emoji: '🕒' },
+        { ur: 'کم', letters: ['ک', 'م'], hi: 'कम', roman: 'Kam', emoji: '📉' },
+        { ur: 'کل', letters: ['ک', 'ل'], hi: 'कल', roman: 'Kal', emoji: '📆' },
+        { ur: 'گم', letters: ['گ', 'م'], hi: 'गुम', roman: 'Gum', emoji: '🔍' },
+        { ur: 'گن', letters: ['گ', 'ن'], hi: 'गिन', roman: 'Gin', emoji: '🔢' },
+        { ur: 'لب', letters: ['ل', 'ب'], hi: 'लब', roman: 'Lab', emoji: '😊' },
+        { ur: 'نم', letters: ['ن', 'م'], hi: 'नम', roman: 'Nam', emoji: '💧' },
+        { ur: 'ہم', letters: ['ہ', 'م'], hi: 'हम', roman: 'Ham', emoji: '🤝' },
+        { ur: 'یہ', letters: ['ی', 'ہ'], hi: 'यह', roman: 'Yeh', emoji: '👉' },
+        { ur: 'وہ', letters: ['و', 'ہ'], hi: 'वह', roman: 'Woh', emoji: '👆' },
 
-        // --- 3-Harf Asaan Lafz (28) ---
+        // ==================== LEVEL 2: 3-HARF ALFAAZ (80) ====================
         { ur: 'باب', letters: ['ب', 'ا', 'ب'], hi: 'बाब', roman: 'Baab', emoji: '🚪' },
         { ur: 'نام', letters: ['ن', 'ا', 'م'], hi: 'नाम', roman: 'Naam', emoji: '🏷️' },
         { ur: 'کام', letters: ['ک', 'ا', 'م'], hi: 'काम', roman: 'Kaam', emoji: '🛠️' },
@@ -1049,33 +1170,82 @@
         { ur: 'بات', letters: ['ب', 'ا', 'ت'], hi: 'बात', roman: 'Baat', emoji: '💬' },
         { ur: 'تاج', letters: ['ت', 'ا', 'ج'], hi: 'ताज', roman: 'Taaj', emoji: '👑' },
         { ur: 'باغ', letters: ['ب', 'ا', 'غ'], hi: 'बाग़', roman: 'Baagh', emoji: '🌳' },
+        { ur: 'غار', letters: ['غ', 'ا', 'ر'], hi: 'ग़ार', roman: 'Ghaar', emoji: '🏔️' },
+        { ur: 'مرغ', letters: ['م', 'ر', 'غ'], hi: 'मुर्ग़', roman: 'Murgh', emoji: '🐓' },
         { ur: 'چمچ', letters: ['چ', 'م', 'چ'], hi: 'चम्मच', roman: 'Chamach', emoji: '🥄' },
+        { ur: 'چنا', letters: ['چ', 'ن', 'ا'], hi: 'चना', roman: 'Chana', emoji: '🫘' },
+        { ur: 'چوٹ', letters: ['چ', 'و', 'ٹ'], hi: 'चोट', roman: 'Chot', emoji: '🩹' },
         { ur: 'مور', letters: ['م', 'و', 'ر'], hi: 'मोर', roman: 'Mor', emoji: '🦚' },
         { ur: 'شیر', letters: ['ش', 'ی', 'ر'], hi: 'शेर', roman: 'Sher', emoji: '🦁' },
         { ur: 'سیب', letters: ['س', 'ی', 'ب'], hi: 'सेब', roman: 'Seb', emoji: '🍎' },
         { ur: 'دوا', letters: ['د', 'و', 'ا'], hi: 'दवा', roman: 'Dawa', emoji: '💊' },
         { ur: 'ہوا', letters: ['ہ', 'و', 'ا'], hi: 'हवा', roman: 'Hawa', emoji: '🍃' },
+        { ur: 'خوش', letters: ['خ', 'و', 'ش'], hi: 'ख़ुश', roman: 'Khush', emoji: '😊' },
+        { ur: 'خدا', letters: ['خ', 'د', 'ا'], hi: 'ख़ुदा', roman: 'Khuda', emoji: '✨' },
+        { ur: 'خبر', letters: ['خ', 'ب', 'ر'], hi: 'ख़बर', roman: 'Khabar', emoji: '📰' },
+        { ur: 'سبز', letters: ['س', 'ب', 'ز'], hi: 'सब्ज़', roman: 'Sabz', emoji: '💚' },
+        { ur: 'زور', letters: ['ز', 'و', 'ر'], hi: 'ज़ोर', roman: 'Zor', emoji: '💪' },
         { ur: 'صبر', letters: ['ص', 'ب', 'ر'], hi: 'सब्र', roman: 'Sabr', emoji: '🤲' },
         { ur: 'صبح', letters: ['ص', 'ب', 'ح'], hi: 'सुबह', roman: 'Subah', emoji: '🌅' },
+        { ur: 'صاف', letters: ['ص', 'ا', 'ف'], hi: 'साफ़', roman: 'Saaf', emoji: '✨' },
+        { ur: 'صحت', letters: ['ص', 'ح', 'ت'], hi: 'सेहत', roman: 'Sehat', emoji: '💚' },
+        { ur: 'صحن', letters: ['ص', 'ح', 'ن'], hi: 'सहन', roman: 'Sahan', emoji: '🏡' },
         { ur: 'وطن', letters: ['و', 'ط', 'ن'], hi: 'वतन', roman: 'Watan', emoji: '🇮🇳' },
+        { ur: 'طرف', letters: ['ط', 'ر', 'ف'], hi: 'तरफ़', roman: 'Taraf', emoji: '🧭' },
+        { ur: 'طرح', letters: ['ط', 'ر', 'ح'], hi: 'तरह', roman: 'Tarah', emoji: '🌈' },
         { ur: 'علم', letters: ['ع', 'ل', 'م'], hi: 'इल्म', roman: 'Ilm', emoji: '📖' },
+        { ur: 'عمر', letters: ['ع', 'م', 'ر'], hi: 'उम्र', roman: 'Umr', emoji: '🎂' },
+        { ur: 'عید', letters: ['ع', 'ی', 'د'], hi: 'ईद', roman: 'Eid', emoji: '🌙' },
+        { ur: 'عقل', letters: ['ع', 'ق', 'ل'], hi: 'अक़्ल', roman: 'Aqal', emoji: '🧠' },
         { ur: 'ورق', letters: ['و', 'ر', 'ق'], hi: 'वरक़', roman: 'Waraq', emoji: '📄' },
+        { ur: 'وقت', letters: ['و', 'ق', 'ت'], hi: 'वक़्त', roman: 'Waqt', emoji: '⏰' },
+        { ur: 'قدم', letters: ['ق', 'د', 'م'], hi: 'क़दम', roman: 'Qadam', emoji: '👣' },
         { ur: 'شہد', letters: ['ش', 'ہ', 'د'], hi: 'शहद', roman: 'Shahad', emoji: '🍯' },
         { ur: 'شہر', letters: ['ش', 'ہ', 'ر'], hi: 'शहर', roman: 'Shahar', emoji: '🏙️' },
+        { ur: 'نہر', letters: ['ن', 'ہ', 'ر'], hi: 'नहर', roman: 'Nahar', emoji: '🏞️' },
         { ur: 'برف', letters: ['ب', 'ر', 'ف'], hi: 'बर्फ़', roman: 'Baraf', emoji: '❄️' },
         { ur: 'نمک', letters: ['ن', 'م', 'ک'], hi: 'नमक', roman: 'Namak', emoji: '🧂' },
         { ur: 'سڑک', letters: ['س', 'ڑ', 'ک'], hi: 'सड़क', roman: 'Sadak', emoji: '🛣️' },
+        { ur: 'بڑا', letters: ['ب', 'ڑ', 'ا'], hi: 'बड़ा', roman: 'Bada', emoji: '🐘' },
+        { ur: 'بڑے', letters: ['ب', 'ڑ', 'ے'], hi: 'बड़े', roman: 'Baday', emoji: '🌟' },
+        { ur: 'کڑا', letters: ['ک', 'ڑ', 'ا'], hi: 'कड़ा', roman: 'Kada', emoji: '⭕' },
+        { ur: 'جڑا', letters: ['ج', 'ڑ', 'ا'], hi: 'जुड़ा', roman: 'Juda', emoji: '🔗' },
         { ur: 'بوٹ', letters: ['ب', 'و', 'ٹ'], hi: 'बूट', roman: 'Boot', emoji: '🥾' },
+        { ur: 'کوٹ', letters: ['ک', 'و', 'ٹ'], hi: 'कोट', roman: 'Coat', emoji: '🧥' },
+        { ur: 'نوٹ', letters: ['ن', 'و', 'ٹ'], hi: 'नोट', roman: 'Note', emoji: '💵' },
+        { ur: 'مٹر', letters: ['م', 'ٹ', 'ر'], hi: 'मटर', roman: 'Matar', emoji: '🫛' },
+        { ur: 'بٹن', letters: ['ب', 'ٹ', 'ن'], hi: 'बटन', roman: 'Button', emoji: '🔘' },
+        { ur: 'ٹکٹ', letters: ['ٹ', 'ک', 'ٹ'], hi: 'टिकट', roman: 'Ticket', emoji: '🎟️' },
         { ur: 'ڈاک', letters: ['ڈ', 'ا', 'ک'], hi: 'डाक', roman: 'Daak', emoji: '📮' },
+        { ur: 'ڈال', letters: ['ڈ', 'ا', 'ل'], hi: 'डाल', roman: 'Daal', emoji: '🌿' },
+        { ur: 'ڈول', letters: ['ڈ', 'و', 'ل'], hi: 'डोल', roman: 'Dol', emoji: '🪣' },
+        { ur: 'ڈبہ', letters: ['ڈ', 'ب', 'ہ'], hi: 'डब्बा', roman: 'Dabba', emoji: '📦' },
+        { ur: 'نڈر', letters: ['ن', 'ڈ', 'ر'], hi: 'निडर', roman: 'Nidar', emoji: '🦸' },
         { ur: 'بطخ', letters: ['ب', 'ط', 'خ'], hi: 'बतख़', roman: 'Batakh', emoji: '🦆' },
         { ur: 'ثمر', letters: ['ث', 'م', 'ر'], hi: 'समर', roman: 'Samar', emoji: '🍇' },
+        { ur: 'اثر', letters: ['ا', 'ث', 'ر'], hi: 'असर', roman: 'Asar', emoji: '✨' },
         { ur: 'حوض', letters: ['ح', 'و', 'ض'], hi: 'हौज़', roman: 'Hauz', emoji: '⛲' },
+        { ur: 'فرض', letters: ['ف', 'ر', 'ض'], hi: 'फ़र्ज़', roman: 'Farz', emoji: '⭐' },
+        { ur: 'نبض', letters: ['ن', 'ب', 'ض'], hi: 'नब्ज़', roman: 'Nabz', emoji: '💓' },
+        { ur: 'ضلع', letters: ['ض', 'ل', 'ع'], hi: 'ज़िला', roman: 'Zila', emoji: '🗺️' },
         { ur: 'ظفر', letters: ['ظ', 'ف', 'ر'], hi: 'ज़फ़र', roman: 'Zafar', emoji: '🏆' },
+        { ur: 'نظر', letters: ['ن', 'ظ', 'ر'], hi: 'नज़र', roman: 'Nazar', emoji: '👀' },
+        { ur: 'نظم', letters: ['ن', 'ظ', 'م'], hi: 'नज़्म', roman: 'Nazm', emoji: '📜' },
+        { ur: 'لفظ', letters: ['ل', 'ف', 'ظ'], hi: 'लफ़्ज़', roman: 'Lafz', emoji: '🔤' },
+        { ur: 'ذکر', letters: ['ذ', 'ک', 'ر'], hi: 'ज़िक्र', roman: 'Zikr', emoji: '📿' },
+        { ur: 'ذہن', letters: ['ذ', 'ہ', 'ن'], hi: 'ज़ेहन', roman: 'Zehan', emoji: '🧠' },
+        { ur: 'غذا', letters: ['غ', 'ذ', 'ا'], hi: 'ग़िज़ा', roman: 'Ghiza', emoji: '🥗' },
         { ur: 'زرد', letters: ['ز', 'ر', 'د'], hi: 'ज़र्द', roman: 'Zard', emoji: '💛' },
+        { ur: 'مژہ', letters: ['م', 'ژ', 'ہ'], hi: 'मिझा', roman: 'Mizha', emoji: '👁️' },
+        { ur: 'ژرف', letters: ['ژ', 'ر', 'ف'], hi: 'झर्फ़', roman: 'Zharf', emoji: '🌊' },
+        { ur: 'گیت', letters: ['گ', 'ی', 'ت'], hi: 'गीत', roman: 'Geet', emoji: '🎵' },
+        { ur: 'گرم', letters: ['گ', 'ر', 'م'], hi: 'गरम', roman: 'Garam', emoji: '☕' },
+        { ur: 'پاک', letters: ['پ', 'ا', 'ک'], hi: 'पाक', roman: 'Paak', emoji: '🤍' },
+        { ur: 'ماں', letters: ['م', 'ا', 'ں'], hi: 'माँ', roman: 'Maan', emoji: '🤱' },
+        { ur: 'ہاں', letters: ['ہ', 'ا', 'ں'], hi: 'हाँ', roman: 'Haan', emoji: '👍' },
 
-        // --- 4-Harf & Madrasa Asaan Lafz (24) ---
+        // ==================== LEVEL 3: 4-HARF ALFAAZ (84) ====================
         { ur: 'کتاب', letters: ['ک', 'ت', 'ا', 'ب'], hi: 'किताब', roman: 'Kitaab', emoji: '📚' },
-        { ur: 'مدرسہ', letters: ['م', 'د', 'ر', 'س', 'ہ'], hi: 'मदरसा', roman: 'Madrasa', emoji: '🏫' },
         { ur: 'پانی', letters: ['پ', 'ا', 'ن', 'ی'], hi: 'पानी', roman: 'Paani', emoji: '💧' },
         { ur: 'تارا', letters: ['ت', 'ا', 'ر', 'ا'], hi: 'तारा', roman: 'Taara', emoji: '🌟' },
         { ur: 'بادل', letters: ['ب', 'ا', 'د', 'ل'], hi: 'बादल', roman: 'Baadal', emoji: '☁️' },
@@ -1084,20 +1254,139 @@
         { ur: 'سورج', letters: ['س', 'و', 'ر', 'ج'], hi: 'सूरज', roman: 'Sooraj', emoji: '🌞' },
         { ur: 'درخت', letters: ['د', 'ر', 'خ', 'ت'], hi: 'दरख़्त', roman: 'Darakht', emoji: '🌲' },
         { ur: 'پودا', letters: ['پ', 'و', 'د', 'ا'], hi: 'पौदा', roman: 'Pauda', emoji: '🌱' },
+        { ur: 'پودے', letters: ['پ', 'و', 'د', 'ے'], hi: 'पौदे', roman: 'Pauday', emoji: '🌿' },
+        { ur: 'پتنگ', letters: ['پ', 'ت', 'ن', 'گ'], hi: 'पतंग', roman: 'Patang', emoji: '🪁' },
+        { ur: 'پالک', letters: ['پ', 'ا', 'ل', 'ک'], hi: 'पालक', roman: 'Paalak', emoji: '🥬' },
+        { ur: 'پاپڑ', letters: ['پ', 'ا', 'پ', 'ڑ'], hi: 'पापड़', roman: 'Paapad', emoji: '🍘' },
+        { ur: 'پہاڑ', letters: ['پ', 'ہ', 'ا', 'ڑ'], hi: 'पहाड़', roman: 'Pahaad', emoji: '⛰️' },
         { ur: 'چابی', letters: ['چ', 'ا', 'ب', 'ی'], hi: 'चाबी', roman: 'Chaabi', emoji: '🔑' },
+        { ur: 'چاول', letters: ['چ', 'ا', 'و', 'ل'], hi: 'चावल', roman: 'Chaawal', emoji: '🍚' },
+        { ur: 'چادر', letters: ['چ', 'ا', 'د', 'ر'], hi: 'चादर', roman: 'Chaadar', emoji: '🛏️' },
+        { ur: 'چوزہ', letters: ['چ', 'و', 'ز', 'ہ'], hi: 'चूज़ा', roman: 'Chooza', emoji: '🐥' },
+        { ur: 'چیتا', letters: ['چ', 'ی', 'ت', 'ا'], hi: 'चीता', roman: 'Cheeta', emoji: '🐆' },
+        { ur: 'چڑیا', letters: ['چ', 'ڑ', 'ی', 'ا'], hi: 'चिड़िया', roman: 'Chidiya', emoji: '🐦' },
+        { ur: 'چراغ', letters: ['چ', 'ر', 'ا', 'غ'], hi: 'चिराग़', roman: 'Chiraagh', emoji: '🪔' },
+        { ur: 'چوٹی', letters: ['چ', 'و', 'ٹ', 'ی'], hi: 'चोटी', roman: 'Choti', emoji: '🏔️' },
         { ur: 'روٹی', letters: ['ر', 'و', 'ٹ', 'ی'], hi: 'रोटी', roman: 'Roti', emoji: '🫓' },
+        { ur: 'ٹوپی', letters: ['ٹ', 'و', 'پ', 'ی'], hi: 'टोपी', roman: 'Topi', emoji: '🧢' },
+        { ur: 'اینٹ', letters: ['ا', 'ی', 'ن', 'ٹ'], hi: 'ईंट', roman: 'Eent', emoji: '🧱' },
+        { ur: 'اونٹ', letters: ['ا', 'و', 'ن', 'ٹ'], hi: 'ऊँट', roman: 'Oont', emoji: '🐪' },
+        { ur: 'بسکٹ', letters: ['ب', 'س', 'ک', 'ٹ'], hi: 'बिस्कुट', roman: 'Biscuit', emoji: '🍪' },
+        { ur: 'لوٹا', letters: ['ل', 'و', 'ٹ', 'ا'], hi: 'लोटा', roman: 'Lota', emoji: '🏺' },
         { ur: 'گاڑی', letters: ['گ', 'ا', 'ڑ', 'ی'], hi: 'गाड़ी', roman: 'Gaadi', emoji: '🚗' },
-        { ur: 'طوطا', letters: ['ط', 'و', 'ط', 'ا'], hi: 'तोता', roman: 'Tota', emoji: '🦜' },
+        { ur: 'گڑیا', letters: ['گ', 'ڑ', 'ی', 'ا'], hi: 'गुड़िया', roman: 'Gudiya', emoji: '🪆' },
         { ur: 'گلاب', letters: ['گ', 'ل', 'ا', 'ب'], hi: 'गुलाब', roman: 'Gulaab', emoji: '🌹' },
+        { ur: 'گاجر', letters: ['گ', 'ا', 'ج', 'ر'], hi: 'गाजर', roman: 'Gaajar', emoji: '🥕' },
+        { ur: 'گیند', letters: ['گ', 'ی', 'ن', 'د'], hi: 'गेंद', roman: 'Gend', emoji: '⚽' },
+        { ur: 'گلاس', letters: ['گ', 'ل', 'ا', 'س'], hi: 'गिलास', roman: 'Gilaas', emoji: '🥛' },
+        { ur: 'گندم', letters: ['گ', 'ن', 'د', 'م'], hi: 'गंदुम', roman: 'Gandum', emoji: '🌾' },
+        { ur: 'مرغی', letters: ['م', 'ر', 'غ', 'ی'], hi: 'मुर्ग़ी', roman: 'Murghi', emoji: '🐔' },
+        { ur: 'دماغ', letters: ['د', 'م', 'ا', 'غ'], hi: 'दिमाग़', roman: 'Dimaagh', emoji: '🧠' },
+        { ur: 'خیمہ', letters: ['خ', 'ی', 'م', 'ہ'], hi: 'ख़ेमा', roman: 'Khema', emoji: '⛺' },
+        { ur: 'خدمت', letters: ['خ', 'د', 'م', 'ت'], hi: 'ख़िदमत', roman: 'Khidmat', emoji: '🤝' },
+        { ur: 'سبزی', letters: ['س', 'ب', 'ز', 'ی'], hi: 'सब्ज़ी', roman: 'Sabzi', emoji: '🥦' },
+        { ur: 'زمین', letters: ['ز', 'م', 'ی', 'ن'], hi: 'ज़मीन', roman: 'Zameen', emoji: '🌍' },
+        { ur: 'زبان', letters: ['ز', 'ب', 'ا', 'ن'], hi: 'ज़बान', roman: 'Zabaan', emoji: '🗣️' },
+        { ur: 'کیڑے', letters: ['ک', 'ی', 'ڑ', 'ے'], hi: 'कीड़े', roman: 'Keeday', emoji: '🐛' },
+        { ur: 'کپڑے', letters: ['ک', 'پ', 'ڑ', 'ے'], hi: 'कपड़े', roman: 'Kapday', emoji: '👕' },
+        { ur: 'ٹکڑے', letters: ['ٹ', 'ک', 'ڑ', 'ے'], hi: 'टुकड़े', roman: 'Tukday', emoji: '🧩' },
+        { ur: 'جوڑے', letters: ['ج', 'و', 'ڑ', 'ے'], hi: 'जोड़े', roman: 'Joday', emoji: '👟' },
+        { ur: 'لکڑی', letters: ['ل', 'ک', 'ڑ', 'ی'], hi: 'लकड़ी', roman: 'Lakdi', emoji: '🪵' },
+        { ur: 'مکڑی', letters: ['م', 'ک', 'ڑ', 'ی'], hi: 'मकड़ी', roman: 'Makdi', emoji: '🕷️' },
+        { ur: 'انڈا', letters: ['ا', 'ن', 'ڈ', 'ا'], hi: 'अंडा', roman: 'Anda', emoji: '🥚' },
+        { ur: 'انڈے', letters: ['ا', 'ن', 'ڈ', 'ے'], hi: 'अंडे', roman: 'Anday', emoji: '🥚' },
+        { ur: 'ڈنڈا', letters: ['ڈ', 'ن', 'ڈ', 'ا'], hi: 'डंडा', roman: 'Danda', emoji: '🦯' },
+        { ur: 'ڈالی', letters: ['ڈ', 'ا', 'ل', 'ی'], hi: 'डाली', roman: 'Daali', emoji: '🌱' },
+        { ur: 'منڈی', letters: ['م', 'ن', 'ڈ', 'ی'], hi: 'मंडी', roman: 'Mandi', emoji: '🧺' },
+        { ur: 'کنڈی', letters: ['ک', 'ن', 'ڈ', 'ی'], hi: 'कुंडी', roman: 'Kundi', emoji: '🔒' },
+        { ur: 'طوطا', letters: ['ط', 'و', 'ط', 'ا'], hi: 'तोता', roman: 'Tota', emoji: '🦜' },
+        { ur: 'طاقت', letters: ['ط', 'ا', 'ق', 'ت'], hi: 'ताक़त', roman: 'Taaqat', emoji: '💪' },
+        { ur: 'قطار', letters: ['ق', 'ط', 'ا', 'ر'], hi: 'क़तार', roman: 'Qataar', emoji: '🚶' },
         { ur: 'انار', letters: ['ا', 'ن', 'ا', 'ر'], hi: 'अनार', roman: 'Anaar', emoji: '🍎' },
         { ur: 'کیلا', letters: ['ک', 'ی', 'ل', 'ا'], hi: 'केला', roman: 'Kela', emoji: '🍌' },
         { ur: 'تتلی', letters: ['ت', 'ت', 'ل', 'ی'], hi: 'तितली', roman: 'Titli', emoji: '🦋' },
         { ur: 'بکری', letters: ['ب', 'ک', 'ر', 'ی'], hi: 'बकरी', roman: 'Bakri', emoji: '🐐' },
         { ur: 'کاغذ', letters: ['ک', 'ا', 'غ', 'ذ'], hi: 'काग़ज़', roman: 'Kaaghaz', emoji: '📝' },
+        { ur: 'لذیذ', letters: ['ل', 'ذ', 'ی', 'ذ'], hi: 'लज़ीज़', roman: 'Lazeez', emoji: '😋' },
         { ur: 'صابن', letters: ['ص', 'ا', 'ب', 'ن'], hi: 'साबुन', roman: 'Saabun', emoji: '🧼' },
+        { ur: 'قمیص', letters: ['ق', 'م', 'ی', 'ص'], hi: 'क़मीस', roman: 'Qamees', emoji: '👔' },
         { ur: 'عینک', letters: ['ع', 'ی', 'ن', 'ک'], hi: 'ऐनक', roman: 'Ainak', emoji: '👓' },
+        { ur: 'ثواب', letters: ['ث', 'و', 'ا', 'ب'], hi: 'सवाब', roman: 'Sawaab', emoji: '🌟' },
+        { ur: 'ثابت', letters: ['ث', 'ا', 'ب', 'ت'], hi: 'साबित', roman: 'Saabit', emoji: '✅' },
+        { ur: 'ثبوت', letters: ['ث', 'ب', 'و', 'ت'], hi: 'सबूत', roman: 'Saboot', emoji: '🔍' },
+        { ur: 'اکثر', letters: ['ا', 'ک', 'ث', 'ر'], hi: 'अक्सर', roman: 'Aksar', emoji: '🔄' },
+        { ur: 'مثال', letters: ['م', 'ث', 'ا', 'ل'], hi: 'मिसाल', roman: 'Misaal', emoji: '💡' },
+        { ur: 'مثلث', letters: ['م', 'ث', 'ل', 'ث'], hi: 'मुसल्लस', roman: 'Musallas', emoji: '🔺' },
+        { ur: 'حاضر', letters: ['ح', 'ا', 'ض', 'ر'], hi: 'हाज़िर', roman: 'Haazir', emoji: '🙋' },
+        { ur: 'مریض', letters: ['م', 'ر', 'ی', 'ض'], hi: 'मरीज़', roman: 'Mareez', emoji: '🏥' },
+        { ur: 'منظر', letters: ['م', 'ن', 'ظ', 'ر'], hi: 'मंज़र', roman: 'Manzar', emoji: '🏞️' },
+        { ur: 'نظام', letters: ['ن', 'ظ', 'ا', 'م'], hi: 'निज़ाम', roman: 'Nizaam', emoji: '⚙️' },
         { ur: 'ژالہ', letters: ['ژ', 'ا', 'ل', 'ہ'], hi: 'झाला', roman: 'Zhaala', emoji: '🌨️' },
-        { ur: 'تارے', letters: ['ت', 'ا', 'ر', 'ے'], hi: 'तारे', roman: 'Taare', emoji: '✨' }
+        { ur: 'مژدہ', letters: ['م', 'ژ', 'د', 'ہ'], hi: 'मुझ्दा', roman: 'Muzhda', emoji: '🎉' },
+        { ur: 'ویژن', letters: ['و', 'ی', 'ژ', 'ن'], hi: 'विज़न', roman: 'Vision', emoji: '🔭' },
+        { ur: 'تارے', letters: ['ت', 'ا', 'ر', 'ے'], hi: 'तारे', roman: 'Taare', emoji: '✨' },
+        { ur: 'دانے', letters: ['د', 'ا', 'ن', 'ے'], hi: 'दाने', roman: 'Daane', emoji: '🌾' },
+        { ur: 'یہاں', letters: ['ی', 'ہ', 'ا', 'ں'], hi: 'यहाँ', roman: 'Yahaan', emoji: '📍' },
+        { ur: 'وہاں', letters: ['و', 'ہ', 'ا', 'ں'], hi: 'वहाँ', roman: 'Wahaan', emoji: '🗺️' },
+        { ur: 'کہاں', letters: ['ک', 'ہ', 'ا', 'ں'], hi: 'कहाँ', roman: 'Kahaan', emoji: '❓' },
+        { ur: 'جہاں', letters: ['ج', 'ہ', 'ا', 'ں'], hi: 'जहाँ', roman: 'Jahaan', emoji: '🌏' },
+
+        // ==================== LEVEL 4: 5-HARF ALFAAZ (55) ====================
+        { ur: 'مدرسہ', letters: ['م', 'د', 'ر', 'س', 'ہ'], hi: 'मदरसा', roman: 'Madrasa', emoji: '🏫' },
+        { ur: 'آسمان', letters: ['آ', 'س', 'م', 'ا', 'ن'], hi: 'आसमान', roman: 'Aasmaan', emoji: '🌌' },
+        { ur: 'آفتاب', letters: ['آ', 'ف', 'ت', 'ا', 'ب'], hi: 'आफ़ताब', roman: 'Aaftaab', emoji: '☀️' },
+        { ur: 'آمدنی', letters: ['آ', 'م', 'د', 'ن', 'ی'], hi: 'आमदनी', roman: 'Aamdani', emoji: '💰' },
+        { ur: 'آزادی', letters: ['آ', 'ز', 'ا', 'د', 'ی'], hi: 'आज़ादी', roman: 'Aazaadi', emoji: '🕊️' },
+        { ur: 'استاد', letters: ['ا', 'س', 'ت', 'ا', 'د'], hi: 'उस्ताद', roman: 'Ustaad', emoji: '👨‍🏫' },
+        { ur: 'امرود', letters: ['ا', 'م', 'ر', 'و', 'د'], hi: 'अमरूद', roman: 'Amrood', emoji: '🍐' },
+        { ur: 'انگور', letters: ['ا', 'ن', 'گ', 'و', 'ر'], hi: 'अंगूर', roman: 'Angoor', emoji: '🍇' },
+        { ur: 'اخروٹ', letters: ['ا', 'خ', 'ر', 'و', 'ٹ'], hi: 'अख़रोट', roman: 'Akhrot', emoji: '🌰' },
+        { ur: 'اژدہا', letters: ['ا', 'ژ', 'د', 'ہ', 'ا'], hi: 'अझ़दहा', roman: 'Azhdaha', emoji: '🐉' },
+        { ur: 'انسان', letters: ['ا', 'ن', 'س', 'ا', 'ن'], hi: 'इंसान', roman: 'Insaan', emoji: '🧑' },
+        { ur: 'بازار', letters: ['ب', 'ا', 'ز', 'ا', 'ر'], hi: 'बाज़ार', roman: 'Baazaar', emoji: '🛍️' },
+        { ur: 'بادام', letters: ['ب', 'ا', 'د', 'ا', 'م'], hi: 'बादाम', roman: 'Baadaam', emoji: '🥜' },
+        { ur: 'برسات', letters: ['ب', 'ر', 'س', 'ا', 'ت'], hi: 'बरसात', roman: 'Barsaat', emoji: '🌧️' },
+        { ur: 'بیمار', letters: ['ب', 'ی', 'م', 'ا', 'ر'], hi: 'बीमार', roman: 'Beemaar', emoji: '🤒' },
+        { ur: 'پرندہ', letters: ['پ', 'ر', 'ن', 'د', 'ہ'], hi: 'परिंदा', roman: 'Parinda', emoji: '🐦' },
+        { ur: 'پیالہ', letters: ['پ', 'ی', 'ا', 'ل', 'ہ'], hi: 'प्याला', roman: 'Pyaala', emoji: '🥣' },
+        { ur: 'پپیتا', letters: ['پ', 'پ', 'ی', 'ت', 'ا'], hi: 'पपीता', roman: 'Papeeta', emoji: '🍈' },
+        { ur: 'پکوڑے', letters: ['پ', 'ک', 'و', 'ڑ', 'ے'], hi: 'पकोड़े', roman: 'Pakoday', emoji: '🧆' },
+        { ur: 'پہاڑی', letters: ['پ', 'ہ', 'ا', 'ڑ', 'ی'], hi: 'पहाड़ी', roman: 'Pahaadi', emoji: '🏔️' },
+        { ur: 'پڑوسی', letters: ['پ', 'ڑ', 'و', 'س', 'ی'], hi: 'पड़ोसी', roman: 'Padosi', emoji: '🏘️' },
+        { ur: 'تربوز', letters: ['ت', 'ر', 'ب', 'و', 'ز'], hi: 'तरबूज़', roman: 'Tarbooz', emoji: '🍉' },
+        { ur: 'تصویر', letters: ['ت', 'ص', 'و', 'ی', 'ر'], hi: 'तस्वीर', roman: 'Tasveer', emoji: '🖼️' },
+        { ur: 'تعلیم', letters: ['ت', 'ع', 'ل', 'ی', 'م'], hi: 'तालीम', roman: 'Taaleem', emoji: '🎓' },
+        { ur: 'تسبیح', letters: ['ت', 'س', 'ب', 'ی', 'ح'], hi: 'तस्बीह', roman: 'Tasbeeh', emoji: '📿' },
+        { ur: 'تہوار', letters: ['ت', 'ہ', 'و', 'ا', 'ر'], hi: 'त्योहार', roman: 'Tehwaar', emoji: '🎊' },
+        { ur: 'ٹماٹر', letters: ['ٹ', 'م', 'ا', 'ٹ', 'ر'], hi: 'टमाटर', roman: 'Tamaatar', emoji: '🍅' },
+        { ur: 'ٹوکری', letters: ['ٹ', 'و', 'ک', 'ر', 'ی'], hi: 'टोकरी', roman: 'Tokri', emoji: '🧺' },
+        { ur: 'جانور', letters: ['ج', 'ا', 'ن', 'و', 'ر'], hi: 'जानवर', roman: 'Jaanwar', emoji: '🐾' },
+        { ur: 'چاندی', letters: ['چ', 'ا', 'ن', 'د', 'ی'], hi: 'चाँदी', roman: 'Chaandi', emoji: '🥈' },
+        { ur: 'چپاتی', letters: ['چ', 'پ', 'ا', 'ت', 'ی'], hi: 'चपाती', roman: 'Chapaati', emoji: '🫓' },
+        { ur: 'چمکتا', letters: ['چ', 'م', 'ک', 'ت', 'ا'], hi: 'चमकता', roman: 'Chamakta', emoji: '✨' },
+        { ur: 'خرگوش', letters: ['خ', 'ر', 'گ', 'و', 'ش'], hi: 'ख़रगोश', roman: 'Khargosh', emoji: '🐇' },
+        { ur: 'دربار', letters: ['د', 'ر', 'ب', 'ا', 'ر'], hi: 'दरबार', roman: 'Darbaar', emoji: '🏰' },
+        { ur: 'ڈاکٹر', letters: ['ڈ', 'ا', 'ک', 'ٹ', 'ر'], hi: 'डॉक्टर', roman: 'Doctor', emoji: '👨‍⚕️' },
+        { ur: 'ڈراما', letters: ['ڈ', 'ر', 'ا', 'م', 'ا'], hi: 'ड्रामा', roman: 'Drama', emoji: '🎭' },
+        { ur: 'ریڈیو', letters: ['ر', 'ی', 'ڈ', 'ی', 'و'], hi: 'रेडियो', roman: 'Radio', emoji: '📻' },
+        { ur: 'ذخیرہ', letters: ['ذ', 'خ', 'ی', 'ر', 'ہ'], hi: 'ज़ख़ीरा', roman: 'Zakheera', emoji: '📦' },
+        { ur: 'معذرت', letters: ['م', 'ع', 'ذ', 'ر', 'ت'], hi: 'माज़िरत', roman: 'Maazirat', emoji: '🙏' },
+        { ur: 'رمضان', letters: ['ر', 'م', 'ض', 'ا', 'ن'], hi: 'रमज़ान', roman: 'Ramzaan', emoji: '🌙' },
+        { ur: 'مضمون', letters: ['م', 'ض', 'م', 'و', 'ن'], hi: 'मज़मून', roman: 'Mazmoon', emoji: '✍️' },
+        { ur: 'صندوق', letters: ['ص', 'ن', 'د', 'و', 'ق'], hi: 'संदूक़', roman: 'Sandooq', emoji: '🧰' },
+        { ur: 'طوفان', letters: ['ط', 'و', 'ف', 'ا', 'ن'], hi: 'तूफ़ान', roman: 'Toofaan', emoji: '🌪️' },
+        { ur: 'طبیعت', letters: ['ط', 'ب', 'ی', 'ع', 'ت'], hi: 'तबीयत', roman: 'Tabiyat', emoji: '🩺' },
+        { ur: 'محفوظ', letters: ['م', 'ح', 'ف', 'و', 'ظ'], hi: 'महफ़ूज़', roman: 'Mahfooz', emoji: '🛡️' },
+        { ur: 'وظیفہ', letters: ['و', 'ظ', 'ی', 'ف', 'ہ'], hi: 'वज़ीफ़ा', roman: 'Wazeefa', emoji: '🎓' },
+        { ur: 'کبوتر', letters: ['ک', 'ب', 'و', 'ت', 'ر'], hi: 'कबूतर', roman: 'Kabootar', emoji: '🕊️' },
+        { ur: 'کنواں', letters: ['ک', 'ن', 'و', 'ا', 'ں'], hi: 'कुआँ', roman: 'Kunwaan', emoji: '🪣' },
+        { ur: 'مہماں', letters: ['م', 'ہ', 'م', 'ا', 'ں'], hi: 'मेहमान', roman: 'Mehmaan', emoji: '🤝' },
+        { ur: 'گلہری', letters: ['گ', 'ل', 'ہ', 'ر', 'ی'], hi: 'गिलहरी', roman: 'Gilahri', emoji: '🐿️' },
+        { ur: 'گلدان', letters: ['گ', 'ل', 'د', 'ا', 'ن'], hi: 'गुलदान', roman: 'Guldaan', emoji: '🏺' },
+        { ur: 'مکوڑے', letters: ['م', 'ک', 'و', 'ڑ', 'ے'], hi: 'मकोड़े', roman: 'Makoday', emoji: '🐜' },
+        { ur: 'میدان', letters: ['م', 'ی', 'د', 'ا', 'ن'], hi: 'मैदान', roman: 'Maidaan', emoji: '🏟️' },
+        { ur: 'مزدور', letters: ['م', 'ز', 'د', 'و', 'ر'], hi: 'मज़दूर', roman: 'Mazdoor', emoji: '👷' },
+        { ur: 'غبارہ', letters: ['غ', 'ب', 'ا', 'ر', 'ہ'], hi: 'ग़ुब्बारा', roman: 'Ghubbaara', emoji: '🎈' }
       ];
 
       // Complete Urdu Huroof-e-Tahajji Pool for Extra Distractor Tiles
@@ -1105,8 +1394,15 @@
         'ا', 'آ', 'ب', 'پ', 'ت', 'ٹ', 'ث', 'ج', 'چ', 'ح', 'خ',
         'د', 'ڈ', 'ذ', 'ر', 'ڑ', 'ز', 'ژ', 'س', 'ش', 'ص', 'ض',
         'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ک', 'گ', 'ل', 'م', 'ن',
-        'و', 'ہ', 'ی', 'ے'
+        'ں', 'و', 'ہ', 'ی', 'ے'
       ];
+
+      const LEVEL_META = {
+        1: { harfCount: 2, label: 'Level 1 • 2 Harf', urduLabel: 'لیول ١ (٢ حروف)', starters: ['دل', 'گل', 'آم'] },
+        2: { harfCount: 3, label: 'Level 2 • 3 Harf', urduLabel: 'لیول ٢ (٣ حروف)', starters: ['قلم', 'نام', 'سڑک'] },
+        3: { harfCount: 4, label: 'Level 3 • 4 Harf', urduLabel: 'لیول ٣ (٤ حروف)', starters: ['کتاب', 'چڑیا', 'کپڑے'] },
+        4: { harfCount: 5, label: 'Level 4 • 5 Harf', urduLabel: 'لیول ٤ (٥ حروف)', starters: ['مدرسہ', 'ٹماٹر', 'پکوڑے'] }
+      };
 
       // MediaPipe 21-Landmark Hand Skeleton Connections (All 5 Fingers + Palm)
       const HAND_CONNECTIONS = [
@@ -1120,7 +1416,7 @@
       const FINGERTIP_INDICES = [4, 8, 12, 16, 20];
 
       /* =====================================================================
-       * 2. DOM REFERENCES & GAME STATE
+       * 2. DOM REFERENCES & LEVEL / GAME STATE
        * ===================================================================== */
       const appShell = document.getElementById('appShell');
       const videoEl = document.getElementById('cameraVideo');
@@ -1130,10 +1426,14 @@
       const scoreValEl = document.getElementById('scoreVal');
       const scorePillEl = document.getElementById('scorePill');
       const roundValEl = document.getElementById('roundVal');
+      const targetTagEl = document.getElementById('targetTag');
       const targetEmojiEl = document.getElementById('targetEmoji');
       const targetUrduWordEl = document.getElementById('targetUrduWord');
       const stepSlotsEl = document.getElementById('stepSlots');
       const huroofTrayEl = document.getElementById('huroofTray');
+      const levelBtns = Array.from(document.querySelectorAll('.lvl-btn'));
+      const startLvlChips = Array.from(document.querySelectorAll('.start-lvl-chip'));
+      const heroSubTitleEl = document.getElementById('heroSubTitle');
 
       const handOrbEls = [
         document.getElementById('handOrb0'),
@@ -1161,20 +1461,22 @@
       let viewportH = window.innerHeight;
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      let deck = [];
-      let roundIndex = 0;
+      // Separate shuffled decks & cursors per Level (1: 2-harf, 2: 3-harf, 3: 4-harf, 4: 5-harf)
+      const levelDecks = { 1: [], 2: [], 3: [], 4: [] };
+      const levelCursors = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      let currentLevel = 1;
       let score = 0;
       let currentWord = WORD_BANK[0];
-      let builtCount = 0; // Number of letters joined so far in multi-letter words
-      let trayTiles = []; // { id, char, used, el, barEl, progress, hoverSlot }
-      let roundLocked = false; // True while celebration is playing
+      let builtCount = 0;
+      let trayTiles = [];
+      let roundLocked = false;
       let mergeCooldownUntil = 0;
       let toastTimer = null;
 
       // Persistent 2-Hand Slots so Held Letters NEVER Drop on Camera Jitter!
       const handSlots = [
-        createHandSlot(0, 'Left', '#34d399', '#059669'),  // Slot 0: Emerald (usually Right side of mirrored view)
-        createHandSlot(1, 'Right', '#fbbf24', '#d97706')  // Slot 1: Gold (usually Left side of mirrored view)
+        createHandSlot(0, 'Left', '#34d399', '#059669'),
+        createHandSlot(1, 'Right', '#fbbf24', '#d97706')
       ];
 
       function createHandSlot(id, expectedLabel, primaryColor, glowColor) {
@@ -1192,13 +1494,11 @@
           wristX: id === 0 ? viewportW * 0.72 : viewportW * 0.28,
           wristY: viewportH * 0.75,
           landmarks: null,
-          // held: null | { text: string, tileIds: number[], isPrefix: boolean }
           held: null,
           pickGraceUntil: 0
         };
       }
 
-      // Particles (Sparks & Confetti)
       const confettiParticles = [];
       const sparkParticles = [];
 
@@ -1224,7 +1524,6 @@
           window.speechSynthesis.onvoiceschanged = () => {
             availableVoices = window.speechSynthesis.getVoices() || [];
           };
-          // Unlock mobile TTS inside user gesture
           try {
             const warm = new SpeechSynthesisUtterance('');
             warm.volume = 0;
@@ -1270,6 +1569,13 @@
         });
       }
 
+      function sfxLevelUp() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+        notes.forEach((n, idx) => {
+          setTimeout(() => playTone(n, 0.26, 'triangle', 0.18), idx * 80);
+        });
+      }
+
       function sfxWrong() {
         playTone(230, 0.18, 'sawtooth', 0.11, 165);
         setTimeout(() => playTone(185, 0.22, 'sawtooth', 0.11, 135), 130);
@@ -1301,7 +1607,6 @@
             utter.lang = hindiVoice.lang;
             utter.voice = hindiVoice;
           } else {
-            // Try Urdu script with ur-PK lang tag; fallback voice reads roman if needed
             utter.text = indiaEnVoice ? wordObj.roman : wordObj.ur;
             utter.lang = indiaEnVoice ? indiaEnVoice.lang : 'ur-PK';
             if (indiaEnVoice) utter.voice = indiaEnVoice;
@@ -1312,7 +1617,7 @@
       }
 
       /* =====================================================================
-       * 4. DECK SHUFFLING & ROUND SETUP (72 WORDS)
+       * 4. 4-LEVEL DECK SYSTEM (2 HARF -> 3 HARF -> 4 HARF -> 5 HARF)
        * ===================================================================== */
       function shuffleArray(arr) {
         const copy = arr.slice();
@@ -1323,34 +1628,86 @@
         return copy;
       }
 
-      function buildDeck() {
-        // Feature iconic 2-harf, 3-harf, and 4-harf starters in first 3 rounds, then shuffle rest!
-        const starterWords = ['دل', 'قلم', 'کتاب'];
-        const starters = starterWords
-          .map(w => WORD_BANK.find(item => item.ur === w))
-          .filter(Boolean);
-        const rest = shuffleArray(WORD_BANK.filter(item => !starterWords.includes(item.ur)));
-        deck = [...starters, ...rest];
+      function buildAllLevelDecks() {
+        for (let lvl = 1; lvl <= 4; lvl++) {
+          const meta = LEVEL_META[lvl];
+          const pool = WORD_BANK.filter(w => w.letters.length === meta.harfCount);
+          const starters = meta.starters
+            .map(s => pool.find(item => item.ur === s))
+            .filter(Boolean);
+          const rest = shuffleArray(pool.filter(item => !meta.starters.includes(item.ur)));
+          levelDecks[lvl] = [...starters, ...rest];
+          levelCursors[lvl] = 0;
+        }
+        heroSubTitleEl.textContent = `AIR URDU JODO • ${WORD_BANK.length} ALFAAZ • 4 LEVELS`;
       }
 
-      function loadRound(index) {
-        if (index >= deck.length) {
-          deck = shuffleArray(WORD_BANK);
-          index = 0;
+      function syncLevelButtonsUI() {
+        levelBtns.forEach(btn => {
+          const lvl = Number(btn.getAttribute('data-level'));
+          btn.classList.toggle('active', lvl === currentLevel);
+        });
+        startLvlChips.forEach(chip => {
+          const lvl = Number(chip.getAttribute('data-start-level'));
+          chip.classList.toggle('selected', lvl === currentLevel);
+        });
+      }
+
+      function setLevel(lvl, announce = false) {
+        if (!LEVEL_META[lvl]) lvl = 1;
+        currentLevel = lvl;
+        syncLevelButtonsUI();
+        loadCurrentLevelWord();
+        if (announce) {
+          const meta = LEVEL_META[currentLevel];
+          sfxLevelUp();
+          showToast(`🎉 ${meta.urduLabel} شروع!`, `${meta.label} Unlocked!`, true);
+          if (gameRunning) {
+            setTimeout(() => speakWord(currentWord), 320);
+          }
         }
-        roundIndex = index;
-        currentWord = deck[roundIndex];
+      }
+
+      function advanceToNextWord() {
+        const deck = levelDecks[currentLevel];
+        levelCursors[currentLevel] += 1;
+
+        if (levelCursors[currentLevel] >= deck.length) {
+          // Reshuffle finished level for future replay and auto-advance to next level (2 -> 3 -> 4 -> 5)!
+          levelDecks[currentLevel] = shuffleArray(deck);
+          levelCursors[currentLevel] = 0;
+
+          if (currentLevel < 4) {
+            setLevel(currentLevel + 1, true);
+            return;
+          } else {
+            // Completed all 4 levels! Celebrate and cycle back or continue
+            sfxLevelUp();
+            showToast('🏆 ماشاءاللہ! چاروں لیول مکمل!', 'All 4 Levels Mastered!', true);
+            setLevel(1, false);
+            return;
+          }
+        }
+
+        loadCurrentLevelWord();
+      }
+
+      function loadCurrentLevelWord() {
+        const deck = levelDecks[currentLevel];
+        const idx = levelCursors[currentLevel];
+        const meta = LEVEL_META[currentLevel];
+
+        currentWord = deck[idx];
         builtCount = 0;
         roundLocked = false;
         celebrationModalEl.classList.remove('active');
 
-        // Clear held chunks on both hands
         handSlots[0].held = null;
         handSlots[1].held = null;
         updateHandOrbsDOM();
 
-        // Update HUD
-        roundValEl.textContent = `${roundIndex + 1} / ${deck.length}`;
+        roundValEl.textContent = `Lv ${currentLevel} • ${idx + 1} / ${deck.length}`;
+        targetTagEl.textContent = meta.label;
         targetEmojiEl.textContent = currentWord.emoji;
         targetUrduWordEl.textContent = currentWord.ur;
         renderStepDots();
@@ -1382,7 +1739,7 @@
 
         const combinedChars = shuffleArray([...needed, ...extras]);
         huroofTrayEl.style.setProperty('--tile-count', String(combinedChars.length));
-        const circumference = 2 * Math.PI * 45; // r=45 => ~282.74
+        const circumference = 2 * Math.PI * 45;
 
         combinedChars.forEach((char, idx) => {
           const slotEl = document.createElement('div');
@@ -1435,7 +1792,6 @@
             hoverSlot: -1
           };
 
-          // Optional tap assist for quick testing / accessibility
           tileEl.addEventListener('pointerdown', (e) => {
             e.preventDefault();
             if (roundLocked || tileObj.used) return;
@@ -1443,7 +1799,6 @@
             const freeSlot = !handSlots[0].held ? handSlots[0] : (!handSlots[1].held ? handSlots[1] : null);
             if (freeSlot) {
               latchTileToHand(tileObj, freeSlot);
-              // If both held via tap fallback without camera hands active, auto-test join after brief beat
               if (handSlots[0].held && handSlots[1].held && !handSlots[0].active && !handSlots[1].active) {
                 setTimeout(() => evaluateHandsMerge(), 360);
               }
@@ -1457,14 +1812,13 @@
       /* =====================================================================
        * 5. AIR-TOUCH TRAY SELECTION & STICKY HAND ORBS
        * ===================================================================== */
-      const DWELL_FILL_MS = 500;   // Smooth ~0.5s air-touch progress ring
-      const DWELL_DECAY_MS = 650;  // Forgiving decay so minor finger jitter never resets instantly
+      const DWELL_FILL_MS = 500;
+      const DWELL_DECAY_MS = 650;
 
       function updateTrayAirTouch(dtMs, now) {
         if (roundLocked) return;
 
-        // Determine which free hand(s) are hovering over which tray tile
-        const hoveredByTile = new Map(); // tileId -> handSlot
+        const hoveredByTile = new Map();
 
         for (const slot of handSlots) {
           if (!slot.active || slot.held !== null || now < slot.pickGraceUntil) continue;
@@ -1478,7 +1832,7 @@
             const rect = tile.el.getBoundingClientRect();
             const cx = rect.left + rect.width / 2;
             const cy = rect.top + rect.height / 2;
-            const hitRadius = Math.max(rect.width, rect.height) * 0.65; // Generous child-friendly hit zone
+            const hitRadius = Math.max(rect.width, rect.height) * 0.65;
             let dist = Math.hypot(slot.tipX - cx, slot.tipY - cy);
             if (midFinger) {
               dist = Math.min(dist, Math.hypot(midFinger.x - cx, midFinger.y - cy) * 1.05);
@@ -1494,7 +1848,6 @@
           }
         }
 
-        // Update progress rings & latch when full
         for (const tile of trayTiles) {
           if (tile.used) continue;
           const hoveringSlot = hoveredByTile.get(tile.id);
@@ -1557,7 +1910,6 @@
           orbEl.classList.add('visible');
           orbEl.classList.toggle('parked', !slot.active);
 
-          // Position firmly on fingertip (or parked neatly on its side if hand temporarily leaves frame)
           const targetX = slot.active ? slot.tipX : (i === 0 ? viewportW - 64 : 64);
           const targetY = slot.active ? (slot.tipY - 18) : (viewportH * 0.54);
           orbEl.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
@@ -1574,7 +1926,6 @@
 
         if (!s0.held || !s1.held || !s0.active || !s1.active) return;
 
-        // Check minimum distance across index fingertips, thumbs, middle fingers & palms so claps never miss!
         const tipDist = Math.hypot(s0.tipX - s1.tipX, s0.tipY - s1.tipY);
         const palmDist = Math.hypot(s0.palmX - s1.palmX, s0.palmY - s1.palmY);
         let effectiveDist = Math.min(tipDist, palmDist * 0.88);
@@ -1616,7 +1967,6 @@
             if (builtCount >= letters.length) {
               handleFullWordComplete(midX, midY);
             } else {
-              // Keep joined cursive prefix on the right-side hand (Urdu RTL anchor), free the other hand!
               const prefixText = letters.slice(0, builtCount).join('');
               const combinedIds = [...s0.held.tileIds, ...s1.held.tileIds];
               const rightSlot = s0.tipX >= s1.tipX ? s0 : s1;
@@ -1628,7 +1978,12 @@
 
               sfxPartialJoin();
               spawnSparks(midX, midY, '#fde047', 26);
-              showToast(`شاباش! "${prefixText}" بن گیا — اگلا حرف چنو`, `Shabash! Ab agla harf jodo`, true);
+              const isLastNext = (builtCount === letters.length - 1);
+              showToast(
+                isLastNext ? `شاباش! "${prefixText}" — اب آخری حرف چنو` : `شاباش! "${prefixText}" بن گیا — اگلا حرف چنو`,
+                'Shabash! Ab agla harf jodo',
+                true
+              );
               updateHandOrbsDOM();
               updateGuidanceText();
             }
@@ -1666,12 +2021,16 @@
 
             sfxPartialJoin();
             spawnSparks(midX, midY, '#34d399', 26);
-            showToast(`شاباش! "${prefixText}" — اب آخری حرف ملاؤ`, `Shabash! Agla harf chuno`, true);
+            const isLastNext = (builtCount === letters.length - 1);
+            showToast(
+              isLastNext ? `شاباش! "${prefixText}" — اب آخری حرف ملاؤ` : `شاباش! "${prefixText}" — اب اگلا حرف ملاؤ`,
+              'Shabash! Agla harf chuno',
+              true
+            );
             updateHandOrbsDOM();
             updateGuidanceText();
           }
         } else {
-          // Only return the wrong single harf to the tray; keep their built prefix safe!
           handleWrongJoin(false, letterSlot);
         }
       }
@@ -1682,7 +2041,6 @@
         handSlots[1].held = null;
         updateHandOrbsDOM();
 
-        // Update Score
         const gained = currentWord.letters.length * 5;
         score += gained;
         scoreValEl.textContent = `${score}`;
@@ -1693,7 +2051,6 @@
         appShell.classList.add('flash-success');
         setTimeout(() => appShell.classList.remove('flash-success'), 700);
 
-        // Show Big Nastaliq Zoom + Glow Celebration
         celebEmojiEl.textContent = currentWord.emoji;
         celebWordEl.textContent = currentWord.ur;
         celebBreakdownEl.textContent = `${currentWord.letters.join(' + ')} = ${currentWord.ur}`;
@@ -1706,7 +2063,7 @@
         guideUrduEl.textContent = `ماشاءاللہ! نیا لفظ بنا: ${currentWord.ur}`;
 
         setTimeout(() => {
-          loadRound(roundIndex + 1);
+          advanceToNextWord();
         }, 2600);
       }
 
@@ -1715,7 +2072,6 @@
         appShell.classList.add('flash-error');
         setTimeout(() => appShell.classList.remove('flash-error'), 520);
 
-        // Trigger shake animation on orbs & target card
         const targets = [document.getElementById('targetBar'), handOrbEls[0], handOrbEls[1]];
         targets.forEach(el => {
           el.classList.remove('shake-anim');
@@ -1777,7 +2133,7 @@
         feedbackToastEl.classList.add('show');
         toastTimer = setTimeout(() => {
           feedbackToastEl.classList.remove('show');
-        }, 1450);
+        }, 1500);
       }
 
       function updateGuidanceText() {
@@ -1806,7 +2162,6 @@
         const offsetX = (viewportW - renderedW) / 2;
         const offsetY = (viewportH - renderedH) / 2;
 
-        // Mirrored horizontally (1 - lm.x) to match scaleX(-1) selfie camera
         return {
           x: offsetX + (1 - lm.x) * renderedW,
           y: offsetY + lm.y * renderedH
@@ -1821,7 +2176,6 @@
         const detected = rawHands.map((lms, idx) => {
           const pts = lms.map(mapLandmarkToScreen);
           const label = (rawHandedness[idx] && rawHandedness[idx].label) || (idx === 0 ? 'Left' : 'Right');
-          // Palm center approximation from wrist(0), index_mcp(5), pinky_mcp(17)
           const palmX = (pts[0].x + pts[5].x + pts[17].x) / 3;
           const palmY = (pts[0].y + pts[5].y + pts[17].y) / 3;
           return {
@@ -1836,7 +2190,6 @@
           };
         });
 
-        // Match detected hands to persistent [handSlots[0], handSlots[1]]
         const assigned = [null, null];
 
         if (detected.length >= 2) {
@@ -1865,7 +2218,6 @@
           } else if (recent0 && recent1) {
             assigned[dist0 <= dist1 ? 0 : 1] = d;
           } else {
-            // Assign by physical handedness so Hand 2 never steals a parked Hand 1 slot!
             const targetIdx = d.label === handSlots[0].expectedLabel ? 0 : 1;
             assigned[targetIdx] = d;
           }
@@ -1896,11 +2248,8 @@
             slot.wristY = slot.landmarks[0].y;
             slot.active = true;
             slot.lastSeen = now;
-          } else {
-            // Grace window of 180ms so 1-2 dropped frames never flicker skeleton or orb
-            if (now - slot.lastSeen > 180) {
-              slot.active = false;
-            }
+          } else if (now - slot.lastSeen > 180) {
+            slot.active = false;
           }
         }
       }
@@ -1910,7 +2259,6 @@
         if (now - slot.lastSeen < 550) {
           cost += Math.hypot(det.wristX - slot.wristX, det.wristY - slot.wristY);
         } else {
-          // Prefer natural screen side when re-entering
           const anchorX = slot.id === 0 ? viewportW * 0.72 : viewportW * 0.28;
           cost += Math.abs(det.wristX - anchorX) * 0.5;
         }
@@ -1935,19 +2283,16 @@
       function drawScene(dtMs, now) {
         ctx.clearRect(0, 0, viewportW, viewportH);
 
-        // 1. Magnetic Joining Beam when Both Hands Hold Huroof
         if (handSlots[0].held && handSlots[1].held && handSlots[0].active && handSlots[1].active && !roundLocked) {
           drawMagneticBeam(handSlots[0], handSlots[1], now);
         }
 
-        // 2. Both Hands Full 21-Landmark Skeleton & All 5 Fingertips
         for (const slot of handSlots) {
           if (slot.active && slot.landmarks) {
             drawHandSkeleton(slot, now);
           }
         }
 
-        // 3. Spark & Confetti Celebrations
         updateAndDrawSparks(dtMs);
         updateAndDrawConfetti(dtMs);
       }
@@ -1959,7 +2304,6 @@
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        // Outer soft glow bones
         ctx.strokeStyle = slot.glowColor;
         ctx.lineWidth = 8;
         ctx.globalAlpha = 0.42;
@@ -1970,7 +2314,6 @@
         }
         ctx.stroke();
 
-        // Crisp inner skeleton bones
         ctx.strokeStyle = slot.primaryColor;
         ctx.lineWidth = 3.6;
         ctx.globalAlpha = 0.95;
@@ -1981,7 +2324,6 @@
         }
         ctx.stroke();
 
-        // Draw all 21 joints clearly; emphasize all 5 fingertips!
         for (let i = 0; i < pts.length; i++) {
           const p = pts[i];
           const isTip = FINGERTIP_INDICES.includes(i);
@@ -1998,7 +2340,6 @@
           ctx.stroke();
         }
 
-        // Magical Air-Touch Cursor Ring on Index Fingertip (Landmark 8)
         const pulse = 1 + 0.14 * Math.sin(now * 0.008);
         const ix = pts[8].x;
         const iy = pts[8].y;
@@ -2036,7 +2377,6 @@
         ctx.quadraticCurveTo(midX, midY, s1.tipX, s1.tipY);
         ctx.stroke();
 
-        // Center meeting target ring
         const ringPulse = 10 + 3 * Math.sin(now * 0.01);
         ctx.setLineDash([]);
         ctx.beginPath();
@@ -2118,7 +2458,7 @@
           const c = confettiParticles[i];
           c.x += c.vx * step;
           c.y += c.vy * step;
-          c.vy += 0.22 * step; // gravity
+          c.vy += 0.22 * step;
           c.vx *= 0.99;
           c.rot += c.vRot * step;
           c.life -= 0.0085 * step;
@@ -2197,7 +2537,6 @@
 
           handsDetector.onResults(processHandResults);
 
-          // Warm up first inference frame before hiding start screen
           if (videoEl.readyState >= 2) {
             await handsDetector.send({ image: videoEl });
           }
@@ -2229,7 +2568,6 @@
         const dtMs = Math.min(50, Math.max(8, now - lastFrameTime));
         lastFrameTime = now;
 
-        // Send video frame to MediaPipe Hands without overlapping promises
         if (!isSendingFrame && handsDetector && videoEl.readyState >= 2) {
           isSendingFrame = true;
           handsDetector.send({ image: videoEl })
@@ -2253,6 +2591,23 @@
 
       startBtn.addEventListener('click', startCameraAndTracking);
 
+      levelBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          unlockAudioAndSpeech();
+          const lvl = Number(btn.getAttribute('data-level'));
+          if (lvl !== currentLevel) {
+            setLevel(lvl, true);
+          }
+        });
+      });
+
+      startLvlChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          const lvl = Number(chip.getAttribute('data-start-level'));
+          setLevel(lvl, false);
+        });
+      });
+
       speakBtn.addEventListener('click', () => {
         unlockAudioAndSpeech();
         speakWord(currentWord);
@@ -2265,13 +2620,13 @@
 
       nextWordBtn.addEventListener('click', () => {
         unlockAudioAndSpeech();
-        loadRound(roundIndex + 1);
+        advanceToNextWord();
         speakWord(currentWord);
       });
 
       resizeCanvas();
-      buildDeck();
-      loadRound(0);
+      buildAllLevelDecks();
+      setLevel(1, false);
     })();
   </script>
 </body>
