@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Air English Jodo — Hand-Tracking AR Word Game | Created by Ujju Sir</title>
+  <meta name="description" content="Air English Jodo: Interactive camera hand-tracking English letters joining game for kids. Pick glowing capital letters in the air with both hands and join them to build 240+ words across ASAN, MEDIUM, and HARD levels." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg-deep: #06131f;
+      --bg-panel: rgba(8, 23, 38, 0.76);
+      --bg-panel-strong: rgba(7, 19, 32, 0.9);
+      --gold: #fbbf24;
+      --gold-bright: #fde68a;
+      --amber: #f59e0b;
+      --cyan: #22d3ee;
+      --cyan-deep: #0891b2;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --coral: #f43f5e;
+      --text-light: #f8fafc;
+      --text-muted: #cbd5e1;
+      --font-display: 'Fredoka', 'Trebuchet MS', sans-serif;
+      --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-light);
+      font-family: var(--font-ui);
+      touch-action: none;
+    }
+
+    /* Fullscreen Mirrored Camera Layer */
+    #cameraStage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #0e2a44 0%, #050f19 100%);
+      z-index: 1;
+    }
+
+    #camVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    #cameraVignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg,
+          rgba(4, 12, 22, 0.80) 0%,
+          rgba(4, 12, 22, 0.42) 28%,
+          rgba(4, 12, 22, 0.08) 56%,
+          rgba(4, 12, 22, 0.58) 100%);
+    }
+
+    /* Upper HUD & Letter Tray */
+    #gameUi {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding:
+        max(8px, env(safe-area-inset-top))
+        max(10px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(10px, env(safe-area-inset-left));
+      pointer-events: none;
+    }
+
+    /* Top Control Strip */
+    #topBar {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .level-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+    }
+
+    .lvl-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+      font-weight: 800;
+      font-size: clamp(0.68rem, 2vw, 0.82rem);
+      letter-spacing: 0.04em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .lvl-btn:hover {
+      color: #fff;
+    }
+
+    .lvl-btn.active[data-level="ASAN"] {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(16, 185, 129, 0.45);
+    }
+
+    .lvl-btn.active[data-level="MEDIUM"] {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(245, 158, 11, 0.45);
+    }
+
+    .lvl-btn.active[data-level="HARD"] {
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(244, 63, 94, 0.45);
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      font-weight: 800;
+      font-size: clamp(0.76rem, 2.2vw, 0.92rem);
+      color: var(--gold-bright);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+
+    .icon-btn {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.2s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Target Word Card at Top */
+    #targetBar {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--bg-panel-strong);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 6px 16px;
+      border-radius: 20px;
+      border: 1.5px solid rgba(251, 191, 36, 0.42);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+      pointer-events: auto;
+      max-width: 96vw;
+    }
+
+    #targetEmojiBtn {
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      width: clamp(38px, 8vw, 48px);
+      height: clamp(38px, 8vw, 48px);
+      border-radius: 14px;
+      font-size: clamp(1.45rem, 4vw, 1.9rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    #targetEmojiBtn:active {
+      transform: scale(0.9);
+    }
+
+    .target-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+    }
+
+    .target-label-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+    }
+
+    #targetSlots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .t-slot {
+      min-width: clamp(26px, 5.8vw, 36px);
+      height: clamp(30px, 6.4vw, 40px);
+      padding: 0 6px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: clamp(1.05rem, 3vw, 1.45rem);
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.88);
+      transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .t-slot.done {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #a7f3d0;
+      color: #ffffff;
+      transform: translateY(-2px) scale(1.05);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.45);
+    }
+
+    .t-slot.next-focus {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--gold-bright);
+    }
+
+    /* Premium Gradient Frame Upper Letter Tray */
+    #trayOuterFrame {
+      margin-top: 8px;
+      width: 100%;
+      max-width: 1040px;
+      padding: 3.5px;
+      border-radius: 26px;
+      background: linear-gradient(125deg, #fde047 0%, #f59e0b 26%, #22d3ee 55%, #34d399 80%, #fbbf24 100%);
+      background-size: 220% 220%;
+      animation: frameShimmer 6s ease infinite;
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.48),
+        0 0 26px rgba(251, 191, 36, 0.24);
+      pointer-events: auto;
+    }
+
+    @keyframes frameShimmer {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    #letterTray {
+      width: 100%;
+      background: linear-gradient(180deg, rgba(10, 26, 44, 0.84) 0%, rgba(6, 17, 30, 0.78) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 23px;
+      padding: clamp(9px, 2vw, 16px) clamp(8px, 2.2vw, 18px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(8px, 2.1vw, 16px);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.22);
+    }
+
+    /* Big Glowing Capital Letter Tiles */
+    .letter-tile {
+      position: relative;
+      width: clamp(54px, 13.5vw, 84px);
+      height: clamp(58px, 14.2vw, 88px);
+      border-radius: 18px;
+      background: linear-gradient(165deg, #fffbeb 0%, #fde68a 45%, #f59e0b 100%);
+      border: 2px solid #fef3c7;
+      box-shadow:
+        0 6px 0 #b45309,
+        0 10px 22px rgba(0, 0, 0, 0.42),
+        0 0 18px rgba(251, 191, 36, 0.38),
+        inset 0 2px 3px rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: clamp(1.9rem, 5.2vw, 2.9rem);
+      font-weight: 700;
+      color: #0f172a;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+      cursor: pointer;
+      overflow: visible;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease, box-shadow 0.18s ease;
+    }
+
+    /* Glossy Animated Gleam on Tiles */
+    .letter-tile::before {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.08) 46%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .letter-tile.hover-s0 {
+      transform: translateY(-3px) scale(1.12);
+      border-color: #67e8f9;
+      box-shadow:
+        0 6px 0 #0e7490,
+        0 0 28px rgba(34, 211, 238, 0.9),
+        inset 0 2px 4px #ffffff;
+    }
+
+    .letter-tile.hover-s1 {
+      transform: translateY(-3px) scale(1.12);
+      border-color: #fde047;
+      box-shadow:
+        0 6px 0 #b45309,
+        0 0 28px rgba(251, 191, 36, 0.95),
+        inset 0 2px 4px #ffffff;
+    }
+
+    .letter-tile.picked,
+    .letter-tile.consumed {
+      opacity: 0.22;
+      transform: scale(0.92);
+      box-shadow: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.45);
+      border: 2px dashed rgba(255, 255, 255, 0.32);
+    }
+
+    .letter-tile.picked::before,
+    .letter-tile.consumed::before {
+      display: none;
+    }
+
+    .tile-ring-svg {
+      position: absolute;
+      inset: -8px;
+      width: calc(100% + 16px);
+      height: calc(100% + 16px);
+      pointer-events: none;
+      transform: rotate(-90deg);
+    }
+
+    /* Fullscreen AR Hand Skeleton, Floating Held Letters & Confetti Canvas */
+    #arCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    /* Bottom Status Hint & Watermark */
+    #bottomBar {
+      margin-top: auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    #gestureHint {
+      background: rgba(6, 19, 31, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: clamp(0.75rem, 2.2vw, 0.9rem);
+      font-weight: 700;
+      color: #e2e8f0;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
+      max-width: 94vw;
+    }
+
+    .watermark-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(7, 19, 32, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      color: var(--gold-bright);
+      font-size: clamp(0.72rem, 2vw, 0.84rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Try Again Shake Feedback */
+    #tryAgainToast {
+      position: fixed;
+      top: 54%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.85);
+      z-index: 45;
+      background: linear-gradient(135deg, rgba(225, 29, 72, 0.95), rgba(185, 28, 28, 0.95));
+      border: 2.5px solid #fecdd3;
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 4.8vw, 2.25rem);
+      font-weight: 700;
+      padding: 14px 30px;
+      border-radius: 999px;
+      box-shadow: 0 16px 40px rgba(225, 29, 72, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      white-space: nowrap;
+    }
+
+    #tryAgainToast.show {
+      opacity: 1;
+      animation: wrongShake 0.52s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    .tray-shake {
+      animation: trayShakeAnim 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both !important;
+    }
+
+    @keyframes wrongShake {
+      0% { transform: translate(-50%, -50%) scale(0.9); }
+      18% { transform: translate(calc(-50% - 18px), -50%) scale(1.06); }
+      36% { transform: translate(calc(-50% + 18px), -50%) scale(1.06); }
+      54% { transform: translate(calc(-50% - 12px), -50%) scale(1.03); }
+      72% { transform: translate(calc(-50% + 12px), -50%) scale(1.02); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    @keyframes trayShakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-12px); }
+      40% { transform: translateX(12px); }
+      60% { transform: translateX(-8px); }
+      80% { transform: translateX(8px); }
+    }
+
+    /* Word Complete Zoom + Glow Celebration Card */
+    #celebrationOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 48;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.24s ease;
+    }
+
+    #celebrationOverlay.show {
+      opacity: 1;
+    }
+
+    #celebrationCard {
+      background: radial-gradient(circle at 50% 25%, rgba(20, 56, 82, 0.96) 0%, rgba(7, 20, 34, 0.96) 100%);
+      border: 3px solid var(--gold);
+      border-radius: 34px;
+      padding: clamp(20px, 5vw, 34px) clamp(28px, 7vw, 54px);
+      text-align: center;
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.65),
+        0 0 65px rgba(251, 191, 36, 0.55),
+        inset 0 2px 6px rgba(255, 255, 255, 0.3);
+      transform: scale(0.45);
+      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #celebrationOverlay.show #celebrationCard {
+      transform: scale(1);
+    }
+
+    #celebEmoji {
+      font-size: clamp(4.2rem, 15vw, 6.8rem);
+      line-height: 1.08;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.4));
+      animation: emojiBounce 0.9s ease infinite alternate;
+    }
+
+    @keyframes emojiBounce {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-10px) scale(1.08); }
+    }
+
+    #celebWord {
+      margin-top: 6px;
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 9vw, 4.3rem);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--gold-bright);
+      text-shadow:
+        0 4px 0 #b45309,
+        0 0 28px rgba(251, 191, 36, 0.75);
+    }
+
+    #celebSub {
+      margin-top: 8px;
+      display: inline-block;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      font-weight: 800;
+      font-size: clamp(0.88rem, 2.6vw, 1.1rem);
+      padding: 6px 18px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+
+    /* Fullscreen Start / Welcome Overlay */
+    #startScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background:
+        radial-gradient(circle at 20% 18%, rgba(34, 211, 238, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 80% 22%, rgba(251, 191, 36, 0.20) 0%, transparent 48%),
+        linear-gradient(165deg, #04101c 0%, #0a2136 52%, #06131f 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+      overflow-y: auto;
+    }
+
+    #startScreen.hidden {
+      display: none;
+    }
+
+    .start-card {
+      width: 100%;
+      max-width: 560px;
+      background: rgba(10, 27, 45, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 2px solid rgba(251, 191, 36, 0.42);
+      border-radius: 30px;
+      padding: clamp(20px, 4.5vw, 32px) clamp(18px, 4.5vw, 30px);
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+
+    .brand-icon-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .demo-tile {
+      width: 48px;
+      height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(165deg, #fffbeb 0%, #fde68a 48%, #f59e0b 100%);
+      color: #0f172a;
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 0 #b45309, 0 8px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .demo-plus {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      color: var(--cyan);
+    }
+
+    h1.game-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.05rem, 6.8vw, 3rem);
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.02em;
+      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.4);
+    }
+
+    .game-subtitle {
+      margin-top: 6px;
+      font-size: clamp(0.88rem, 2.5vw, 1rem);
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .how-steps {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .step-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 10px 6px;
+    }
+
+    .step-ico {
+      font-size: 1.55rem;
+      margin-bottom: 4px;
+    }
+
+    .step-txt {
+      font-size: clamp(0.7rem, 2vw, 0.8rem);
+      font-weight: 700;
+      color: #e2e8f0;
+      line-height: 1.3;
+    }
+
+    .start-levels {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .start-lvl-opt {
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-family: var(--font-ui);
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .start-lvl-opt.selected {
+      background: rgba(251, 191, 36, 0.22);
+      border-color: var(--gold);
+      color: var(--gold-bright);
+    }
+
+    /* BADA START BUTTON */
+    #bigStartBtn {
+      margin-top: 20px;
+      width: 100%;
+      min-height: 68px;
+      border: none;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 52%, #047857 100%);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 4.6vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow:
+        0 7px 0 #065f46,
+        0 16px 34px rgba(16, 185, 129, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    #bigStartBtn:hover {
+      filter: brightness(1.06);
+    }
+
+    #bigStartBtn:active {
+      transform: translateY(4px);
+      box-shadow:
+        0 3px 0 #065f46,
+        0 8px 18px rgba(16, 185, 129, 0.35);
+    }
+
+    #bigStartBtn:disabled {
+      opacity: 0.72;
+      cursor: wait;
+    }
+
+    #cameraStatusMsg {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--gold-bright);
+      min-height: 20px;
+    }
+
+    .start-footer {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 520px) {
+      #topBar {
+        justify-content: center;
+      }
+      .letter-tile {
+        width: clamp(50px, 14.5vw, 66px);
+        height: clamp(54px, 15.2vw, 70px);
+        border-radius: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Layer 0: Fullscreen Front Camera -->
+  <div id="cameraStage">
+    <video id="camVideo" playsinline webkit-playsinline muted autoplay></video>
+    <div id="cameraVignette"></div>
+  </div>
+
+  <!-- Layer 1: Game Top HUD, Target Word, Premium Letter Tray & Watermark -->
+  <main id="gameUi" aria-label="Air English Jodo Game">
+    <header id="topBar">
+      <div class="level-pills" role="tablist" aria-label="Difficulty Levels">
+        <button class="lvl-btn active" data-level="ASAN" id="lvlAsanBtn" type="button">ASAN (2-3)</button>
+        <button class="lvl-btn" data-level="MEDIUM" id="lvlMedBtn" type="button">MEDIUM (4)</button>
+        <button class="lvl-btn" data-level="HARD" id="lvlHardBtn" type="button">HARD (5-6)</button>
+      </div>
+
+      <div class="hud-right">
+        <div class="stat-pill" id="scorePill" title="Total Score">⭐ <span id="scoreVal">0</span></div>
+        <div class="stat-pill" id="streakPill" title="Current Streak">🔥 <span id="streakVal">0</span></div>
+        <button class="icon-btn" id="clearHeldBtn" type="button" title="Drop Held Letters">↺</button>
+        <button class="icon-btn" id="soundToggleBtn" type="button" title="Toggle Sound">🔊</button>
+        <button class="icon-btn" id="skipWordBtn" type="button" title="Next Word">⏭</button>
+      </div>
+    </header>
+
+    <!-- Target Word Display -->
+    <section id="targetBar" aria-label="Target Word">
+      <button id="targetEmojiBtn" type="button" title="Hear Target Word">🐱</button>
+      <div class="target-meta">
+        <div class="target-label-row">
+          <span id="levelProgressTxt">ASAN • WORD 1</span>
+          <span>🔊 TAP TO HEAR</span>
+        </div>
+        <div id="targetSlots"></div>
+      </div>
+    </section>
+
+    <!-- Upper Glowing Capital Letters Tray in Premium Gradient Frame -->
+    <section id="trayOuterFrame" aria-label="Capital Letters Tray">
+      <div id="letterTray"></div>
+    </section>
+
+    <!-- Bottom Helper & Permanent Watermark -->
+    <footer id="bottomBar">
+      <div id="gestureHint">✋ Left Hand: Pick Letter 1 &nbsp;•&nbsp; 🤚 Right Hand: Pick Letter 2 &nbsp;•&nbsp; 🙌 Join Hands!</div>
+      <div class="watermark-pill">✦ Created by Ujju Sir</div>
+    </footer>
+  </main>
+
+  <!-- Layer 2: 60FPS AR Hand Skeleton (Both Hands, 5 Fingers), Held Badges & Confetti -->
+  <canvas id="arCanvas"></canvas>
+
+  <!-- Layer 3: Wrong Answer Shake Toast -->
+  <div id="tryAgainToast" role="alert">✖ Try Again!</div>
+
+  <!-- Layer 4: Word Complete Celebration (Zoom + Glow + Emoji) -->
+  <div id="celebrationOverlay" aria-live="polite">
+    <div id="celebrationCard">
+      <div id="celebEmoji">🍎</div>
+      <div id="celebWord">APPLE</div>
+      <div id="celebSub">AWESOME! +10 ⭐</div>
+    </div>
+  </div>
+
+  <!-- Layer 5: Mobile-Friendly Fullscreen Welcome Screen with Big Start Button -->
+  <section id="startScreen">
+    <div class="start-card">
+      <div class="brand-icon-row" aria-hidden="true">
+        <span class="demo-tile">G</span>
+        <span class="demo-plus">+</span>
+        <span class="demo-tile">O</span>
+      </div>
+      <h1 class="game-title">Air English Jodo</h1>
+      <p class="game-subtitle">
+        Air Learning Camera Hand-Tracking Game!<br />
+        Chuno glowing capital letters dono haathon se aur mila kar English words banao!
+      </p>
+
+      <div class="how-steps">
+        <div class="step-box">
+          <div class="step-ico">☝️</div>
+          <div class="step-txt">1. Ek Haath se Letter Chuno</div>
+        </div>
+        <div class="step-box">
+          <div class="step-ico">✌️</div>
+          <div class="step-txt">2. Dusre Haath se Dusra Letter</div>
+        </div>
+        <div class="step-box">
+          <div class="step-ico">🙌</div>
+          <div class="step-txt">3. Dono Haath Milao = Word!</div>
+        </div>
+      </div>
+
+      <div class="start-levels" id="startLevelPicker">
+        <button type="button" class="start-lvl-opt selected" data-start-level="ASAN">🟢 ASAN (2-3 Letters)</button>
+        <button type="button" class="start-lvl-opt" data-start-level="MEDIUM">🟠 MEDIUM (4 Letters)</button>
+        <button type="button" class="start-lvl-opt" data-start-level="HARD">🔴 HARD (5-6 Letters)</button>
+      </div>
+
+      <button id="bigStartBtn" type="button">
+        <span>📷</span>
+        <span>START GAME</span>
+      </button>
+
+      <div id="cameraStatusMsg">240+ Words • Full A–Z Practice • Both Hands Tracking</div>
+
+      <div class="start-footer">
+        <span class="watermark-pill">✦ Created by Ujju Sir</span>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =========================================================================
+       * 1. 240+ CURATED KID-FRIENDLY ENGLISH WORDS (FULL A-Z REPEATED COVERAGE)
+       *    ASAN: 2-3 letters (82 words)
+       *    MEDIUM: 4 letters (82 words)
+       *    HARD: 5-6 letters (84 words) -> Total: 248 unique words!
+       * ========================================================================= */
+      const WORD_BANK = {
+        ASAN: [
+          // 2-Letter starter words (22)
+          { w: 'GO', e: '🟢' }, { w: 'UP', e: '⬆️' }, { w: 'OX', e: '🐂' }, { w: 'IN', e: '📥' },
+          { w: 'ON', e: '💡' }, { w: 'NO', e: '🚫' }, { w: 'HI', e: '👋' }, { w: 'BY', e: '👋' },
+          { w: 'MY', e: '🙋' }, { w: 'WE', e: '👫' }, { w: 'HE', e: '👦' }, { w: 'ME', e: '😊' },
+          { w: 'SO', e: '✨' }, { w: 'TO', e: '➡️' }, { w: 'DO', e: '✅' }, { w: 'BE', e: '🐝' },
+          { w: 'AM', e: '🌅' }, { w: 'AT', e: '📍' }, { w: 'US', e: '👪' }, { w: 'IT', e: '👉' },
+          { w: 'OR', e: '⚖️' }, { w: 'IF', e: '💭' },
+          // 3-Letter words (60)
+          { w: 'CAT', e: '🐱' }, { w: 'DOG', e: '🐶' }, { w: 'SUN', e: '☀️' }, { w: 'BUS', e: '🚌' },
+          { w: 'CAR', e: '🚗' }, { w: 'VAN', e: '🚐' }, { w: 'JET', e: '✈️' }, { w: 'ANT', e: '🐜' },
+          { w: 'BEE', e: '🐝' }, { w: 'COW', e: '🐄' }, { w: 'HEN', e: '🐔' }, { w: 'PIG', e: '🐷' },
+          { w: 'RAT', e: '🐀' }, { w: 'BAT', e: '🦇' }, { w: 'FOX', e: '🦊' }, { w: 'OWL', e: '🦉' },
+          { w: 'YAK', e: '🐃' }, { w: 'ZOO', e: '🦁' }, { w: 'ZIP', e: '🤐' }, { w: 'ZAP', e: '⚡' },
+          { w: 'JAM', e: '🍓' }, { w: 'JUG', e: '🏺' }, { w: 'JAR', e: '🫙' }, { w: 'JOY', e: '😄' },
+          { w: 'KEY', e: '🔑' }, { w: 'KID', e: '🧒' }, { w: 'KIT', e: '🧰' }, { w: 'BOX', e: '📦' },
+          { w: 'SIX', e: '6️⃣' }, { w: 'WAX', e: '🕯️' }, { w: 'MIX', e: '🥣' }, { w: 'AXE', e: '🪓' },
+          { w: 'VET', e: '🩺' }, { w: 'WEB', e: '🕸️' }, { w: 'WIG', e: '🦱' }, { w: 'WIN', e: '🏆' },
+          { w: 'YAM', e: '🍠' }, { w: 'YES', e: '👍' }, { w: 'EGG', e: '🥚' }, { w: 'ICE', e: '🧊' },
+          { w: 'CUP', e: '☕' }, { w: 'TEA', e: '🍵' }, { w: 'HAT', e: '🎩' }, { w: 'CAP', e: '🧢' },
+          { w: 'BAG', e: '🎒' }, { w: 'BED', e: '🛏️' }, { w: 'PEN', e: '🖊️' }, { w: 'MAP', e: '🗺️' },
+          { w: 'FAN', e: '🪭' }, { w: 'NET', e: '🥅' }, { w: 'PAN', e: '🍳' }, { w: 'POT', e: '🍲' },
+          { w: 'TOY', e: '🧸' }, { w: 'BOY', e: '👦' }, { w: 'EYE', e: '👁️' }, { w: 'EAR', e: '👂' },
+          { w: 'LEG', e: '🦵' }, { w: 'ARM', e: '💪' }, { w: 'SKY', e: '🌤️' }, { w: 'RED', e: '🔴' }
+        ],
+        MEDIUM: [
+          // 4-Letter words (82)
+          { w: 'BALL', e: '⚽' }, { w: 'BOOK', e: '📖' }, { w: 'FISH', e: '🐟' }, { w: 'FROG', e: '🐸' },
+          { w: 'DUCK', e: '🦆' }, { w: 'LION', e: '🦁' }, { w: 'BEAR', e: '🐻' }, { w: 'DEER', e: '🦌' },
+          { w: 'GOAT', e: '🐐' }, { w: 'BIRD', e: '🐦' }, { w: 'SWAN', e: '🦢' }, { w: 'CRAB', e: '🦀' },
+          { w: 'WOLF', e: '🐺' }, { w: 'WORM', e: '🪱' }, { w: 'TREE', e: '🌳' }, { w: 'LEAF', e: '🍃' },
+          { w: 'ROSE', e: '🌹' }, { w: 'SEED', e: '🌱' }, { w: 'STAR', e: '⭐' }, { w: 'MOON', e: '🌙' },
+          { w: 'RAIN', e: '🌧️' }, { w: 'SNOW', e: '❄️' }, { w: 'FIRE', e: '🔥' }, { w: 'WIND', e: '💨' },
+          { w: 'WAVE', e: '🌊' }, { w: 'MILK', e: '🥛' }, { w: 'CAKE', e: '🎂' }, { w: 'RICE', e: '🍚' },
+          { w: 'SOUP', e: '🥣' }, { w: 'CORN', e: '🌽' }, { w: 'PEAR', e: '🍐' }, { w: 'PLUM', e: '🍑' },
+          { w: 'KIWI', e: '🥝' }, { w: 'LIME', e: '🍋' }, { w: 'SHIP', e: '🚢' }, { w: 'BOAT', e: '⛵' },
+          { w: 'BIKE', e: '🚲' }, { w: 'TAXI', e: '🚕' }, { w: 'JEEP', e: '🚙' }, { w: 'DRUM', e: '🥁' },
+          { w: 'BELL', e: '🔔' }, { w: 'KING', e: '🤴' }, { w: 'RING', e: '💍' }, { w: 'GIFT', e: '🎁' },
+          { w: 'KITE', e: '🪁' }, { w: 'SHOE', e: '👟' }, { w: 'SOCK', e: '🧦' }, { w: 'COAT', e: '🧥' },
+          { w: 'DOOR', e: '🚪' }, { w: 'LAMP', e: '💡' }, { w: 'DESK', e: '🪑' }, { w: 'SOAP', e: '🧼' },
+          { w: 'LOCK', e: '🔒' }, { w: 'HAND', e: '✋' }, { w: 'NOSE', e: '👃' }, { w: 'FOOT', e: '🦶' },
+          { w: 'FACE', e: '😊' }, { w: 'BABY', e: '👶' }, { w: 'GIRL', e: '👧' }, { w: 'CHEF', e: '👨‍🍳' },
+          { w: 'QUIZ', e: '📝' }, { w: 'QUAD', e: '🛞' }, { w: 'QUIT', e: '🚪' }, { w: 'AQUA', e: '💧' },
+          { w: 'ZERO', e: '0️⃣' }, { w: 'ZOOM', e: '🚀' }, { w: 'ZONE', e: '🎯' }, { w: 'ZEST', e: '🍊' },
+          { w: 'LAZY', e: '😴' }, { w: 'XRAY', e: '🩻' }, { w: 'EXIT', e: '🚪' }, { w: 'EXAM', e: '📄' },
+          { w: 'NEXT', e: '⏭️' }, { w: 'TEXT', e: '💬' }, { w: 'JUMP', e: '🦘' }, { w: 'JOKE', e: '😂' },
+          { w: 'JAZZ', e: '🎷' }, { w: 'VASE', e: '🏺' }, { w: 'VEST', e: '🦺' }, { w: 'VINE', e: '🌿' },
+          { w: 'YARN', e: '🧶' }, { w: 'YOGA', e: '🧘' }
+        ],
+        HARD: [
+          // 5-6 Letter words (84)
+          { w: 'APPLE', e: '🍎' }, { w: 'MANGO', e: '🥭' }, { w: 'BANANA', e: '🍌' }, { w: 'ORANGE', e: '🍊' },
+          { w: 'GRAPES', e: '🍇' }, { w: 'LEMON', e: '🍋' }, { w: 'MELON', e: '🍈' }, { w: 'PEACH', e: '🍑' },
+          { w: 'CHERRY', e: '🍒' }, { w: 'PAPAYA', e: '🍈' }, { w: 'TOMATO', e: '🍅' }, { w: 'POTATO', e: '🥔' },
+          { w: 'CARROT', e: '🥕' }, { w: 'ONION', e: '🧅' }, { w: 'TIGER', e: '🐯' }, { w: 'ZEBRA', e: '🦓' },
+          { w: 'HORSE', e: '🐴' }, { w: 'CAMEL', e: '🐪' }, { w: 'SHEEP', e: '🐑' }, { w: 'MOUSE', e: '🐭' },
+          { w: 'SNAKE', e: '🐍' }, { w: 'WHALE', e: '🐋' }, { w: 'SHARK', e: '🦈' }, { w: 'EAGLE', e: '🦅' },
+          { w: 'PANDA', e: '🐼' }, { w: 'KOALA', e: '🐨' }, { w: 'MONKEY', e: '🐒' }, { w: 'RABBIT', e: '🐰' },
+          { w: 'TURTLE', e: '🐢' }, { w: 'SPIDER', e: '🕷️' }, { w: 'PARROT', e: '🦜' }, { w: 'FLOWER', e: '🌸' },
+          { w: 'GARDEN', e: '🏡' }, { w: 'FOREST', e: '🌲' }, { w: 'RIVER', e: '🏞️' }, { w: 'OCEAN', e: '🌊' },
+          { w: 'CLOUD', e: '☁️' }, { w: 'STORM', e: '⛈️' }, { w: 'EARTH', e: '🌍' }, { w: 'PLANET', e: '🪐' },
+          { w: 'ROCKET', e: '🚀' }, { w: 'TRAIN', e: '🚆' }, { w: 'TRUCK', e: '🚚' }, { w: 'PLANE', e: '✈️' },
+          { w: 'HOUSE', e: '🏠' }, { w: 'SCHOOL', e: '🏫' }, { w: 'CHAIR', e: '🪑' }, { w: 'TABLE', e: '🪵' },
+          { w: 'CLOCK', e: '⏰' }, { w: 'PHONE', e: '📱' }, { w: 'BREAD', e: '🍞' }, { w: 'PIZZA', e: '🍕' },
+          { w: 'JUICE', e: '🧃' }, { w: 'WATER', e: '💧' }, { w: 'HONEY', e: '🍯' }, { w: 'SPOON', e: '🥄' },
+          { w: 'PLATE', e: '🍽️' }, { w: 'BRUSH', e: '🪥' }, { w: 'SHIRT', e: '👕' }, { w: 'DRESS', e: '👗' },
+          { w: 'CROWN', e: '👑' }, { w: 'QUEEN', e: '👸' }, { w: 'QUILT', e: '🛏️' }, { w: 'QUACK', e: '🦆' },
+          { w: 'QUICK', e: '⚡' }, { w: 'QUIET', e: '🤫' }, { w: 'QUEST', e: '🧭' }, { w: 'QUOTE', e: '💬' },
+          { w: 'EQUAL', e: '⚖️' }, { w: 'SQUID', e: '🦑' }, { w: 'LIQUID', e: '💧' }, { w: 'SQUARE', e: '🟦' },
+          { w: 'JACKET', e: '🧥' }, { w: 'JUNGLE', e: '🌴' }, { w: 'JIGSAW', e: '🧩' }, { w: 'JEWEL', e: '💎' },
+          { w: 'VIOLIN', e: '🎻' }, { w: 'VALLEY', e: '⛰️' }, { w: 'WINDOW', e: '🪟' }, { w: 'WINTER', e: '⛄' },
+          { w: 'YELLOW', e: '💛' }, { w: 'ZIPPER', e: '🤐' }, { w: 'GALAXY', e: '🌌' }, { w: 'OXYGEN', e: '🫧' }
+        ]
+      };
+
+      const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const HAND_CONNECTIONS = [
+        [0, 1], [1, 2], [2, 3], [3, 4],       // Thumb
+        [0, 5], [5, 6], [6, 7], [7, 8],       // Index
+        [5, 9], [9, 10], [10, 11], [11, 12],  // Middle
+        [9, 13], [13, 14], [14, 15], [15, 16],// Ring
+        [13, 17], [0, 17], [17, 18], [18, 19], [19, 20] // Pinky & Palm
+      ];
+      const FINGERTIP_INDICES = [4, 8, 12, 16, 20];
+
+      /* =========================================================================
+       * 2. DOM REFERENCES & GAME STATE
+       * ========================================================================= */
+      const videoEl = document.getElementById('camVideo');
+      const canvas = document.getElementById('arCanvas');
+      const ctx = canvas.getContext('2d');
+      const letterTrayEl = document.getElementById('letterTray');
+      const trayOuterFrameEl = document.getElementById('trayOuterFrame');
+      const targetSlotsEl = document.getElementById('targetSlots');
+      const targetEmojiBtn = document.getElementById('targetEmojiBtn');
+      const levelProgressTxt = document.getElementById('levelProgressTxt');
+      const scoreValEl = document.getElementById('scoreVal');
+      const streakValEl = document.getElementById('streakVal');
+      const gestureHintEl = document.getElementById('gestureHint');
+      const tryAgainToastEl = document.getElementById('tryAgainToast');
+      const celebrationOverlayEl = document.getElementById('celebrationOverlay');
+      const celebEmojiEl = document.getElementById('celebEmoji');
+      const celebWordEl = document.getElementById('celebWord');
+      const celebSubEl = document.getElementById('celebSub');
+      const startScreenEl = document.getElementById('startScreen');
+      const bigStartBtn = document.getElementById('bigStartBtn');
+      const cameraStatusMsg = document.getElementById('cameraStatusMsg');
+      const soundToggleBtn = document.getElementById('soundToggleBtn');
+      const clearHeldBtn = document.getElementById('clearHeldBtn');
+      const skipWordBtn = document.getElementById('skipWordBtn');
+
+      const WORDS_PER_LEVEL_UP = 10;
+      const DWELL_SECONDS = 0.52;
+
+      const state = {
+        running: false,
+        soundOn: true,
+        level: 'ASAN',
+        score: 0,
+        streak: 0,
+        levelWordsDone: 0,
+        letterPracticeCounts: Object.fromEntries([...ALPHABET].map(c => [c, 0])),
+        queues: { ASAN: [], MEDIUM: [], HARD: [] },
+        currentItem: null,    // { w, e }
+        fusedCount: 0,        // how many prefix letters of currentItem.w are already joined
+        trayTiles: [],        // [{ id, char, heldBy: -1, consumed: false, el, ringCircle }]
+        celebratingUntil: 0,
+        wrongCooldownUntil: 0,
+        pickOrderCounter: 0
+      };
+
+      // Two persistent hand slots so tracking jitter NEVER drops held letters
+      function createHandSlot(id, color, glowColor, label) {
+        return {
+          id,
+          color,
+          glowColor,
+          label,
+          visible: false,
+          lastSeenAt: 0,
+          landmarks: null,       // 21 smoothed screen points [{x, y}]
+          pointerX: 0,           // Index fingertip X
+          pointerY: 0,           // Index fingertip Y
+          anchorX: 0,            // Palm/knuckle badge anchor X
+          anchorY: 0,            // Palm/knuckle badge anchor Y
+          hoverTileId: -1,
+          dwell: 0,
+          pickupCooldownUntil: 0,
+          heldText: '',          // Single letter 'C' or fused prefix 'CA'
+          heldTileIds: [],       // Tray tile IDs attached to this hand
+          isPrefixLock: false,   // True once 2+ letters fused onto this anchor hand
+          pickedOrder: 0
+        };
+      }
+
+      const handSlots = [
+        createHandSlot(0, '#22d3ee', 'rgba(34, 211, 238, 0.85)', 'Hand 1'),
+        createHandSlot(1, '#fbbf24', 'rgba(251, 191, 36, 0.88)', 'Hand 2')
+      ];
+
+      const confettiParticles = [];
+      const burstSparks = [];
+
+      /* =========================================================================
+       * 3. WEB AUDIO SYNTHESIZER & ENGLISH VOICE (SPEECH SYNTHESIS)
+       * ========================================================================= */
+      let audioCtx = null;
+      let preferredVoice = null;
+
+      function initAudioAndVoice() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC && !audioCtx) audioCtx = new AC();
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (_) {}
+
+        if ('speechSynthesis' in window) {
+          const loadVoices = () => {
+            const voices = window.speechSynthesis.getVoices() || [];
+            preferredVoice =
+              voices.find(v => /en[-_]IN/i.test(v.lang)) ||
+              voices.find(v => /en[-_]GB/i.test(v.lang)) ||
+              voices.find(v => /en[-_]US/i.test(v.lang)) ||
+              voices.find(v => /^en/i.test(v.lang)) ||
+              null;
+          };
+          loadVoices();
+          window.speechSynthesis.onvoiceschanged = loadVoices;
+          // Silent warmup utterance on mobile user gesture
+          try {
+            const warm = new SpeechSynthesisUtterance('');
+            warm.volume = 0;
+            window.speechSynthesis.speak(warm);
+          } catch (_) {}
+        }
+      }
+
+      function playTone(freq, duration = 0.12, type = 'sine', gainVal = 0.14, delay = 0) {
+        if (!state.soundOn || !audioCtx) return;
+        try {
+          const t0 = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.exponentialRampToValueAtTime(gainVal, t0 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + duration + 0.02);
+        } catch (_) {}
+      }
+
+      function sfxPick() {
+        playTone(523.25, 0.09, 'triangle', 0.16, 0);
+        playTone(783.99, 0.14, 'sine', 0.18, 0.06);
+      }
+
+      function sfxPartialJoin() {
+        playTone(523.25, 0.1, 'triangle', 0.16, 0);
+        playTone(659.25, 0.12, 'triangle', 0.18, 0.07);
+        playTone(783.99, 0.18, 'sine', 0.2, 0.14);
+      }
+
+      function sfxWin() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => playTone(n, 0.22, 'triangle', 0.2, idx * 0.085));
+      }
+
+      function sfxWrong() {
+        playTone(230, 0.14, 'sawtooth', 0.12, 0);
+        playTone(175, 0.2, 'sawtooth', 0.12, 0.12);
+      }
+
+      function speakEnglish(text, rate = 0.9, pitch = 1.06) {
+        if (!state.soundOn || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          if (preferredVoice) utter.voice = preferredVoice;
+          utter.lang = preferredVoice ? preferredVoice.lang : 'en-IN';
+          utter.rate = rate;
+          utter.pitch = pitch;
+          utter.volume = 1;
+          window.speechSynthesis.speak(utter);
+        } catch (_) {}
+      }
+
+      const LETTER_SPEECH = {
+        A: 'A.', B: 'B', C: 'C', D: 'D', E: 'E', F: 'F', G: 'G', H: 'H', I: 'I',
+        J: 'J', K: 'K', L: 'L', M: 'M', N: 'N', O: 'O', P: 'P', Q: 'Q', R: 'R',
+        S: 'S', T: 'T', U: 'U', V: 'V', W: 'W', X: 'X', Y: 'Y', Z: 'Z'
+      };
+
+      /* =========================================================================
+       * 4. WORD QUEUE BALANCING (GUARANTEES ALL A-Z PRACTICE & 2-LETTER WARMUP)
+       * ========================================================================= */
+      function buildBalancedQueue(levelName) {
+        const pool = [...WORD_BANK[levelName]];
+        // Shuffle pool first
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+
+        // Score words that include less-practiced letters so Q, X, Z, J, V, K, W, Y rotate often
+        const simCounts = { ...state.letterPracticeCounts };
+        const ordered = [];
+
+        // In ASAN, start with two crisp 2-letter words so 2-hand join clicks immediately!
+        if (levelName === 'ASAN') {
+          for (let k = 0; k < 2; k++) {
+            const idx2 = pool.findIndex(item => item.w.length === 2);
+            if (idx2 !== -1) {
+              const picked = pool.splice(idx2, 1)[0];
+              for (const ch of picked.w) simCounts[ch] = (simCounts[ch] || 0) + 1;
+              ordered.push(picked);
+            }
+          }
+        }
+
+        while (pool.length > 0) {
+          let bestIdx = 0;
+          let bestScore = -Infinity;
+          const sampleLimit = Math.min(pool.length, 14);
+          for (let i = 0; i < sampleLimit; i++) {
+            const uniqueChars = new Set(pool[i].w);
+            let rarityGain = 0;
+            uniqueChars.forEach(ch => {
+              rarityGain += 1 / (1 + (simCounts[ch] || 0));
+            });
+            if (rarityGain > bestScore) {
+              bestScore = rarityGain;
+              bestIdx = i;
+            }
+          }
+          const chosen = pool.splice(bestIdx, 1)[0];
+          for (const ch of chosen.w) simCounts[ch] = (simCounts[ch] || 0) + 1;
+          ordered.push(chosen);
+        }
+
+        return ordered;
+      }
+
+      function nextWordFromQueue(levelName) {
+        if (!state.queues[levelName] || state.queues[levelName].length === 0) {
+          state.queues[levelName] = buildBalancedQueue(levelName);
+        }
+        return state.queues[levelName].shift();
+      }
+
+      /* =========================================================================
+       * 5. LEVEL & TRAY MANAGEMENT
+       * ========================================================================= */
+      function updateLevelButtonsUI() {
+        document.querySelectorAll('.lvl-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.level === state.level);
+        });
+      }
+
+      function clearAllHeldLetters() {
+        handSlots.forEach(slot => {
+          slot.heldText = '';
+          slot.heldTileIds = [];
+          slot.isPrefixLock = false;
+          slot.hoverTileId = -1;
+          slot.dwell = 0;
+        });
+        state.trayTiles.forEach(t => {
+          if (!t.consumed) {
+            t.heldBy = -1;
+            t.el.classList.remove('picked', 'hover-s0', 'hover-s1');
+            setTileRingProgress(t, 0, '#22d3ee');
+          }
+        });
+        // If partial prefix was fused, keep fused tiles consumed and restore partial prefix to Slot 0
+        if (state.currentItem && state.fusedCount > 0) {
+          const prefix = state.currentItem.w.slice(0, state.fusedCount);
+          const consumedIds = state.trayTiles.filter(t => t.consumed).map(t => t.id);
+          handSlots[0].heldText = prefix;
+          handSlots[0].heldTileIds = consumedIds;
+          handSlots[0].isPrefixLock = true;
+          handSlots[0].pickedOrder = ++state.pickOrderCounter;
+        }
+        updateHintText();
+      }
+
+      function loadNewWord() {
+        const item = nextWordFromQueue(state.level);
+        state.currentItem = item;
+        state.fusedCount = 0;
+        for (const ch of item.w) {
+          state.letterPracticeCounts[ch] = (state.letterPracticeCounts[ch] || 0) + 1;
+        }
+
+        // Reset both hands
+        handSlots.forEach(slot => {
+          slot.heldText = '';
+          slot.heldTileIds = [];
+          slot.isPrefixLock = false;
+          slot.hoverTileId = -1;
+          slot.dwell = 0;
+        });
+
+        // Target Bar UI
+        targetEmojiBtn.textContent = item.e;
+        levelProgressTxt.textContent = `${state.level} • ${state.levelWordsDone + 1}/${WORDS_PER_LEVEL_UP}`;
+        renderTargetSlots();
+
+        // Build Tray Letters: Target letters + Extra Distractor letters (weighted toward under-practiced A-Z)
+        const targetChars = [...item.w];
+        const extraCount = item.w.length <= 3 ? 3 : (item.w.length === 4 ? 3 : 2);
+        const forbiddenSet = new Set(targetChars);
+        const candidateExtras = [...ALPHABET]
+          .filter(c => !forbiddenSet.has(c))
+          .sort((a, b) => (state.letterPracticeCounts[a] - state.letterPracticeCounts[b]) + (Math.random() - 0.5));
+
+        const allChars = [...targetChars, ...candidateExtras.slice(0, extraCount)];
+        // Shuffle tray letters
+        for (let i = allChars.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [allChars[i], allChars[j]] = [allChars[j], allChars[i]];
+        }
+
+        // Render Tray DOM
+        letterTrayEl.innerHTML = '';
+        const circumference = 2 * Math.PI * 44;
+        state.trayTiles = allChars.map((char, idx) => {
+          const tileEl = document.createElement('div');
+          tileEl.className = 'letter-tile';
+          tileEl.dataset.tileId = String(idx);
+          tileEl.innerHTML = `
+            <span>${char}</span>
+            <svg class="tile-ring-svg" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="44" fill="none" stroke="#22d3ee" stroke-width="6"
+                stroke-linecap="round" stroke-dasharray="${circumference.toFixed(1)}"
+                stroke-dashoffset="${circumference.toFixed(1)}" />
+            </svg>
+          `;
+          const ringCircle = tileEl.querySelector('circle');
+          const tileObj = {
+            id: idx,
+            char,
+            heldBy: -1,
+            consumed: false,
+            el: tileEl,
+            ringCircle,
+            circumference
+          };
+
+          // Bonus touch/click support for smartboards & quick testing
+          tileEl.addEventListener('pointerdown', (ev) => {
+            ev.preventDefault();
+            handleDirectTileTap(tileObj);
+          });
+
+          letterTrayEl.appendChild(tileEl);
+          return tileObj;
+        });
+
+        updateHintText();
+      }
+
+      function renderTargetSlots() {
+        if (!state.currentItem) return;
+        const word = state.currentItem.w;
+        targetSlotsEl.innerHTML = '';
+        const focusLimit = state.fusedCount === 0 ? 2 : state.fusedCount + 1;
+        [...word].forEach((ch, idx) => {
+          const span = document.createElement('span');
+          span.className = 't-slot';
+          if (idx < state.fusedCount) {
+            span.classList.add('done');
+          } else if (idx < focusLimit) {
+            span.classList.add('next-focus');
+          }
+          span.textContent = ch;
+          targetSlotsEl.appendChild(span);
+        });
+      }
+
+      function setTileRingProgress(tile, ratio, strokeColor) {
+        if (!tile || !tile.ringCircle) return;
+        const clamped = Math.max(0, Math.min(1, ratio));
+        const offset = tile.circumference * (1 - clamped);
+        tile.ringCircle.style.strokeDashoffset = offset.toFixed(1);
+        tile.ringCircle.setAttribute('stroke', strokeColor);
+      }
+
+      function updateHintText() {
+        if (!state.currentItem) return;
+        const s0 = handSlots[0].heldText;
+        const s1 = handSlots[1].heldText;
+        const word = state.currentItem.w;
+
+        if (s0 && s1) {
+          gestureHintEl.textContent = `🙌 Bring "${s0}" and "${s1}" together in the center to join!`;
+        } else if (state.fusedCount > 0) {
+          const nextCh = word[state.fusedCount];
+          gestureHintEl.textContent = `✨ "${word.slice(0, state.fusedCount)}" locked! Pick "${nextCh}" with your free hand & join!`;
+        } else if (s0 || s1) {
+          const held = s0 || s1;
+          gestureHintEl.textContent = `👍 Holding "${held}"! Now pick the next letter with your OTHER hand!`;
+        } else {
+          gestureHintEl.textContent = `✋ Pick "${word[0]}" with one hand & "${word[1]}" with your other hand, then join!`;
+        }
+      }
+
+      /* =========================================================================
+       * 6. LETTER PICKING & TWO-HAND WORD JOINING LOGIC
+       * ========================================================================= */
+      function lockTileToHand(slot, tile) {
+        // If this hand held an unfused single letter, release it back to tray before swapping
+        if (slot.heldText && !slot.isPrefixLock) {
+          slot.heldTileIds.forEach(oldId => {
+            const oldTile = state.trayTiles[oldId];
+            if (oldTile && !oldTile.consumed) {
+              oldTile.heldBy = -1;
+              oldTile.el.classList.remove('picked');
+            }
+          });
+        }
+
+        tile.heldBy = slot.id;
+        tile.el.classList.remove('hover-s0', 'hover-s1');
+        tile.el.classList.add('picked');
+        setTileRingProgress(tile, 0, slot.color);
+
+        slot.heldText = tile.char;
+        slot.heldTileIds = [tile.id];
+        slot.isPrefixLock = false;
+        slot.hoverTileId = -1;
+        slot.dwell = 0;
+        slot.pickedOrder = ++state.pickOrderCounter;
+        slot.pickupCooldownUntil = performance.now() + 360;
+
+        sfxPick();
+        speakEnglish(LETTER_SPEECH[tile.char] || tile.char, 0.95, 1.1);
+        spawnSparkBurst(
+          slot.visible ? slot.pointerX : window.innerWidth * 0.5,
+          slot.visible ? slot.pointerY : window.innerHeight * 0.25,
+          slot.color,
+          14
+        );
+        updateHintText();
+      }
+
+      function handleDirectTileTap(tile) {
+        if (performance.now() < state.celebratingUntil) return;
+        if (tile.consumed || tile.heldBy !== -1) return;
+
+        // Assign to first empty hand slot; if both full, replace non-locked slot 1
+        let targetSlot = handSlots.find(s => !s.heldText);
+        if (!targetSlot) {
+          targetSlot = !handSlots[1].isPrefixLock ? handSlots[1] : handSlots[0];
+        }
+
+        const rect = tile.el.getBoundingClientRect();
+        if (!targetSlot.visible) {
+          targetSlot.anchorX = targetSlot.id === 0 ? window.innerWidth * 0.36 : window.innerWidth * 0.64;
+          targetSlot.anchorY = window.innerHeight * 0.56;
+          targetSlot.pointerX = rect.left + rect.width / 2;
+          targetSlot.pointerY = rect.top + rect.height / 2;
+        }
+        lockTileToHand(targetSlot, tile);
+
+        // If both slots now hold pieces via tap/touch, fuse after brief visual beat
+        if (handSlots[0].heldText && handSlots[1].heldText && (!handSlots[0].visible || !handSlots[1].visible)) {
+          setTimeout(() => {
+            if (handSlots[0].heldText && handSlots[1].heldText) {
+              evaluateTwoHandJoin(window.innerWidth * 0.5, window.innerHeight * 0.54);
+            }
+          }, 340);
+        }
+      }
+
+      function evaluateTwoHandJoin(midX, midY) {
+        const now = performance.now();
+        if (now < state.celebratingUntil || now < state.wrongCooldownUntil) return;
+        if (!state.currentItem) return;
+
+        const s0 = handSlots[0];
+        const s1 = handSlots[1];
+        if (!s0.heldText || !s1.heldText) return;
+
+        const word = state.currentItem.w;
+
+        // Case A: One hand already holds a fused valid prefix (for 3-6 letter words)
+        if (s0.isPrefixLock || s1.isPrefixLock) {
+          const anchor = s0.isPrefixLock ? s0 : s1;
+          const free = s0.isPrefixLock ? s1 : s0;
+          const expectedNext = word[state.fusedCount];
+
+          if (free.heldText === expectedNext) {
+            completeValidStep(anchor, free, anchor.heldText + free.heldText, midX, midY);
+          } else {
+            triggerWrongJoin([free], midX, midY);
+          }
+          return;
+        }
+
+        // Case B: First join of the word (joining the first 2 letters)
+        const expectedPair = word.slice(0, 2);
+        const leftFirst = s0.anchorX <= s1.anchorX ? (s0.heldText + s1.heldText) : (s1.heldText + s0.heldText);
+        const pickFirst = s0.pickedOrder <= s1.pickedOrder ? (s0.heldText + s1.heldText) : (s1.heldText + s0.heldText);
+
+        if (leftFirst === expectedPair || pickFirst === expectedPair) {
+          // Keep fused piece on whichever hand is currently on the left side for comfortable chaining
+          const anchor = s0.anchorX <= s1.anchorX ? s0 : s1;
+          const free = anchor === s0 ? s1 : s0;
+          completeValidStep(anchor, free, expectedPair, midX, midY);
+        } else {
+          // Smart recovery: if either hand already holds word[0], keep that right letter on that hand!
+          if (s0.heldText === word[0] && s1.heldText !== word[0]) {
+            triggerWrongJoin([s1], midX, midY);
+          } else if (s1.heldText === word[0] && s0.heldText !== word[0]) {
+            triggerWrongJoin([s0], midX, midY);
+          } else {
+            triggerWrongJoin([s0, s1], midX, midY);
+          }
+        }
+      }
+
+      function completeValidStep(anchorSlot, freeSlot, newFusedText, midX, midY) {
+        const word = state.currentItem.w;
+        const combinedTileIds = [...anchorSlot.heldTileIds, ...freeSlot.heldTileIds];
+
+        // Mark all involved tray tiles consumed
+        combinedTileIds.forEach(id => {
+          const t = state.trayTiles[id];
+          if (t) {
+            t.consumed = true;
+            t.heldBy = -1;
+            t.el.classList.remove('picked');
+            t.el.classList.add('consumed');
+          }
+        });
+
+        // Empty the free hand so it can grab the next letter (or rest on completion)
+        freeSlot.heldText = '';
+        freeSlot.heldTileIds = [];
+        freeSlot.isPrefixLock = false;
+        freeSlot.hoverTileId = -1;
+        freeSlot.dwell = 0;
+        freeSlot.pickupCooldownUntil = performance.now() + 600;
+
+        state.fusedCount = newFusedText.length;
+        renderTargetSlots();
+
+        if (newFusedText === word) {
+          // FULL WORD COMPLETED!
+          anchorSlot.heldText = '';
+          anchorSlot.heldTileIds = [];
+          anchorSlot.isPrefixLock = false;
+          anchorSlot.pickupCooldownUntil = performance.now() + 1800;
+          triggerWordCelebration(midX, midY);
+        } else {
+          // Partial prefix locked onto anchor hand for 3-6 letter words!
+          anchorSlot.heldText = newFusedText;
+          anchorSlot.heldTileIds = combinedTileIds;
+          anchorSlot.isPrefixLock = true;
+          anchorSlot.pickupCooldownUntil = performance.now() + 600;
+
+          sfxPartialJoin();
+          spawnSparkBurst(midX, midY, '#34d399', 26);
+          updateHintText();
+        }
+      }
+
+      function triggerWrongJoin(slotsToRelease, midX, midY) {
+        state.wrongCooldownUntil = performance.now() + 850;
+        state.streak = 0;
+        streakValEl.textContent = '0';
+
+        slotsToRelease.forEach(slot => {
+          slot.heldTileIds.forEach(id => {
+            const t = state.trayTiles[id];
+            if (t && !t.consumed) {
+              t.heldBy = -1;
+              t.el.classList.remove('picked', 'hover-s0', 'hover-s1');
+            }
+          });
+          slot.heldText = '';
+          slot.heldTileIds = [];
+          slot.isPrefixLock = false;
+          slot.pickupCooldownUntil = performance.now() + 650;
+        });
+
+        sfxWrong();
+        speakEnglish('Try again', 0.98, 1.0);
+        spawnSparkBurst(midX, midY, '#f43f5e', 20);
+
+        // Shake Tray & Show "Try Again!" Toast
+        trayOuterFrameEl.classList.remove('tray-shake');
+        void trayOuterFrameEl.offsetWidth;
+        trayOuterFrameEl.classList.add('tray-shake');
+
+        tryAgainToastEl.classList.add('show');
+        setTimeout(() => {
+          tryAgainToastEl.classList.remove('show');
+        }, 900);
+
+        updateHintText();
+      }
+
+      function triggerWordCelebration(midX, midY) {
+        const now = performance.now();
+        state.celebratingUntil = now + 2450;
+
+        const basePts = state.level === 'ASAN' ? 10 : (state.level === 'MEDIUM' ? 15 : 20);
+        state.streak += 1;
+        const bonus = Math.min(15, (state.streak - 1) * 2);
+        const gained = basePts + bonus;
+        state.score += gained;
+        state.levelWordsDone += 1;
+
+        scoreValEl.textContent = String(state.score);
+        streakValEl.textContent = String(state.streak);
+
+        // Level progression check: ASAN -> MEDIUM -> HARD
+        let leveledUpTo = '';
+        if (state.levelWordsDone >= WORDS_PER_LEVEL_UP) {
+          if (state.level === 'ASAN') {
+            state.level = 'MEDIUM';
+            state.levelWordsDone = 0;
+            leveledUpTo = 'LEVEL UP: MEDIUM! 🚀';
+          } else if (state.level === 'MEDIUM') {
+            state.level = 'HARD';
+            state.levelWordsDone = 0;
+            leveledUpTo = 'LEVEL UP: HARD! 🏆';
+          } else {
+            state.levelWordsDone = 0;
+            leveledUpTo = `CHAMPION! +${gained} ⭐`;
+          }
+          updateLevelButtonsUI();
+        }
+
+        const item = state.currentItem;
+        celebEmojiEl.textContent = item.e;
+        celebWordEl.textContent = item.w;
+        celebSubEl.textContent = leveledUpTo || `GREAT JOB! +${gained} ⭐`;
+        celebrationOverlayEl.classList.add('show');
+
+        spawnConfettiExplosion(midX, midY);
+        sfxWin();
+        speakEnglish(`${item.w}! Very good!`, 0.88, 1.08);
+
+        setTimeout(() => {
+          celebrationOverlayEl.classList.remove('show');
+          loadNewWord();
+        }, 2350);
+      }
+
+      /* =========================================================================
+       * 7. CONFETTI & SPARKLE PARTICLES
+       * ========================================================================= */
+      const CONFETTI_COLORS = ['#fbbf24', '#22d3ee', '#34d399', '#fb7185', '#fde047', '#38bdf8', '#a7f3d0'];
+
+      function spawnConfettiExplosion(originX, originY) {
+        const cx = originX || window.innerWidth * 0.5;
+        const cy = originY || window.innerHeight * 0.5;
+        for (let i = 0; i < 125; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 220 + Math.random() * 540;
+          confettiParticles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 220,
+            w: 7 + Math.random() * 8,
+            h: 10 + Math.random() * 10,
+            color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 11,
+            life: 1.9 + Math.random() * 0.8,
+            age: 0
+          });
+        }
+      }
+
+      function spawnSparkBurst(x, y, color, count = 18) {
+        for (let i = 0; i < count; i++) {
+          const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+          const sp = 90 + Math.random() * 220;
+          burstSparks.push({
+            x,
+            y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            r: 3 + Math.random() * 3.5,
+            color,
+            life: 0.48 + Math.random() * 0.22,
+            age: 0
+          });
+        }
+      }
+
+      /* =========================================================================
+       * 8. EXACT OBJECT-FIT:COVER LANDMARK MAPPING & DUAL-HAND TRACKING
+       * ========================================================================= */
+      function mapLandmarkToScreen(lm) {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const vidW = videoEl.videoWidth || 1280;
+        const vidH = videoEl.videoHeight || 720;
+
+        const scale = Math.max(vw / vidW, vh / vidH);
+        const renderedW = vidW * scale;
+        const renderedH = vidH * scale;
+        const offsetX = (vw - renderedW) * 0.5;
+        const offsetY = (vh - renderedH) * 0.5;
+
+        return {
+          x: offsetX + (1 - lm.x) * renderedW,
+          y: offsetY + lm.y * renderedH
+        };
+      }
+
+      function applyDetectionToSlot(slot, det, now) {
+        const alpha = slot.visible ? 0.45 : 1.0;
+        if (!slot.landmarks || slot.landmarks.length !== 21) {
+          slot.landmarks = det.pts.map(p => ({ x: p.x, y: p.y }));
+        } else {
+          for (let i = 0; i < 21; i++) {
+            slot.landmarks[i].x += (det.pts[i].x - slot.landmarks[i].x) * alpha;
+            slot.landmarks[i].y += (det.pts[i].y - slot.landmarks[i].y) * alpha;
+          }
+        }
+        slot.pointerX = slot.landmarks[8].x;
+        slot.pointerY = slot.landmarks[8].y;
+        slot.anchorX = slot.landmarks[8].x * 0.42 + slot.landmarks[9].x * 0.58;
+        slot.anchorY = slot.landmarks[8].y * 0.42 + slot.landmarks[9].y * 0.58;
+        slot.visible = true;
+        slot.lastSeenAt = now;
+      }
+
+      function onHandsResults(results) {
+        const now = performance.now();
+        const rawHands = results.multiHandLandmarks || [];
+        const detections = rawHands.slice(0, 2).map(lms => {
+          const pts = lms.map(mapLandmarkToScreen);
+          return {
+            pts,
+            cx: pts[8].x * 0.5 + pts[9].x * 0.5,
+            cy: pts[8].y * 0.5 + pts[9].y * 0.5
+          };
+        });
+
+        const s0 = handSlots[0];
+        const s1 = handSlots[1];
+        const s0Recent = (now - s0.lastSeenAt) < 420;
+        const s1Recent = (now - s1.lastSeenAt) < 420;
+
+        if (detections.length === 2) {
+          const [d0, d1] = detections;
+          if (s0Recent && s1Recent) {
+            const costDirect = Math.hypot(d0.cx - s0.anchorX, d0.cy - s0.anchorY) +
+                               Math.hypot(d1.cx - s1.anchorX, d1.cy - s1.anchorY);
+            const costCross = Math.hypot(d0.cx - s1.anchorX, d0.cy - s1.anchorY) +
+                              Math.hypot(d1.cx - s0.anchorX, d1.cy - s0.anchorY);
+            if (costDirect <= costCross) {
+              applyDetectionToSlot(s0, d0, now);
+              applyDetectionToSlot(s1, d1, now);
+            } else {
+              applyDetectionToSlot(s0, d1, now);
+              applyDetectionToSlot(s1, d0, now);
+            }
+          } else if (s0Recent || s0.heldText) {
+            const dist0 = Math.hypot(d0.cx - s0.anchorX, d0.cy - s0.anchorY);
+            const dist1 = Math.hypot(d1.cx - s0.anchorX, d1.cy - s0.anchorY);
+            if (dist0 <= dist1) {
+              applyDetectionToSlot(s0, d0, now);
+              applyDetectionToSlot(s1, d1, now);
+            } else {
+              applyDetectionToSlot(s0, d1, now);
+              applyDetectionToSlot(s1, d0, now);
+            }
+          } else if (s1Recent || s1.heldText) {
+            const dist0 = Math.hypot(d0.cx - s1.anchorX, d0.cy - s1.anchorY);
+            const dist1 = Math.hypot(d1.cx - s1.anchorX, d1.cy - s1.anchorY);
+            if (dist0 <= dist1) {
+              applyDetectionToSlot(s1, d0, now);
+              applyDetectionToSlot(s0, d1, now);
+            } else {
+              applyDetectionToSlot(s1, d1, now);
+              applyDetectionToSlot(s0, d0, now);
+            }
+          } else {
+            // Fresh two hands: left-er screen hand -> Slot 0, right-er -> Slot 1
+            if (d0.cx <= d1.cx) {
+              applyDetectionToSlot(s0, d0, now);
+              applyDetectionToSlot(s1, d1, now);
+            } else {
+              applyDetectionToSlot(s0, d1, now);
+              applyDetectionToSlot(s1, d0, now);
+            }
+          }
+        } else if (detections.length === 1) {
+          const d0 = detections[0];
+          const vw = window.innerWidth;
+          if (s0Recent && s1Recent) {
+            const dist0 = Math.hypot(d0.cx - s0.anchorX, d0.cy - s0.anchorY);
+            const dist1 = Math.hypot(d0.cx - s1.anchorX, d0.cy - s1.anchorY);
+            applyDetectionToSlot(dist0 <= dist1 ? s0 : s1, d0, now);
+          } else if (s0Recent && Math.hypot(d0.cx - s0.anchorX, d0.cy - s0.anchorY) < vw * 0.36) {
+            applyDetectionToSlot(s0, d0, now);
+          } else if (s1Recent && Math.hypot(d0.cx - s1.anchorX, d0.cy - s1.anchorY) < vw * 0.36) {
+            applyDetectionToSlot(s1, d0, now);
+          } else if (s0.heldText && !s1.heldText) {
+            // Slot 0 already holds a letter and dipped off-screen: opposite-side hand becomes Slot 1!
+            const distToS0 = Math.hypot(d0.cx - s0.anchorX, d0.cy - s0.anchorY);
+            applyDetectionToSlot(distToS0 < vw * 0.25 ? s0 : s1, d0, now);
+          } else if (s1.heldText && !s0.heldText) {
+            const distToS1 = Math.hypot(d0.cx - s1.anchorX, d0.cy - s1.anchorY);
+            applyDetectionToSlot(distToS1 < vw * 0.25 ? s1 : s0, d0, now);
+          } else {
+            applyDetectionToSlot(d0.cx < vw * 0.5 ? s0 : s1, d0, now);
+          }
+        }
+
+        // Visibility timeout for skeleton drawing ONLY — NEVER clears heldText!
+        handSlots.forEach(slot => {
+          if (now - slot.lastSeenAt > 260) {
+            slot.visible = false;
+          }
+        });
+      }
+
+      /* =========================================================================
+       * 9. 60FPS INTERACTION & AR RENDERING LOOP
+       * ========================================================================= */
+      let lastFrameTime = performance.now();
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function updateHoverAndJoining(dt, now) {
+        if (now < state.celebratingUntil) return;
+
+        // Cache tile bounding boxes once per frame
+        const tileRects = state.trayTiles.map(t => ({
+          tile: t,
+          rect: t.el.getBoundingClientRect()
+        }));
+
+        // 1. Air-Touch Tray Dwell per Hand (with anti-jitter hysteresis)
+        handSlots.forEach(slot => {
+          const hoverClass = slot.id === 0 ? 'hover-s0' : 'hover-s1';
+
+          // Protect already-fused multi-letter prefix on anchor hand from accidental tray overwrite
+          if (!slot.visible || slot.isPrefixLock || now < slot.pickupCooldownUntil) {
+            if (slot.hoverTileId !== -1) {
+              const prev = state.trayTiles[slot.hoverTileId];
+              if (prev) {
+                prev.el.classList.remove(hoverClass);
+                setTileRingProgress(prev, 0, slot.color);
+              }
+              slot.hoverTileId = -1;
+              slot.dwell = 0;
+            }
+            return;
+          }
+
+          let hitTile = null;
+          for (const { tile, rect } of tileRects) {
+            if (tile.consumed || tile.heldBy !== -1) continue;
+            // Forgiving hysteresis margin once already dwelling on a tile
+            const pad = slot.hoverTileId === tile.id ? 18 : 8;
+            if (
+              slot.pointerX >= rect.left - pad &&
+              slot.pointerX <= rect.right + pad &&
+              slot.pointerY >= rect.top - pad &&
+              slot.pointerY <= rect.bottom + pad
+            ) {
+              hitTile = tile;
+              break;
+            }
+          }
+
+          if (hitTile) {
+            if (slot.hoverTileId !== hitTile.id) {
+              const prev = state.trayTiles[slot.hoverTileId];
+              if (prev) {
+                prev.el.classList.remove(hoverClass);
+                setTileRingProgress(prev, 0, slot.color);
+              }
+              slot.hoverTileId = hitTile.id;
+              slot.dwell = 0;
+            }
+
+            hitTile.el.classList.add(hoverClass);
+            slot.dwell += dt;
+            const ratio = Math.min(1, slot.dwell / DWELL_SECONDS);
+            setTileRingProgress(hitTile, ratio, slot.color);
+
+            if (slot.dwell >= DWELL_SECONDS) {
+              lockTileToHand(slot, hitTile);
+            }
+          } else if (slot.hoverTileId !== -1) {
+            // Smooth decay instead of harsh instant zero on 1-frame finger wobble
+            slot.dwell = Math.max(0, slot.dwell - dt * 1.7);
+            const prev = state.trayTiles[slot.hoverTileId];
+            if (prev) {
+              setTileRingProgress(prev, slot.dwell / DWELL_SECONDS, slot.color);
+              if (slot.dwell <= 0.001) {
+                prev.el.classList.remove(hoverClass);
+                slot.hoverTileId = -1;
+              }
+            } else {
+              slot.hoverTileId = -1;
+              slot.dwell = 0;
+            }
+          }
+        });
+
+        // 2. Two-Hand Proximity Check for Word Joining
+        const s0 = handSlots[0];
+        const s1 = handSlots[1];
+        if (s0.heldText && s1.heldText) {
+          const bothRecentlySeen = (now - s0.lastSeenAt < 650) && (now - s1.lastSeenAt < 650);
+          if (bothRecentlySeen) {
+            const anchorDist = Math.hypot(s0.anchorX - s1.anchorX, s0.anchorY - s1.anchorY);
+            const tipDist = Math.hypot(s0.pointerX - s1.pointerX, s0.pointerY - s1.pointerY);
+            const minDist = Math.min(anchorDist, tipDist);
+            const joinThreshold = Math.max(115, Math.min(window.innerWidth, window.innerHeight) * 0.21);
+
+            if (minDist <= joinThreshold) {
+              const midX = (s0.anchorX + s1.anchorX) * 0.5;
+              const midY = (s0.anchorY + s1.anchorY) * 0.5;
+              evaluateTwoHandJoin(midX, midY);
+            }
+          }
+        }
+      }
+
+      function drawHandSkeleton(slot) {
+        if (!slot.visible || !slot.landmarks) return;
+        const pts = slot.landmarks;
+
+        ctx.save();
+        // Glowing skeleton bones
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = slot.color;
+        ctx.shadowColor = slot.glowColor;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 4;
+
+        ctx.beginPath();
+        for (const [a, b] of HAND_CONNECTIONS) {
+          ctx.moveTo(pts[a].x, pts[a].y);
+          ctx.lineTo(pts[b].x, pts[b].y);
+        }
+        ctx.stroke();
+
+        // Inner bright core skeleton line
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // All 21 Landmark Dots + Highlighted 5 Fingertips
+        for (let i = 0; i < 21; i++) {
+          const p = pts[i];
+          const isTip = FINGERTIP_INDICES.includes(i);
+          const isIndexTip = i === 8;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, isIndexTip ? 9.5 : (isTip ? 7.5 : 4.2), 0, Math.PI * 2);
+          ctx.fillStyle = isTip ? '#ffffff' : slot.color;
+          ctx.shadowColor = slot.glowColor;
+          ctx.shadowBlur = isTip ? 14 : 6;
+          ctx.fill();
+
+          if (isTip) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, isIndexTip ? 13 : 10, 0, Math.PI * 2);
+            ctx.lineWidth = isIndexTip ? 3 : 2;
+            ctx.strokeStyle = slot.color;
+            ctx.stroke();
+          }
+        }
+
+        // Circular Dwell Ring right around Index Fingertip when air-touching a letter
+        if (slot.dwell > 0.02) {
+          const ratio = Math.min(1, slot.dwell / DWELL_SECONDS);
+          ctx.beginPath();
+          ctx.arc(slot.pointerX, slot.pointerY, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = slot.color;
+          ctx.shadowColor = slot.glowColor;
+          ctx.shadowBlur = 14;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawMagneticBridgeAndHeldLetters(now) {
+        const s0 = handSlots[0];
+        const s1 = handSlots[1];
+
+        // Position fallback if a hand holding a letter briefly dips outside camera view
+        const pos0 = s0.visible
+          ? { x: s0.anchorX, y: s0.anchorY }
+          : { x: Math.max(64, s0.anchorX || 80), y: Math.min(window.innerHeight - 90, s0.anchorY || window.innerHeight * 0.62) };
+        const pos1 = s1.visible
+          ? { x: s1.anchorX, y: s1.anchorY }
+          : { x: Math.min(window.innerWidth - 64, s1.anchorX || window.innerWidth - 80), y: Math.min(window.innerHeight - 90, s1.anchorY || window.innerHeight * 0.62) };
+
+        // Magnetic glowing energy beam when BOTH hands hold letters
+        if (s0.heldText && s1.heldText) {
+          const dist = Math.hypot(pos0.x - pos1.x, pos0.y - pos1.y);
+          const closeness = Math.max(0, Math.min(1, 1 - (dist - 110) / 360));
+
+          ctx.save();
+          const grad = ctx.createLinearGradient(pos0.x, pos0.y, pos1.x, pos1.y);
+          grad.addColorStop(0, '#22d3ee');
+          grad.addColorStop(0.5, closeness > 0.55 ? '#34d399' : '#fde047');
+          grad.addColorStop(1, '#fbbf24');
+
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 4 + closeness * 6;
+          ctx.setLineDash([12, 10]);
+          ctx.lineDashOffset = -(now * 0.06);
+          ctx.shadowColor = closeness > 0.55 ? '#34d399' : '#fbbf24';
+          ctx.shadowBlur = 16 + closeness * 16;
+
+          ctx.beginPath();
+          const midX = (pos0.x + pos1.x) * 0.5;
+          const midY = (pos0.y + pos1.y) * 0.5 - 24 * (1 - closeness);
+          ctx.moveTo(pos0.x, pos0.y);
+          ctx.quadraticCurveTo(midX, midY, pos1.x, pos1.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw each hand's attached glowing letter / prefix tile
+        [
+          { slot: s0, pos: pos0 },
+          { slot: s1, pos: pos1 }
+        ].forEach(({ slot, pos }) => {
+          if (!slot.heldText) return;
+
+          const text = slot.heldText;
+          const charCount = text.length;
+          const baseH = Math.max(64, Math.min(86, window.innerWidth * 0.14));
+          const tileW = baseH + (charCount - 1) * (baseH * 0.62);
+          const tileH = baseH;
+          const x = pos.x - tileW * 0.5;
+          const y = pos.y - tileH * 0.5 - 10;
+
+          ctx.save();
+          // Outer neon halo
+          ctx.shadowColor = slot.isPrefixLock ? 'rgba(52, 211, 153, 0.95)' : slot.glowColor;
+          ctx.shadowBlur = 24;
+
+          const bgGrad = ctx.createLinearGradient(x, y, x, y + tileH);
+          if (slot.isPrefixLock) {
+            bgGrad.addColorStop(0, '#ecfdf5');
+            bgGrad.addColorStop(0.5, '#6ee7b7');
+            bgGrad.addColorStop(1, '#10b981');
+          } else if (slot.id === 0) {
+            bgGrad.addColorStop(0, '#ecfeff');
+            bgGrad.addColorStop(0.5, '#67e8f9');
+            bgGrad.addColorStop(1, '#06b6d4');
+          } else {
+            bgGrad.addColorStop(0, '#fffbeb');
+            bgGrad.addColorStop(0.5, '#fde68a');
+            bgGrad.addColorStop(1, '#f59e0b');
+          }
+
+          drawRoundedRect(x, y, tileW, tileH, 18);
+          ctx.fillStyle = bgGrad;
+          ctx.fill();
+
+          ctx.shadowBlur = 0;
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+
+          // Bold Capital Letters inside floating badge
+          ctx.fillStyle = '#071524';
+          ctx.font = `700 ${Math.round(baseH * 0.58)}px Fredoka, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, pos.x, y + tileH * 0.52);
+
+          // Tiny lock tag so user knows it is firmly stuck to their hand
+          if (!slot.visible) {
+            ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = '#fde68a';
+            ctx.fillText('LOCKED ✋', pos.x, y - 10);
+          }
+
+          ctx.restore();
+        });
+      }
+
+      function updateAndDrawParticles(dt) {
+        // Spark bursts
+        for (let i = burstSparks.length - 1; i >= 0; i--) {
+          const p = burstSparks[i];
+          p.age += dt;
+          if (p.age >= p.life) {
+            burstSparks.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          const alpha = 1 - p.age / p.life;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Confetti ribbons
+        for (let i = confettiParticles.length - 1; i >= 0; i--) {
+          const c = confettiParticles[i];
+          c.age += dt;
+          if (c.age >= c.life) {
+            confettiParticles.splice(i, 1);
+            continue;
+          }
+          c.vy += 680 * dt; // Gravity
+          c.vx *= 0.99;
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+          c.rot += c.vRot * dt;
+
+          const alpha = Math.min(1, (c.life - c.age) * 1.6);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(c.x, c.y);
+          ctx.rotate(c.rot);
+          ctx.fillStyle = c.color;
+          ctx.fillRect(-c.w * 0.5, -c.h * 0.5, c.w, c.h);
+          ctx.restore();
+        }
+      }
+
+      function renderLoop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+
+        resizeCanvas();
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+        if (state.running) {
+          updateHoverAndJoining(dt, now);
+          drawHandSkeleton(handSlots[0]);
+          drawHandSkeleton(handSlots[1]);
+          drawMagneticBridgeAndHeldLetters(now);
+        }
+
+        updateAndDrawParticles(dt);
+        requestAnimationFrame(renderLoop);
+      }
+
+      requestAnimationFrame(renderLoop);
+
+      /* =========================================================================
+       * 10. MEDIAPIPE HANDS & FRONT CAMERA INITIALIZATION
+       * ========================================================================= */
+      let mpHands = null;
+      let sendingFrame = false;
+
+      async function startCameraAndHands() {
+        bigStartBtn.disabled = true;
+        cameraStatusMsg.textContent = 'Starting Front Camera & MediaPipe Hands AI...';
+
+        initAudioAndVoice();
+
+        // Request Fullscreen gracefully on mobile browsers that support it
+        try {
+          const docEl = document.documentElement;
+          if (!document.fullscreenElement && docEl.requestFullscreen) {
+            await docEl.requestFullscreen().catch(() => {});
+          }
+        } catch (_) {}
+
+        try {
+          let stream = null;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                facingMode: { ideal: 'user' },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+              },
+              audio: false
+            });
+          } catch (_) {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          }
+
+          videoEl.srcObject = stream;
+          await videoEl.play();
+
+          if (!mpHands) {
+            if (typeof Hands === 'undefined') {
+              throw new Error('MediaPipe Hands CDN could not be loaded. Check internet connection.');
+            }
+            const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 820;
+            mpHands = new Hands({
+              locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+            });
+            mpHands.setOptions({
+              maxNumHands: 2,
+              modelComplexity: isMobileDevice ? 0 : 1,
+              minDetectionConfidence: 0.56,
+              minTrackingConfidence: 0.52
+            });
+            mpHands.onResults(onHandsResults);
+          }
+
+          // Warm up first detection frame before hiding start screen
+          if (videoEl.readyState >= 2) {
+            sendingFrame = true;
+            await mpHands.send({ image: videoEl }).catch(() => {});
+            sendingFrame = false;
+          }
+
+          state.running = true;
+          startScreenEl.classList.add('hidden');
+          loadNewWord();
+          speakEnglish(`Let's play Air English Jodo! Make ${state.currentItem.w}`, 0.92, 1.05);
+
+          const pumpVideoFrame = async () => {
+            if (state.running && videoEl.readyState >= 2 && !sendingFrame) {
+              sendingFrame = true;
+              try {
+                await mpHands.send({ image: videoEl });
+              } catch (_) {}
+              sendingFrame = false;
+            }
+            requestAnimationFrame(pumpVideoFrame);
+          };
+          requestAnimationFrame(pumpVideoFrame);
+        } catch (err) {
+          bigStartBtn.disabled = false;
+          cameraStatusMsg.textContent = `⚠️ Camera Error: ${err && err.message ? err.message : 'Please allow camera access & retry.'}`;
+        }
+      }
+
+      /* =========================================================================
+       * 11. UI CONTROLS & EVENT LISTENERS
+       * ========================================================================= */
+      // Start screen level selector
+      document.querySelectorAll('.start-lvl-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.start-lvl-opt').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          state.level = btn.dataset.startLevel;
+          updateLevelButtonsUI();
+        });
+      });
+
+      // Top HUD level switcher
+      document.querySelectorAll('.lvl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const newLvl = btn.dataset.level;
+          if (newLvl && WORD_BANK[newLvl]) {
+            state.level = newLvl;
+            state.levelWordsDone = 0;
+            updateLevelButtonsUI();
+            if (state.running) {
+              loadNewWord();
+              speakEnglish(`${newLvl} level!`, 0.95, 1.05);
+            }
+          }
+        });
+      });
+
+      bigStartBtn.addEventListener('click', startCameraAndHands);
+
+      targetEmojiBtn.addEventListener('click', () => {
+        if (state.currentItem) {
+          speakEnglish(state.currentItem.w, 0.86, 1.06);
+        }
+      });
+
+      clearHeldBtn.addEventListener('click', () => {
+        clearAllHeldLetters();
+      });
+
+      soundToggleBtn.addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        soundToggleBtn.textContent = state.soundOn ? '🔊' : '🔇';
+        if (!state.soundOn && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      });
+
+      skipWordBtn.addEventListener('click', () => {
+        if (state.running && performance.now() >= state.celebratingUntil) {
+          loadNewWord();
+          if (state.currentItem) speakEnglish(state.currentItem.w, 0.88, 1.05);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
