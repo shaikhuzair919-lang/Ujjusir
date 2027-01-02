@@ -14,7 +14,7 @@ video{transform:scaleX(-1)}
 #top{position:fixed;top:env(safe-area-inset-top,0px);left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;direction:rtl;z-index:2}
 .pill{background:#fff;color:#102a43;border-radius:18px;padding:0 16px;font-size:20px;line-height:2.4}
 #bottom{position:fixed;bottom:calc(30px + env(safe-area-inset-bottom,0px));left:0;right:0;display:flex;gap:12px;justify-content:center;z-index:2;direction:rtl}
-button{font-family:inherit;font-size:22px;line-height:2.3;border:0;border-radius:22px;padding:0 26px;background:#ffd43b;color:#102a43;box-shadow:0 5px #c99700}
+button{font-family:inherit;font-size:22px;line-height:2.3;border:0;border-radius:22px;padding:0 26px;min-width:130px;background:#ffd43b;color:#102a43;box-shadow:0 5px #c99700}
 #mark{position:fixed;bottom:calc(6px + env(safe-area-inset-bottom,0px));width:100%;text-align:center;font:600 13px sans-serif;color:#fff;text-shadow:0 1px 4px #000;z-index:2}
 #start{position:fixed;inset:0;background:#102a43;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;z-index:5;direction:rtl}
 #start h1{font-size:44px;line-height:2.2;color:#ffd43b}
@@ -31,9 +31,9 @@ button{font-family:inherit;font-size:22px;line-height:2.3;border:0;border-radius
 <div id="mark">Created by Ujju Sir</div>
 <div id="start">
  <h1>Air Urdu Jodo</h1>
- <p>دونوں ہاتھوں سے حرف پکڑو اور ملا کر لفظ بناؤ۔<br>حرف پر چٹکی (pinch) کرو یا ہاتھ تھوڑی دیر رکھو۔</p>
+ <p>اوپر سے ایک ہاتھ سے ایک حرف چنو، دوسرے ہاتھ سے دوسرا۔<br>پھر دونوں ہاتھ ملاؤ!</p>
  <p>📷 کیمرے کی اجازت مانگی جائے گی، <b>Allow</b> دبائیں۔ ویڈیو صرف آپ کے فون میں رہتی ہے۔</p>
- <button id="go">▶ کھیل شروع کرو</button>
+ <button id="go" style="font-size:30px;padding:0 44px">▶ کھیل شروع کرو</button>
  <p id="msg"></p>
  <div id="mark2">Created by Ujju Sir</div>
 </div>
@@ -46,10 +46,10 @@ const EXTRA=['ب','م','ن','د','گ','ل','ک','ر','س','ا','ت','پ','ج','�
 const COL=['#ff6b6b','#ffd43b','#69db7c','#4dabf7','#da77f2','#ffa94d'];
 const TIPS=[4,8,12,16,20], TC=['#ff6b6b','#ffd43b','#69db7c','#4dabf7','#da77f2'];
 const BONES=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
-let W,H,R,tiles=[],hands=[],confetti=[],idx=0,score=0,win=0,note='',noteT=0,last=0,busy=false;
+let W,H,R,TB=0,fails=0,shakes=[],tiles=[],hands=[],confetti=[],idx=0,score=0,win=0,note='',noteT=0,last=0,busy=false;
 
-function size(){W=c.width=innerWidth;H=c.height=innerHeight;R=Math.max(42,Math.min(W,H)*.12)}
-addEventListener('resize',size);size();
+function size(){W=c.width=innerWidth;H=c.height=innerHeight;R=Math.max(34,Math.min(W/10,H/14,60));layout()}
+
 
 function speak(){
  if(!window.speechSynthesis)return;
@@ -61,18 +61,20 @@ function speak(){
  u.lang=voice?voice.lang:'hi-IN';u.rate=.75;
  speechSynthesis.cancel();speechSynthesis.speak(u);
 }
-function makeTile(t,i,n){
- const cols=Math.min(n,W>H?n:3), row=Math.floor(i/cols);
- return{t,x:W*((i%cols)+.5)/cols,y:H*(.27+row*.23),ph:Math.random()*7,
-  col:COL[i%COL.length],held:null,shake:0};
+// upar ki tray: 8 huroof, 2 qataaren
+function layout(){
+ const top=($('top').offsetHeight||50)+14, cw=Math.min(W/4,120), ch=Math.min(H*.11,R*2+8);
+ tiles.forEach((t,i)=>{t.w=cw-8;t.h=ch-8;t.x=(W-cw*4)/2+cw*(i%4+.5);t.y=top+ch*(Math.floor(i/4)+.5)});
+ TB=top+ch*2+6;
 }
 function round(){
- win=0;confetti=[];hands.forEach(h=>h.tile=null);
- const word=WORDS[idx][0], list=[...word];
- const pool=EXTRA.filter(l=>!word.includes(l)).sort(()=>Math.random()-.5);
- while(list.length<5)list.push(pool.pop());
+ win=0;confetti=[];hands.forEach(h=>{h.card=null;h.hover=null});
+ const word=WORDS[idx][0], list=[...new Set(word)];
+ const pool=EXTRA.filter(l=>!list.includes(l)).sort(()=>Math.random()-.5);
+ while(list.length<8)list.push(pool.pop());
  list.sort(()=>Math.random()-.5);
- tiles=list.map((l,i)=>makeTile(l,i,list.length));
+ tiles=list.map((l,i)=>({t:l,col:COL[i%COL.length]}));
+ layout();
  $('goal').textContent='"'+word+'" بناؤ';
 }
 function next(){idx=(idx+1)%WORDS.length;round();speak()}
@@ -86,7 +88,7 @@ function onResults(res){
  const updated=found.map(p=>{
   let h=null,best=Math.max(W,H)*.4;
   free.forEach(o=>{const d=dist(o.p[0],p[0]);if(d<best){best=d;h=o}});
-  if(h)free.splice(free.indexOf(h),1);else h={tile:null,hover:null,since:0};
+  if(h)free.splice(free.indexOf(h),1);else h={card:null,hover:null,since:0,block:0};
   h.p=p;h.seen=now;
   const palm=dist(p[0],p[9]);
   h.pinch=dist(p[4],p[8])<palm*.45;
@@ -94,37 +96,40 @@ function onResults(res){
   return h;
  });
  // keep a briefly lost hand so its letter does not drop
- free.forEach(o=>{if(now-o.seen<800)updated.push(o);else if(o.tile)o.tile.held=null});
+ free.forEach(o=>{if(now-o.seen<800)updated.push(o);});
  hands=updated;
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 
 function grab(now){
  for(const h of hands){
-  if(h.tile||now-h.seen>100)continue;
-  const t=tiles.find(t=>!t.held&&!t.shake&&dist(t,h.at)<R*1.15);
+  if(h.card||now<h.block||now-h.seen>100){h.hover=null;continue}
+  const t=tiles.find(t=>Math.abs(h.at.x-t.x)<t.w/2+4&&Math.abs(h.at.y-t.y)<t.h/2+4);
   if(!t){h.hover=null;continue}
   if(h.hover!==t){h.hover=t;h.since=now}
-  if(h.pinch||now-h.since>600){h.tile=t;t.held=h;h.hover=null}
+  if(h.pinch||now-h.since>450){h.card={t:t.t,col:t.col,x:t.x,y:t.y};h.hover=null}
  }
 }
-function join(){
- const [a,b]=hands.filter(h=>h.tile);
- if(!b||dist(a.tile,b.tile)>R*1.7)return;
- const A=a.tile,B=b.tile,word=WORDS[idx][0];
- const s=[A.t+B.t,B.t+A.t].find(s=>word.includes(s));
- if(s===word){
-  win=performance.now();score++;$('score').textContent='اسکور: '+score;
-  tiles=[];a.tile=b.tile=null;speak();
+function join(now){
+ const [a,b]=hands.filter(h=>h.card);
+ if(!b)return;
+ const A=a.card,B=b.card;
+ // dono huroof tray se neeche aane ke baad hi juden
+ if(A.y<TB+R*.5||B.y<TB+R*.5)return;
+ const near=dist(A,B)<R*2.4||TIPS.some(i=>TIPS.some(j=>dist(a.p[i],b.p[j])<R*.6));
+ if(!near)return;
+ const word=WORDS[idx][0], m=[A.t+B.t,B.t+A.t].find(m=>word.includes(m));
+ if(m===word){
+  win=now;score++;$('score').textContent='اسکور: '+score;
+  a.card=b.card=null;speak();
   for(let i=0;i<160;i++)confetti.push({x:W/2,y:H/2,vx:(Math.random()-.5)*14,vy:-Math.random()*13,col:COL[i%6]});
- }else if(s){
-  A.t=s;tiles=tiles.filter(t=>t!==B);b.tile=null;
-  note='شاباش! اب اگلا حرف جوڑو';noteT=performance.now();
+ }else if(m){
+  A.t=m;b.card=null;b.block=now+900;
+  note='شاباش! اب اگلا حرف چنو';noteT=now;
  }else{
-  const d=A.x<B.x?-1:1;
-  [[A,d],[B,-d]].forEach(([t,k])=>{t.held=null;t.shake=25;t.x=Math.max(R,Math.min(W-R,t.x+k*R*1.3))});
-  a.tile=b.tile=null;a.hover=b.hover=null;
-  note='دوبارہ کوشش کرو';noteT=performance.now();
+  a.card=b.card=null;a.block=b.block=now+1500;
+  shakes=[[A,now],[B,now]];
+  note='دوبارہ کوشش کرو';noteT=now;
  }
 }
 function label(text,px,py,size,fill){
@@ -135,14 +140,10 @@ function circle(px,py,r,fill){x.beginPath();x.arc(px,py,r,0,7);x.fillStyle=fill;
 
 function draw(now){
  x.clearRect(0,0,W,H);
+ x.fillStyle='rgba(16,42,67,.55)';x.fillRect(0,0,W,TB);
  for(const t of tiles){
-  if(t.held){t.x+=(t.held.at.x-t.x)*.5;t.y+=(t.held.at.y-t.y)*.5}
-  const sx=t.shake?Math.sin(t.shake--*1.5)*10:0;
-  const bob=t.held?0:Math.sin(now/600+t.ph)*8;
-  const px=t.x+sx, py=t.y+bob, r=R*(t.t.length>1?1.2:1);
-  circle(px,py,r,t.col);
-  x.lineWidth=5;x.strokeStyle='#fff';x.stroke();
-  label(t.t,px,py,r*.85,'#102a43');
+  x.fillStyle=t.col;x.fillRect(t.x-t.w/2,t.y-t.h/2,t.w,t.h);
+  label(t.t,t.x,t.y,t.h*.48,'#102a43');
  }
  for(const h of hands){
   x.strokeStyle='#fff';x.lineWidth=3;
@@ -151,6 +152,15 @@ function draw(now){
   TIPS.forEach((i,k)=>circle(h.p[i].x,h.p[i].y,9,TC[k]));
   if(h.hover){x.beginPath();x.arc(h.at.x,h.at.y,26,-1.57,-1.57+6.28*Math.min(1,(now-h.since)/600));x.strokeStyle='#ffd43b';x.lineWidth=7;x.stroke()}
  }
+ for(const h of hands){
+  const k=h.card;if(!k)continue;
+  // card ungli ke thora upar, taake ungliyan nazar aayen
+  k.x+=(h.at.x-k.x)*.5;k.y+=(h.at.y-R*1.2-k.y)*.5;
+  if(h.at.y<TB+R)k.y=Math.max(k.y,h.at.y);
+  bubble(k,k.x);
+ }
+ shakes=shakes.filter(([k,t])=>now-t<700);
+ shakes.forEach(([k])=>bubble(k,k.x+Math.sin(now/30)*14));
  if(win){
   confetti.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.3;p.vx*=.99;x.fillStyle=p.col;x.fillRect(p.x,p.y,9,13)});
   const s=Math.min(W,H)*.26, bw=Math.min(W*.9,s*3);
@@ -164,35 +174,43 @@ function draw(now){
   label('دونوں ہاتھ کیمرے کو دکھاؤ',W/2,H*.75,22,'#fff');
  }
 }
+function bubble(k,px){
+ circle(px,k.y,R*1.15,k.col);x.lineWidth=5;x.strokeStyle='#fff';x.stroke();
+ label(k.t,px,k.y,R*(k.t.length>1?.8:1.05),'#102a43');
+}
 async function start(){
- $('go').disabled=true;$('msg').textContent='کیمرا کھل رہا ہے…';
- speechSynthesis&&speechSynthesis.getVoices();
+ $('go').disabled=true;
+ if(!window.Hands){$('msg').textContent='ہاتھ پہچاننے والی فائل لوڈ نہیں ہوئی۔ انٹرنیٹ دیکھ کر صفحہ دوبارہ کھولیں۔';$('go').disabled=false;return}
+ if(!navigator.mediaDevices){$('msg').textContent='یہاں کیمرا نہیں چل سکتا۔ فائل کو https لنک سے Chrome میں کھولیں۔';$('go').disabled=false;return}$('msg').textContent='کیمرا کھل رہا ہے…';
+ window.speechSynthesis&&speechSynthesis.getVoices();
  // unlock speech inside the tap
  speak();
  try{
   v.srcObject=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}});
   await v.play();
+  $('msg').textContent='ماڈل لوڈ ہو رہا ہے، تھوڑا انتظار کریں…';
   await Promise.race([document.fonts.load("700 40px 'Noto Nastaliq Urdu'",'با'),new Promise(r=>setTimeout(r,3000))]);
   const model=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
   model.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.5});
   model.onResults(onResults);
   await model.initialize();
   $('start').style.display='none';
-  round();
+  addEventListener('resize',size);round();size();
   (function loop(now){
    now=now||performance.now();
    if(!busy&&v.currentTime!==last){
     busy=true;last=v.currentTime;
-    model.send({image:v}).catch(console.error).finally(()=>busy=false);
+    model.send({image:v}).then(()=>fails=0).catch(e=>{if(++fails>5){note='Error: '+e.message;noteT=performance.now()}}).finally(()=>busy=false);
    }
-   if(!win){grab(now);join()}
+   if(!win){grab(now);join(now)}
    draw(now);
    requestAnimationFrame(loop);
   })();
  }catch(e){
   console.error(e);
   $('go').disabled=false;
-  $('msg').textContent=e.name==='NotAllowedError'
+  $('msg').textContent=(e.name+': '+e.message+' — ')+ '';
+  $('msg').textContent+=e.name==='NotAllowedError'
    ?'کیمرے کی اجازت نہیں ملی۔ براؤزر کی Site settings میں Camera کو Allow کریں، پھر دوبارہ دبائیں۔'
    :'کیمرا یا ماڈل شروع نہیں ہوا۔ انٹرنیٹ دیکھیں اور صفحہ https پر Chrome میں کھولیں۔';
  }
