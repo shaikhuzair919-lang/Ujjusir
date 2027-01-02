@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Air Gujarati Jodo</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#14093a;color:#fff;font-family:'Noto Sans Gujarati',sans-serif;user-select:none}
+video,canvas{position:fixed;inset:0;width:100%;height:100%}
+video{object-fit:cover;transform:scaleX(-1)}
+canvas{pointer-events:none;z-index:3}
+#top{position:fixed;top:0;left:0;right:0;z-index:2;padding:calc(env(safe-area-inset-top) + 8px) 8px 0;text-align:center}
+#bar{display:flex;justify-content:space-between;gap:6px;font-weight:700;font-size:15px}
+.pill{background:rgba(25,10,70,.82);border:2px solid #ffd166;border-radius:30px;padding:3px 12px}
+#tray{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:8px;padding:10px;border-radius:24px;border:4px solid transparent;background:linear-gradient(rgba(25,10,70,.75),rgba(25,10,70,.75)) padding-box,linear-gradient(90deg,#ffd166,#ff4d8d,#36e2d0,#ffd166) border-box}
+.tile{width:clamp(56px,15vw,100px);aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(30px,8vw,56px);font-weight:900;border-radius:22px;color:#3a0d55;background:radial-gradient(circle at 30% 25%,#fff,#ffe08a 45%,#ff9f1c);box-shadow:0 0 18px #ffb703aa,0 5px 0 #b85c00;transition:transform .15s}
+.tile.hot{transform:scale(1.15);box-shadow:0 0 30px 8px #36e2d0}
+.tile.used{visibility:hidden}
+#target{display:inline-block;margin-top:8px;font-size:clamp(24px,6.5vw,44px);font-weight:900}
+#acts{display:flex;justify-content:space-between;margin-top:6px}
+.act{font:700 17px 'Noto Sans Gujarati';color:#fff;background:#6c2bd9;border:3px solid #fff;border-radius:18px;padding:12px 16px}
+.act.hot{background:#0a9d8c}
+#msg{position:fixed;left:0;right:0;bottom:46px;z-index:4;text-align:center;font-size:clamp(18px,5vw,30px);font-weight:900;text-shadow:0 2px 8px #000,0 0 4px #000;padding:0 10px}
+#mark{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 10px);left:0;right:0;z-index:5;text-align:center;font-size:14px;font-weight:700;text-shadow:0 1px 5px #000;pointer-events:none}
+#win{position:fixed;inset:0;z-index:4;display:none;align-items:center;justify-content:center;pointer-events:none}
+#word{font-size:clamp(70px,23vw,220px);font-weight:900;padding:0 .3em;border-radius:40px;background:rgba(25,10,70,.85);border:6px solid #ffd166;text-shadow:0 0 25px #ff4d8d,0 0 50px #ffd166;animation:zoom .8s cubic-bezier(.2,1.6,.4,1)}
+@keyframes zoom{from{transform:scale(.1) rotate(-12deg)}}
+.shake{animation:shake .5s}
+@keyframes shake{20%,60%{transform:translateX(-14px)}40%,80%{transform:translateX(14px)}}
+#start{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 30%,#7b2cbf,#14093a 75%)}
+#start h1{font-size:clamp(36px,10vw,74px);color:#ffd166;text-shadow:0 5px 0 #b8336a}
+#start p{max-width:460px;font-size:18px;line-height:1.7}
+#go{font:900 30px 'Noto Sans Gujarati';padding:18px 60px;border:0;border-radius:60px;color:#3a0d55;background:linear-gradient(#fff3b0,#ffb703);box-shadow:0 8px 0 #b85c00,0 0 40px #ffb703}
+#err{color:#ffb4b4;font-weight:700}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted autoplay></video>
+<div id="top">
+  <div id="bar"><span class="pill">સ્કોર: <b id="score">0</b></span><span class="pill">રાઉન્ડ: <b id="round">1</b></span></div>
+  <div id="tray"></div>
+  <div class="pill" id="target"></div>
+  <div id="acts"><button class="act" data-act="drop">↺ અક્ષર પાછા</button><button class="act" data-act="say">🔊 સાંભળો</button><button class="act" data-act="skip">આગળ ⏭</button></div>
+</div>
+<canvas id="c"></canvas>
+<div id="msg"></div>
+<div id="win"><div id="word"></div></div>
+<div id="mark">Created by Ujju Sir</div>
+<div id="start">
+  <h1>Air Gujarati Jodo</h1>
+  <p>હવામાં અક્ષર પકડો, બંને હાથ ભેગા કરો અને શબ્દ બનાવો!<br>કેમેરા ચાલુ કરવા પૂછે ત્યારે <b>Allow (મંજૂરી)</b> દબાવો. વીડિયો ક્યાંય સેવ કે અપલોડ થતો નથી.</p>
+  <button id="go">▶ શરૂ કરો</button>
+  <div id="err"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+const $=id=>document.getElementById(id),v=$('v'),cv=$('c'),ctx=cv.getContext('2d');
+// અક્ષર ખાલી જગ્યાથી છૂટા પાડેલા છે
+const W2=['ઘ ર','જ ળ','ફ ળ','પ ગ','હા થ','ના મ','કા મ','વ ન','ધ ન','ર થ','બ સ','ન ળ','દ ડો','ગા ય','કા ન','ના ક','દાં ત','આં ખ','કે રી','રો ટી','મો ર','સા પ','પા ન','વ ડ','ઝા ડ','ભા ત','દૂ ધ','શા ળા'];
+const W3=['ક મ ળ','દિ વ સ','પ તં ગ','બ ત ક','મ ગ ર','વા દ ળ','સ સ લું','મા છ લી','ગા જ ર','ટ મે ટું','ક બા ટ','ર મ ત','સ ડ ક','પ વ ન','ભ મ રો','પુ સ્ત ક','કા ગ ળ','ચ મ ચી','બ ર ફ','શ હે ર','સ મ ડી'];
+const W4=['અ જ ગ ર','શ ર બ ત','વ ર સા દ','અ ના ન સ','ખિ સ કો લી','ક સ ર ત','ઝ ર મ ર','દ ફ ત ર','ત ર બૂ ચ','અ દ ર ક','ખ ળ ખ ળ','સ ર ગ મ'];
+const POOL='ક ખ ગ ઘ ચ છ જ ટ ડ ત થ દ ધ ન પ ફ બ ભ મ ય ર લ વ શ સ હ ળ'.split(' ');
+const mix=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const words=[...mix(W2),...mix(W3),...mix(W4)].map(w=>w.split(' '));
+let idx=0,score=0,locked=false,tiles=[],parts=[],W,H,AC;
+const hands=[0,1].map(i=>({i,seen:0,pts:null,x:0,y:0,held:null,dwell:null,t:0,wait:false}));
+
+function resize(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);resize();
+
+function say(text){
+  if(!window.speechSynthesis)return;
+  const vs=speechSynthesis.getVoices(),gu=vs.find(x=>/^gu/i.test(x.lang)),hi=vs.find(x=>/^hi/i.test(x.lang));
+  // હિન્દી અવાજ માટે ગુજરાતી લિપિને દેવનાગરીમાં ફેરવો
+  if(!gu&&hi)text=text.replace(/[\u0A81-\u0AEF]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x180));
+  const u=new SpeechSynthesisUtterance(text);u.voice=gu||hi||null;u.lang=gu?'gu-IN':hi?'hi-IN':'gu-IN';u.rate=.8;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+function beep(...f){if(!AC)return;f.forEach((hz,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.11;o.frequency.value=hz;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.25)})}
+function msg(t){$('msg').textContent=t}
+
+function round(){
+  const w=words[idx%words.length];
+  locked=false;$('win').style.display='none';
+  hands.forEach(h=>{h.held=null;h.dwell=null;h.t=0});
+  const extra=mix(POOL.filter(c=>!w.includes(c))).slice(0,w.length<4?3:2);
+  $('tray').innerHTML='';
+  tiles=mix([...w,...extra]).map(ch=>{const el=document.createElement('div');el.className='tile';el.textContent=ch;$('tray').appendChild(el);return{el,ch}});
+  $('target').textContent='બનાવો: '+w.join('');
+  $('round').textContent=idx+1;
+  msg('ટ્રેમાંથી પહેલો અક્ષર આંગળીથી પકડો ☝️');
+  say(w.join(''));
+}
+const release=h=>{if(h.held){h.held.tiles.forEach(t=>t.el.classList.remove('used'));h.held=null}};
+
+function act(a){
+  if(locked)return;
+  if(a==='drop')hands.forEach(release);
+  if(a==='say')say(words[idx%words.length].join(''));
+  if(a==='skip'){idx++;round()}
+}
+document.querySelectorAll('.act').forEach(b=>b.onclick=()=>act(b.dataset.act));
+
+const inside=(r,x,y,p)=>x>r.left-p&&x<r.right+p&&y>r.top-p&&y<r.bottom+p;
+function hover(h,now,dt){
+  let el=null;
+  const free=tiles.filter(t=>!t.el.classList.contains('used'));
+  if(!h.held){const t=free.find(t=>inside(t.el.getBoundingClientRect(),h.x,h.y,6));if(t)el=t.el}
+  if(!el)el=[...document.querySelectorAll('.act')].find(b=>inside(b.getBoundingClientRect(),h.x,h.y,0))||null;
+  if(el!==h.dwell){if(h.dwell)h.dwell.classList.remove('hot');h.dwell=el;h.t=0;h.wait=false;if(el)el.classList.add('hot')}
+  if(!el||h.wait)return;
+  h.t+=dt;
+  if(h.t<(el.dataset.act?1100:600))return;
+  h.wait=true;h.t=0;el.classList.remove('hot');
+  if(el.dataset.act)return act(el.dataset.act);
+  const t=tiles.find(t=>t.el===el);
+  if(!t||el.classList.contains('used'))return;
+  el.classList.add('used');h.held={parts:[t.ch],tiles:[t]};beep(660,990);say(t.ch);
+  msg(hands[1-h.i].held?'હવે બંને હાથ ભેગા કરો 🤝':'હવે બીજા હાથથી બીજો અક્ષર પકડો ✋');
+}
+
+function merge(){
+  const [a,b]=hands;
+  if(locked||!a.held||!b.held||performance.now()-a.seen>300||performance.now()-b.seen>300)return;
+  if(Math.hypot(a.x-b.x,a.y-b.y)>Math.max(90,Math.min(W,H)*.2))return;
+  const [l,r]=a.x<b.x?[a,b]:[b,a],w=words[idx%words.length];
+  const joined=[...l.held.parts,...r.held.parts],n=joined.length;
+  const ok=w.some((_,i)=>w.slice(i,i+n).join('|')===joined.join('|'));
+  if(!ok){
+    locked=true;msg('ફરી પ્રયત્ન કરો 🙂');say('ફરી પ્રયત્ન કરો');beep(220,160);
+    document.body.classList.add('shake');
+    setTimeout(()=>{document.body.classList.remove('shake');release(a);release(b);locked=false},900);
+    return;
+  }
+  l.held={parts:joined,tiles:[...l.held.tiles,...r.held.tiles]};r.held=null;
+  confetti((a.x+b.x)/2,(a.y+b.y)/2,n===w.length?180:35);beep(523,659,784,1047);
+  if(n<w.length){msg('સરસ! "'+joined.join('')+'" બન્યું. હવે આગળનો અક્ષર જોડો');say(joined.join(''));return}
+  locked=true;l.held=null;
+  score+=w.length*10;$('score').textContent=score;
+  $('word').textContent=w.join('');$('win').style.display='flex';
+  msg('શાબાશ! 🎉 +'+w.length*10);say(w.join(''));
+  confetti(W*.2,H*.35,90);confetti(W*.8,H*.35,90);
+  setTimeout(()=>{idx++;round()},3500);
+}
+
+function confetti(x,y,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*14,vy:-Math.random()*13,life:1,c:`hsl(${Math.random()*360},95%,62%)`,s:5+Math.random()*8})}
+
+function onResults(res){
+  const now=performance.now(),vw=v.videoWidth,vh=v.videoHeight,s=Math.max(W/vw,H/vh);
+  const found=(res.multiHandLandmarks||[]).map(lm=>lm.map(p=>({x:(1-p.x)*vw*s-(vw*s-W)/2,y:p.y*vh*s-(vh*s-H)/2})));
+  // નજીકના જૂના સ્થાન પ્રમાણે હાથ ઓળખો, જેથી અક્ષર અદલાબદલી ન થાય
+  const cost=(h,p)=>h.pts?Math.hypot(h.pts[0].x-p[0].x,h.pts[0].y-p[0].y):W;
+  let pairs=[];
+  if(found.length>1){
+    const straight=cost(hands[0],found[0])+cost(hands[1],found[1]),cross=cost(hands[0],found[1])+cost(hands[1],found[0]);
+    pairs=straight<=cross?[[hands[0],found[0]],[hands[1],found[1]]]:[[hands[0],found[1]],[hands[1],found[0]]];
+  }else if(found.length){
+    const p=found[0];pairs=[[cost(hands[0],p)<=cost(hands[1],p)?hands[0]:hands[1],p]];
+  }
+  pairs.forEach(([h,p])=>{
+    const tip=p[8],d=Math.hypot(tip.x-h.x,tip.y-h.y),k=now-h.seen>400?1:Math.min(.85,.3+d/150);
+    h.x+=(tip.x-h.x)*k;h.y+=(tip.y-h.y)*k;h.pts=p;h.seen=now;
+  });
+}
+
+const BONES=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
+const COL=['#ff4d8d','#ffd166','#36e2d0','#7aa2ff','#b5ff5c'];
+function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=c;ctx.fill()}
+let last=performance.now();
+function draw(now){
+  const dt=Math.min(60,now-last);last=now;
+  ctx.clearRect(0,0,W,H);
+  hands.forEach(h=>{
+    const live=now-h.seen<300;
+    if(live){
+      ctx.strokeStyle='#fff';ctx.lineWidth=3;
+      BONES.forEach(b=>{ctx.beginPath();b.forEach(i=>ctx.lineTo(h.pts[i].x,h.pts[i].y));ctx.stroke()});
+      h.pts.forEach(p=>dot(p.x,p.y,4,'#fff'));
+      [4,8,12,16,20].forEach((i,n)=>dot(h.pts[i].x,h.pts[i].y,10,COL[n]));
+      if(!locked)hover(h,now,dt);
+      ctx.strokeStyle='#36e2d0';ctx.lineWidth=7;ctx.beginPath();
+      ctx.arc(h.x,h.y,26,-1.57,-1.57+6.28*(h.dwell&&!h.wait?Math.min(1,h.t/(h.dwell.dataset.act?1100:600)):0));ctx.stroke();
+    }else{
+      if(h.dwell){h.dwell.classList.remove('hot');h.dwell=null;h.t=0}
+      if(h.held&&now-h.seen>3000&&!locked){release(h);msg('હાથ દેખાતો નથી, અક્ષર ટ્રેમાં પાછો ગયો')}
+    }
+    if(h.held){
+      const size=Math.min(W*.13,64),text=h.held.parts.join('');
+      ctx.font=`900 ${size}px 'Noto Sans Gujarati'`;
+      const bw=Math.max(size*1.4,ctx.measureText(text).width+30),x=Math.max(bw/2,Math.min(W-bw/2,h.x)),y=h.y-size*.5;
+      ctx.save();ctx.shadowColor='#ffd166';ctx.shadowBlur=28;ctx.fillStyle='#ffd166';
+      ctx.beginPath();ctx.rect(x-bw/2,y-size*.75,bw,size*1.5);ctx.lineJoin='round';ctx.lineWidth=20;ctx.strokeStyle='#ffd166';ctx.stroke();ctx.fill();ctx.restore();
+      ctx.fillStyle='#3a0d55';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y);
+    }
+  });
+  merge();
+  parts=parts.filter(p=>p.life>0);
+  parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.life-=.012;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,p.s,p.s*.6)});
+  ctx.globalAlpha=1;
+  requestAnimationFrame(draw);
+}
+
+$('go').onclick=async()=>{
+  const go=$('go'),err=$('err');go.disabled=true;err.textContent='';go.textContent='લોડ થાય છે…';
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();
+    say('ચાલો રમીએ');
+    document.documentElement.requestFullscreen?.().catch(()=>{});
+    if(!navigator.mediaDevices?.getUserMedia)throw{name:'Insecure'};
+    v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});
+    await v.play();
+    const mp=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
+    mp.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.5});
+    mp.onResults(onResults);
+    await mp.initialize();
+    $('start').style.display='none';
+    round();requestAnimationFrame(draw);
+    (async function loop(){try{await mp.send({image:v})}catch(e){console.error(e)}requestAnimationFrame(loop)})();
+  }catch(e){
+    v.srcObject?.getTracks().forEach(t=>t.stop());
+    err.textContent=e.name==='NotAllowedError'?'કેમેરાની મંજૂરી મળી નથી. એડ્રેસ બારના 🔒 આઇકનમાંથી Camera → Allow કરો.':
+      e.name==='NotFoundError'?'આ ઉપકરણમાં કેમેરા મળ્યો નથી.':
+      e.name==='Insecure'?'કેમેરા માટે આ પેજ https લિંક પરથી Chrome/Safari માં ખોલો.':
+      'શરૂ ન થયું. ઇન્ટરનેટ ચેક કરો અને ફરી પ્રયત્ન કરો.';
+    go.disabled=false;go.textContent='▶ ફરી શરૂ કરો';
+  }
+};
+</script>
+</body>
+</html>
